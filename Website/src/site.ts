@@ -34,7 +34,7 @@ export const pages = Object.entries(sections)
 		path: `/${slug}/`,
 	}));
 
-const docsPath = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/';
+export const docsPath = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/';
 export function isDocumentationLink(href: string) {
 	return href.startsWith(docsPath);
 }

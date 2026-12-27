@@ -1,80 +1,95 @@
 ---
-import TitleBand from '../../components/TitleBand.astro';
+import ArticleNav from '../../components/ArticleNav.astro';
+import DarkBand from '../../components/DarkBand.astro';
 import Base from '../../layouts/Base.astro';
-import { allDocs } from '../../docs';
+import { allDocs, docCategories } from '../../docs';
+import { docsPath, sections } from '../../site';
 
 export async function getStaticPaths() {
 	const docs = await allDocs();
-	const changelogs = docs.filter((doc) => !('Content' in doc));
+	const categories = await docCategories(docs);
 	return docs.map((doc) => ({
 		params: { id: doc.id },
-		props: { doc, changelogs },
+		props: { doc, categories },
 	}));
 }
 
-const { doc, changelogs } = Astro.props;
-
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-
-// A single heading needs no contents. A changelog lists all three, with its own
-// versions or months below its title.
-const headings =
-	doc.contents.length > 1
-		? doc.contents.map((heading) => ({
-				text: heading.text,
-				href: `#${heading.slug}`,
-				nested: heading.depth === 3 || !('Content' in doc),
-				current: false,
-			}))
-		: [];
-const contents =
-	'Content' in doc
-		? headings
-		: changelogs.flatMap(({ id, title }) => [
-				{
-					text: title,
-					href: `${base}/docs/${id}/`,
-					nested: false,
-					current: id === doc.id,
-				},
-				...(id === doc.id ? headings : []),
-			]);
+const { doc, categories } = Astro.props;
+const headings = doc.contents.length > 1 ? doc.contents : [];
 ---
 
 <Base page={doc} dark>
-	<TitleBand title={doc.title} />
-	<div class="page section grid gap-x-6 desktop:grid-cols-12">
-		{contents.length > 0 && (
-			<nav
-				class="sticky top-6 hidden max-h-dvh pb-6 self-start overflow-y-auto pr-6 desktop:col-span-3 desktop:block"
-				aria-label="Contents"
-				data-contents
+	<DarkBand>
+		<div class="page flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-5 text-paper tablet:py-6">
+			<p class="text-h3 font-medium tablet:text-h1">{sections.docs.title}</p>
+			<a
+				href={docsPath}
+				class="inline-flex min-h-11 items-center gap-2 text-small font-medium hover:text-on-dark tablet:text-base"
 			>
-				<ul class="flex flex-col gap-2 text-small text-muted">
-					{contents.map((entry) => (
-						<li class:list={[entry.nested && 'pl-4']}>
-							<a
-								class:list={[
-									'relative block transition-colors hover:text-ink data-current:font-medium data-current:text-ink',
-									entry.current && 'font-medium text-ink',
-								]}
-								href={entry.href}
-								aria-current={entry.current ? 'page' : undefined}
+				<span aria-hidden="true">←</span> All articles
+			</a>
+		</div>
+	</DarkBand>
+	<div class="page reader pb-16 tablet:pt-10 tablet:pb-25">
+		<div class="reader-nav">
+			<ArticleNav categories={categories} />
+			{headings.length > 0 && (
+				<nav data-contents aria-label="Contents">
+					<details open>
+						<summary class="flex cursor-pointer items-center gap-2 border-b border-line py-3 text-small font-medium text-ink">
+							<svg
+								class="size-4 shrink-0"
+								viewBox="0 0 16 16"
+								stroke="currentColor"
+								stroke-width="1.5"
+								aria-hidden="true"
 							>
-								{entry.text}
-							</a>
-						</li>
-					))}
-				</ul>
-				<a
-					class="mt-6 block border-t border-line pt-6 text-small text-muted transition-colors hover:text-ink"
-					href={`${base}/docs/`}
-				>
-					← Overview
-				</a>
-			</nav>
-		)}
-		<article class="prose max-w-doc min-w-0 desktop:col-span-8 desktop:col-start-5 desktop:[&_:is(h2,h3)]:scroll-mt-6">
+								<path d="M0 3h2m2 0h12M0 8h2m2 0h12M0 13h2m2 0h12" />
+							</svg>
+							<span class="shrink-0">On this page</span>
+							<span
+								class="hidden min-w-0 flex-1 truncate font-normal text-muted tablet:block"
+								data-chapter
+							></span>
+							<svg
+								class="size-4 shrink-0"
+								viewBox="0 0 16 16"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								aria-hidden="true"
+							>
+								<path d="m3 6 5 5 5-5" />
+							</svg>
+						</summary>
+						<p class="hidden border-b border-line pb-3 font-medium text-ink desktop:block">
+							On this page
+						</p>
+						<div data-reader-list class="text-small leading-normal text-muted">
+							<p class="py-2 pl-4 text-[0.8125rem] tablet:hidden">
+								{doc.title}
+							</p>
+							<ul>
+								{headings.map((heading) => (
+									<li class:list={[heading.depth === 3 && 'pl-4']}>
+										<a
+											class="relative block py-1.5 pl-4 transition-colors hover:text-ink focus-visible:-outline-offset-2 aria-[current=location]:font-medium aria-[current=location]:text-ink"
+											href={`#${heading.slug}`}
+										>
+											{heading.text}
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					</details>
+				</nav>
+			)}
+		</div>
+		<h1 id="article" class="scroll-mt-18 tablet:scroll-mt-6">
+			{doc.title}
+		</h1>
+		<article class="prose min-w-0 wrap-anywhere">
 			{'Content' in doc ? (
 				<doc.Content />
 			) : (
@@ -109,37 +124,271 @@ const contents =
 	</div>
 </Base>
 
+<style>
+	.reader {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+	}
+	.reader-nav {
+		display: contents;
+	}
+	h1 {
+		margin-top: 2rem;
+	}
+	article {
+		margin-top: 1.5rem;
+	}
+	article :global(:is(h2, h3)) {
+		scroll-margin-top: 4.5rem;
+	}
+	[data-contents] {
+		background: var(--color-paper);
+		z-index: 10;
+		position: sticky;
+		top: 0;
+		min-width: 0;
+		margin-top: 0.75rem;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	details[open] > summary svg:last-child {
+		transform: rotate(180deg);
+	}
+	[data-reader-list] {
+		overflow-y: auto;
+		scrollbar-width: thin;
+		max-height: 60dvh;
+		position: absolute;
+		background: var(--color-paper);
+		width: 100%;
+		padding-block: 0.75rem;
+		border-bottom: 1px solid var(--color-line);
+	}
+	@media (width < 50.625rem) and (scripting: enabled) {
+		.reader-nav {
+			display: flex;
+			justify-content: space-between;
+			position: sticky;
+			top: 0;
+			z-index: 20;
+			margin-inline: -1.25rem;
+			padding-inline: 1.25rem;
+			background: var(--color-paper);
+			box-shadow: 0 1px var(--color-line);
+		}
+		.reader-nav:has(> nav > details[open]) {
+			box-shadow: 0 0 0 100vmax
+				color-mix(in srgb, var(--color-ink) 20%, transparent);
+		}
+		.reader-nav:has(> nav > details[open])::before {
+			content: '';
+			position: fixed;
+			inset: 0;
+			z-index: -1;
+		}
+		.reader-nav > :global(nav) {
+			position: static;
+			margin-top: 0;
+		}
+		.reader-nav > :global(nav > details > summary) {
+			gap: 0.5rem;
+			border: 0;
+			min-height: 3.25rem;
+		}
+		.reader-nav > :global(nav > details[open] > summary) {
+			box-shadow: inset 0 -2px var(--color-track);
+		}
+		.reader-nav :global([data-reader-list]) {
+			position: absolute;
+			top: 100%;
+			inset-inline: 0;
+			background: var(--color-paper);
+			max-height: var(--menu-height, 65dvh);
+			padding: 0.5rem 1.25rem 1rem;
+			overscroll-behavior: contain;
+		}
+		[data-contents] a {
+			padding-block: 0.75rem;
+		}
+		[data-contents] a[aria-current]::before {
+			top: 19px;
+		}
+	}
+	/* Without a script to close the menu, let it scroll away with the heading. */
+	@media (width < 75rem) and (scripting: none) {
+		[data-contents],
+		[data-reader-list] {
+			position: static;
+			max-height: none;
+		}
+	}
+	a[aria-current]::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 13px;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--color-track);
+	}
+	@media (width >= 50.625rem) {
+		.reader {
+			grid-template-columns: clamp(14rem, 24vw, 18rem) minmax(0, 50rem);
+			column-gap: clamp(2rem, 4vw, 4rem);
+		}
+		.reader-nav > :global([data-articles]) {
+			grid-row: 1 / span 3;
+			position: sticky;
+			top: 1.5rem;
+		}
+		h1 {
+			grid-row: 1;
+			margin-top: 0;
+		}
+		h1,
+		article,
+		[data-contents] {
+			grid-column: 2;
+		}
+	}
+	@media (width >= 75rem) {
+		.reader {
+			grid-template-columns: clamp(15rem, 21vw, 17rem) minmax(0, 1fr) clamp(
+					12rem,
+					17vw,
+					14rem
+				);
+			column-gap: clamp(2rem, 3.3vw, 3rem);
+		}
+		.reader:not(:has([data-contents])) :is(h1, article) {
+			grid-column: 2 / -1;
+			max-width: var(--container-doc);
+		}
+		h1 {
+			font-size: clamp(2.5rem, 3.15vw, 3rem);
+			line-height: 1.15;
+		}
+		article :global(:is(h2, h3)) {
+			scroll-margin-top: 1.5rem;
+		}
+		[data-contents] {
+			grid-column: 3;
+			grid-row: 1 / span 3;
+			top: 1.5rem;
+			margin-top: 0;
+		}
+		summary {
+			display: none;
+		}
+		[data-reader-list] {
+			position: static;
+			border: 0;
+			max-height: calc(100dvh - 6rem);
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		@view-transition {
+			navigation: auto;
+		}
+		:global(::view-transition-group(root)) {
+			/* WebKit clips scrolled snapshots without a composited layer. */
+			transform: translateZ(0);
+			animation-duration: 180ms;
+		}
+	}
+</style>
+
 <script>
 	import { sectionNavigation } from '../../section-navigation';
 
-	const contents = document.querySelector('[data-contents]');
+	const bar = document.querySelector<HTMLElement>('.reader-nav')!;
+	function fitMenus() {
+		if (!bar.offsetHeight) return;
+		const bottom = bar.getBoundingClientRect().bottom;
+		bar.style.setProperty('--menu-height', `min(65dvh, 100dvh - ${bottom}px)`);
+	}
+	bar.addEventListener('click', fitMenus);
+	window.addEventListener('resize', fitMenus);
+	window.addEventListener(
+		'scroll',
+		() => {
+			if (bar.querySelector(':scope > nav > details[open]')) fitMenus();
+		},
+		{ passive: true },
+	);
+
+	const contents = document.querySelector<HTMLElement>('[data-contents]');
 	if (contents) {
-		const links = Array.from(
-			contents.querySelectorAll<HTMLAnchorElement>('li a[href^="#"]'),
-		);
+		const menu = contents.querySelector('details')!;
+		const chapter = contents.querySelector<HTMLElement>('[data-chapter]')!;
+		const list = contents.querySelector('[data-reader-list]')!;
+		const links = Array.from(list.querySelectorAll('a'));
+		const wide = matchMedia('(min-width: 75rem)');
 		const navigation = sectionNavigation(links, select, mark);
 		let waiting = false;
+		let current = -1;
 
-		function select(current: number) {
-			links.forEach((link, index) => {
-				link.toggleAttribute('data-current', index === current);
-				if (index === current) link.setAttribute('aria-current', 'location');
-				else link.removeAttribute('aria-current');
-			});
+		function select(index: number) {
+			if (index === current) return;
+			links[current]?.removeAttribute('aria-current');
+			current = index;
+			const link = links[index];
+			link.setAttribute('aria-current', 'location');
+			chapter.textContent = link.textContent;
+			reveal();
+		}
+		function reveal() {
+			const link = links[current];
+			if (!menu.open || !link) return;
+			const bounds = list.getBoundingClientRect();
+			const rect = link.getBoundingClientRect();
+			if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+				list.scrollTop += rect.top - bounds.top - bounds.height / 2;
 		}
 
-		// Follow the last heading to cross the top of the window, except while
-		// scrolling to the heading the reader chose.
 		function mark() {
 			waiting = false;
 			if (navigation.scrolling) return;
-			let current = 0;
-			navigation.targets.forEach((heading, index) => {
-				if (heading && heading.getBoundingClientRect().top < 120)
-					current = index;
+			let index = 0;
+			navigation.targets.forEach((heading, i) => {
+				if (heading && heading.getBoundingClientRect().top < 120) index = i;
 			});
-			select(current);
+			select(index);
 		}
+		function layout() {
+			menu.open = wide.matches;
+			mark();
+			reveal();
+		}
+		layout();
+		wide.addEventListener('change', layout);
+		menu.addEventListener('toggle', reveal);
+		document.addEventListener('click', (event) => {
+			if (
+				!wide.matches &&
+				event.target instanceof Element &&
+				!event.target.closest('[data-contents] summary')
+			)
+				menu.open = false;
+		});
+		document.addEventListener('focusin', (event) => {
+			if (
+				!wide.matches &&
+				event.target instanceof Node &&
+				!event.target.contains(menu) &&
+				!menu.contains(event.target)
+			)
+				menu.open = false;
+		});
+		document.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape' && menu.open && !wide.matches) {
+				menu.open = false;
+				menu.querySelector('summary')!.focus({ preventScroll: true });
+			}
+		});
 		addEventListener(
 			'scroll',
 			() => {
@@ -148,6 +397,5 @@ const contents =
 			},
 			{ passive: true },
 		);
-		mark();
 	}
 </script>

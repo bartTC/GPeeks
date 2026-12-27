@@ -1,11 +1,10 @@
 ---
 import TitleBand from '../../components/TitleBand.astro';
 import Base from '../../layouts/Base.astro';
-import { docGroups } from '../../docs';
-import { product, sections } from '../../site';
+import { docCategories } from '../../docs';
+import { sections } from '../../site';
 
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const groups = await docGroups(base, product.website, product.repository);
+const categories = await docCategories();
 ---
 
 <Base page="docs" dark>
@@ -23,31 +22,40 @@ const groups = await docGroups(base, product.website, product.repository);
 		</div>
 	</div>
 	<div class="page flex flex-col gap-16 pt-10 pb-16 tablet:pt-16 tablet:pb-25 desktop:gap-25 desktop:pb-31">
-		{groups.map((group) => (
+		{categories.map((category) => (
 			<section class="grid gap-x-6 gap-y-6 desktop:grid-cols-12">
-				<h2 class="text-h2 desktop:col-span-4">{group.title}</h2>
-				<ul class="border-t border-line desktop:col-span-8">
-					{group.links.map((link) => (
-						<li class="border-b border-line">
-							<a
-								class="group flex items-baseline justify-between gap-6 py-5"
-								href={link.href}
-							>
-								<span class="flex flex-col gap-1">
-									<span class="text-h4 font-medium text-ink transition-colors group-hover:text-muted">
-										{link.title}
-									</span>
-									{link.about && (
-										<span class="text-base text-text">{link.about}</span>
-									)}
-								</span>
-								<span class="text-h4 text-ink" aria-hidden="true">
-									{link.external ? '↗' : '→'}
-								</span>
-							</a>
-						</li>
+				<h2 class="text-h2 desktop:col-span-4">{category.title}</h2>
+				<div class="flex flex-col gap-10 desktop:col-span-8">
+					{category.groups.map((group) => (
+						<div>
+							{group.title && (
+								<h3 class="mb-4 text-label text-muted">{group.title}</h3>
+							)}
+							<ul class="border-t border-line">
+								{group.links.map((link) => (
+									<li class="border-b border-line">
+										<a
+											class="group flex items-baseline justify-between gap-6 py-5"
+											href={link.href}
+										>
+											<span class="flex flex-col gap-1">
+												<span class="text-h4 font-medium text-ink transition-colors group-hover:text-muted">
+													{link.title}
+												</span>
+												{link.about && (
+													<span class="text-base text-text">{link.about}</span>
+												)}
+											</span>
+											<span class="text-h4 text-ink" aria-hidden="true">
+												{link.external ? '↗' : '→'}
+											</span>
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
 					))}
-				</ul>
+				</div>
 			</section>
 		))}
 	</div>

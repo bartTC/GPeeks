@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import { parseChangelog } from '../../src/changelog.ts';
 import { test, expect, box } from '../support/browser.ts';
 
@@ -78,6 +79,231 @@ test('every previous version links to a downloadable disk image', async ({
 	}
 });
 
+test('the article list opens one category at a time and follows the selected article', async ({
+	page,
+}) => {
+	await page.goto('/docs/time-estimate/');
+	const sidebar = page.getByRole('navigation', { name: 'Articles' });
+	const current = sidebar.locator('a[aria-current="page"]');
+	await expect(current).toHaveAttribute('href', '/docs/time-estimate/');
+	await expect(current).toBeVisible();
+	const groups = sidebar.locator('details[name]');
+	expect(await groups.count()).toBeGreaterThan(0);
+	for (const group of await groups.all()) {
+		const count = await group.locator('a').count();
+		await expect(group.locator('summary')).toContainText(String(count));
+	}
+	const companion = groups.filter({
+		has: page.locator('a[href="/docs/companion-gps/"]'),
+	});
+	await companion.locator('summary').press('Enter');
+	await expect(current).toBeHidden();
+	const gps = companion.locator('a[href="/docs/companion-gps/"]');
+	await page.evaluate(() => scrollTo(0, 620));
+	const before = await box(gps);
+	await gps.click();
+	await expect(page).toHaveURL('/docs/companion-gps/#article');
+	await expect(gps).toHaveAttribute('aria-current', 'page');
+	await expect(gps).toBeVisible();
+	await page.waitForFunction(
+		() => !document.documentElement.matches(':active-view-transition'),
+	);
+	expect(Math.abs((await box(gps)).y - before.y)).toBeLessThan(1);
+	await expect(sidebar.locator('details[name][open]')).toHaveCount(1);
+	await page.goBack();
+	await expect(current).toHaveAttribute('href', '/docs/time-estimate/');
+});
+
+test('article group labels name their lists and line up with the link text', async ({
+	page,
+}) => {
+	await page.goto('/docs/time-estimate/');
+	const nav = page.locator('[data-articles]');
+	for (const width of [1280, 810, 390]) {
+		await page.setViewportSize({ width, height: 800 });
+		if (width === 390) await nav.locator('summary').first().click();
+		const groups = nav.locator('details[name][open] div:has(> p)');
+		expect(await groups.count()).toBeGreaterThan(0);
+		for (const group of await groups.all()) {
+			const label = group.locator('p');
+			const list = group.locator('ul');
+			await expect(list).toHaveAccessibleName((await label.innerText()).trim());
+			const left = await list
+				.locator('a')
+				.first()
+				.evaluate((link) => {
+					const text = document.createRange();
+					text.selectNodeContents(link);
+					return text.getBoundingClientRect().left;
+				});
+			expect(Math.abs(left - (await box(label)).x)).toBeLessThan(1);
+		}
+	}
+});
+
+test('the sidebar stays painted while the article changes', async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		window.addEventListener('pagereveal', async (event) => {
+			if (!event.viewTransition) return;
+			await event.viewTransition.ready;
+			for (const animation of document.getAnimations()) {
+				if (
+					!(animation.effect instanceof KeyframeEffect) ||
+					!animation.effect.pseudoElement?.startsWith('::view-transition')
+				)
+					continue;
+				animation.pause();
+				animation.currentTime = 90;
+			}
+			document.documentElement.dataset.paused = 'true';
+		});
+	});
+	await page.goto('/docs/time-estimate/');
+	await page.evaluate(() => scrollTo(0, 800));
+	const neighbour = page.locator(
+		'[data-articles] a[href="/docs/elevation-data/"]',
+	);
+	const clip = await box(neighbour);
+	await page.locator('[data-articles] a[href="/docs/surface/"]').click();
+	await expect(page.locator('html')).toHaveAttribute('data-paused', 'true');
+	// A sticky link can have the correct coordinates but be blank in WebKit's snapshot.
+	const { channels } = await sharp(await page.screenshot({ clip })).stats();
+	expect(channels[0].min).toBeLessThan(120);
+});
+
+test('chapters move above the text before the article list folds away', async ({
+	page,
+}) => {
+	await page.goto('/docs/companion-gps/');
+	const side = page.locator('[data-articles]');
+	const current = side.locator('[aria-current="page"]');
+	const contents = page.locator('[data-contents]');
+	const chapters = contents.locator('a');
+	const article = page.locator('article');
+	for (const width of [1440, 960, 390, 1440]) {
+		await page.setViewportSize({ width, height: 820 });
+		const wide = width === 1440;
+		const phone = width === 390;
+		await expect(current).toBeVisible({ visible: !phone });
+		await expect(chapters.first()).toBeVisible({ visible: wide });
+		const text = await box(article);
+		if (!phone) expect((await box(side)).x).toBeLessThan(text.x);
+		if (wide)
+			expect((await box(contents)).x).toBeGreaterThanOrEqual(
+				text.x + text.width,
+			);
+		else expect((await box(contents)).y).toBeLessThan(text.y);
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth),
+		).toBe(width);
+		if (phone) {
+			await side.locator('summary').first().press('Enter');
+			await expect(current).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(current).toBeHidden();
+			await contents.locator('summary').press('Enter');
+			await chapters.nth(1).press('Enter');
+			const target = page.locator('article h2').nth(1);
+			await expect(target).toBeFocused();
+			await expect(chapters.first()).toBeHidden();
+			expect((await box(target)).y).toBeGreaterThanOrEqual(
+				(await box(contents)).y + (await box(contents)).height,
+			);
+			await expect(chapters.nth(1)).toHaveAttribute('aria-current', 'location');
+		}
+	}
+});
+
+test('phone readers can switch between both menus without moving the article', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto('/docs/companion-speed/');
+	const articles = page.locator('[data-articles]');
+	const contents = page.locator('[data-contents]');
+	const topics = articles.locator('summary').first();
+	const chapters = contents.locator('summary');
+	const current = articles.locator('[aria-current="page"]');
+	const chapter = contents.locator('[aria-current="location"]');
+	await page.evaluate(() => scrollTo(0, 900));
+	const left = await box(topics);
+	const right = await box(chapters);
+	expect(left.y).toBe(0);
+	expect(right.y).toBe(left.y);
+	expect(left.x + left.width).toBeLessThan(right.x);
+	expect(right.x + right.width).toBeLessThanOrEqual(320);
+	const before = await box(page.locator('article'));
+	await topics.click();
+	await expect(current).toBeInViewport();
+	await chapters.click();
+	await expect(current).toBeHidden();
+	await expect(chapter).toBeInViewport();
+	await topics.click();
+	await expect(chapter).toBeHidden();
+	await expect(current).toBeInViewport();
+	expect(await box(page.locator('article'))).toEqual(before);
+	await articles.locator('a[href="/docs/companion-gps/"]').click();
+	await expect(page).toHaveURL('/docs/companion-gps/');
+	await expect(current).toBeHidden();
+	await expect(page.locator('h1')).toBeInViewport();
+	await chapters.click();
+	const next = contents.locator('a').nth(1);
+	const hash = await next.getAttribute('href');
+	await next.click();
+	await expect(page).toHaveURL('/docs/companion-gps/' + hash);
+	await expect(next).toBeHidden();
+});
+
+test('the documentation tools link back into their category without JavaScript', async ({
+	plain,
+}) => {
+	for (const [tool, article] of [
+		['time-breakdown', 'surface'],
+		['companion-replay', 'companion-speed'],
+	]) {
+		await plain.goto('/docs/' + tool + '/');
+		const nav = plain.locator('[data-articles]');
+		await nav.locator('summary').first().click();
+		await nav.locator('a[href="/docs/' + article + '/"]').click();
+		await expect(plain).toHaveURL('/docs/' + article + '/');
+	}
+});
+
+test('a chapter jump on a phone without scripts leaves the article unobstructed', async ({
+	plain,
+}) => {
+	await plain.setViewportSize({ width: 390, height: 800 });
+	await plain.goto('/docs/time-estimate/');
+	const nav = plain.locator('[data-contents]');
+	const target = plain.locator('article h2').nth(1);
+	await nav
+		.locator('a[href="#' + (await target.getAttribute('id')) + '"]')
+		.click();
+	await expect(target).toBeInViewport();
+	const end = await box(nav.locator('ul'));
+	expect(end.y + end.height).toBeLessThanOrEqual((await box(target)).y);
+});
+
+test('switching articles with reduced motion skips the page transition', async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.addInitScript(() => {
+		window.addEventListener('pagereveal', (event) => {
+			document.documentElement.dataset.transition = event.viewTransition
+				? 'active'
+				: 'none';
+		});
+	});
+	await page.goto('/docs/surface/');
+	await page.locator('[data-articles] a[href="/docs/time-estimate/"]').click();
+	await expect(page).toHaveURL('/docs/time-estimate/');
+	await expect(page.locator('html')).toHaveAttribute('data-transition', 'none');
+	await expect(page.locator('main h1')).toBeInViewport();
+});
+
 test('the documentation index and changelogs keep their navigation at narrow widths', async ({
 	page,
 }) => {
@@ -99,9 +325,9 @@ test('the documentation index and changelogs keep their navigation at narrow wid
 			),
 		).toBe(true);
 	}
-	const first = page.locator('main section').first();
+	const changelogLinks = page.locator('main section a[href$="-changelog/"]');
 	await expect(
-		first.locator('li a > span:first-child > span + span'),
+		changelogLinks.locator(':scope > span:first-child > span + span'),
 	).toHaveCount(0);
 	await expect(page.locator('main a[href="/features/"]')).toHaveCount(0);
 	const published = parseChangelog(
@@ -110,7 +336,7 @@ test('the documentation index and changelogs keep their navigation at narrow wid
 	const apps = ['mac', 'companion', 'skill'] as const;
 	const changelogs = apps.map((app) => '/docs/' + app + '-changelog/');
 	for (const [index, path] of changelogs.entries()) {
-		await first.locator('a').nth(index).click();
+		await page.locator(`main section a[href="${path}"]`).click();
 		await expect(page).toHaveURL(path);
 		const article = page.locator('article');
 		await expect(article.locator('time').first()).toBeVisible();
@@ -122,18 +348,16 @@ test('the documentation index and changelogs keep their navigation at narrow wid
 				await page.locator('meta[name="description"]').getAttribute('content')
 			)?.trim(),
 		).toBeTruthy();
-		const logs = page.locator('[data-contents] li a[href$="-changelog/"]');
+		const logs = page.locator('[data-articles] li a[href$="-changelog/"]');
 		expect(
 			await logs.evaluateAll((links) =>
 				links.map((a) => (a as HTMLAnchorElement).pathname),
 			),
-		).toEqual(changelogs);
-		const current = page.locator('[data-contents] a[aria-current="page"]');
+		).toEqual(expect.arrayContaining(changelogs));
+		const current = page.locator('[data-articles] a[aria-current="page"]');
 		await expect(current).toHaveAttribute('href', path);
 		await expect(current).toHaveText(heading);
-		await expect(
-			page.locator('[data-contents] > a[href="/docs/"]'),
-		).toBeVisible();
+		await expect(page.locator('main a[href="/docs/"]')).toBeVisible();
 		await page.mouse.wheel(0, 2000);
 		await page.waitForFunction(() => scrollY > 0);
 		await page.evaluate(

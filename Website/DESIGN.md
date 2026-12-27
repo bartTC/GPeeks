@@ -292,6 +292,7 @@ Navigation and whole-row links have their own selection and hover treatments.
 | Buttons and navigation links        | 200 ms | Change colour or move the arrow.                                        |
 | Text and action links               | 250 ms | Grow the orange underline from the left.                                |
 | Pills, underlines and chapter jumps | 300 ms | Move and resize the selection as the view changes.                      |
+| Documentation articles              | 180 ms | Fade between articles with the sidebar in place.                        |
 | Lightbox                            | 150 ms | Fade in the decoded picture and background together. Close immediately. |
 
 Keep sections visible on load. Play the [agent window](#agent) and the
@@ -353,6 +354,23 @@ which iOS rounds itself. Export it from `Shared/Mac/AppIcon.icon` with
 `just repo icons` after the icon changes. The theme colour is ink, since every
 page starts on a dark band.
 
+#### ArticleNav
+
+Use the article list to switch topics without returning to the documentation
+overview.
+
+Use the categories and optional groups from the Documentation index in
+`README.md`. Show the article count beside each category. Open the category
+containing the current article and mark the article with a red dot and
+medium-weight ink text. Opening another category closes the first. Keep the list
+in view as the article scrolls. On phones, put the categories in the Articles
+menu. Time breakdown and Companion replay use the compact menu at every width to
+keep the full page available for the tools.
+
+Align each group heading with the article titles. Set it in ink at 15 px with
+weight 620. Leave 6 px below it and 24 px between groups. Separate categories
+with space and reserve the left margin for the current article's red dot.
+
 #### ChapterNav
 
 Give long pages a row of links to their main chapters.
@@ -411,19 +429,17 @@ name. The download stays in the header.
 
 #### TitleBand
 
-Start an overview or documentation article with its title on a dark band.
+Start an overview or a standalone page with its title on a dark band.
 
 - **Overview.** Features, Companion, MCP Server and Documentation use
   `TitleBand.astro` with `overview`. Show only the white title, aligned with the
   logo. Leave 40 px above and below it on phones and 64 px from tablet width.
   Narrow the letters on small screens with the font's width axis so
   “Documentation” fits at the shared size.
-- **Interactive analysis.** Time breakdown uses `compact` for the same spacing
-  as an overview with a Heading 1 title. This leaves room to open the first
-  example on a laptop screen.
-- **Article.** Use Heading 1 with a link back to Documentation underneath in
-  Label type. Leave 64 px above and below on phones and 100 px from tablet
-  width.
+- **Interactive tools.** Time breakdown and Companion replay use `compact` with
+  24 px above and below Heading 1. Place the article menu opposite the title and
+  let it wrap below on phones. Keep the first example within reach on a laptop
+  screen.
 
 #### Opening
 
@@ -1075,29 +1091,42 @@ unavailable, offer a link to the releases page.
 
 Explain on white below the title band why these articles cover calculations,
 sources, limits and design decisions. Set the introduction in Text large and
-align it with the list. Start the list with Changelog. Link to separate articles
-for GPeeks for Mac, GPeeks Companion and the GPeeks skill.
+align it with the list. Link to separate changelogs for GPeeks for Mac, GPeeks
+Companion and the GPeeks skill.
 
-Use the Documentation section of `README.md` for groups, order and descriptions.
-The changelogs go without a description, since their titles say enough.
-`src/docs.ts` matches each source path to its article. Keep article links on the
-site, including Working on GPeeks. A link to a repository file outside the
-collection goes to GitHub. A full address is kept as it is, and one of this site
-opens within it. Missing articles or unlisted documents stop the build.
+Use the Documentation section of `README.md` for categories (`###`), optional
+groups (`####`), link order and descriptions. The changelogs go without a
+description, since their titles say enough. `src/docs.ts` matches each source
+path to its article. Keep article links on the site, including Working on
+GPeeks. A link to a repository file outside the collection goes to GitHub. A
+full address is kept as it is, and one of this site opens within it. Missing
+articles or unlisted documents stop the build.
 
-On desktop, group headings occupy four columns and lists start in column five.
-Stack the group name above its list on smaller screens. Leave 64 px between
-groups, 100 px on desktop. Give each row a title in Heading 4, an optional
-description in Text and an arrow at the right. Use → for a page of this site and
-↗ for a repository file or another site.
+On desktop, category headings occupy four columns and lists start in column
+five. Stack the category name above its lists on smaller screens. Leave 64 px
+between categories, 100 px on desktop. Set group headings in muted Label type
+above their lists and leave 40 px between groups. Give each row a title in
+Heading 4, an optional description in Text and an arrow at the right. Use → for
+a page of this site and ↗ for a repository file or another site.
 
 ### Documentation articles
 
 Render `Documentation/*.md` and the repository's `CONTRIBUTING.md` in place. The
 latter appears at `/docs/contributing/` under its own heading, “Working on
-GPeeks”. Use the first heading once, as the title on the band. Set the article
-with `.prose` in Text large at up to 800 px, starting in column five on desktop.
+GPeeks”. Keep the dark band compact with “Documentation” and a link back to all
+articles. Use the first heading once, above the article on white. Set the text
+in `.prose` in Text large at up to 800 px.
 
+Use [ArticleNav](#articlenav) on the left from tablet width. Keep the same order
+as the overview and include only links within `/docs/`. When switching articles
+with the list pinned, align the next title with the top of the list. Skip the
+fade with reduced motion.
+
+- **Phones.** Below 810 px, keep Articles and On this page together in a sticky
+  bar above the title. Open one list at a time below the bar, over the text.
+  Underline the open menu in red. Keep the current entry in view and close the
+  list after a selection, a tap outside or Escape. Show only Articles when the
+  page has no chapter list.
 - **Changelog.** Split `CHANGELOG.md` into an article each for Mac, Companion
   and the skill. Show published Mac versions with their dates, the summary and
   the list of changes under “All changes in detail”. Group Companion and skill
@@ -1105,16 +1134,15 @@ with `.prose` in Text large at up to 800 px, starting in column five on desktop.
   the start of each item. Use only versions or months in the contents.
 - **Headings.** Use Heading 2 for `##`, Heading 4 for `###` and Label for
   `####`. Leave 64, 40 and 32 px above them respectively.
-- **Contents.** When there are at least two `##` or `###` headings, use the
-  first three desktop columns for a sticky, independently scrollable list. Use
-  Small muted text with 8 px gaps and indent `###` by 16 px. Mark the current
-  heading in medium-weight ink. Use the same 300 ms scroll as
-  [ChapterNav](#chapternav). On desktop, align the target heading with the
-  sticky contents, 24 px from the top of the window. Keep the chosen heading
-  marked during the scroll and jump immediately with reduced motion. End with a
-  hairline and “← Overview”, which leads back to Documentation. A changelog
-  always has this list: the titles of all three changelogs, the open one in
-  medium-weight ink with its versions or months indented below it.
+- **Contents.** When there are at least two `##` or `###` headings, list them
+  under “On this page”. Use versions or months for changelogs. On desktop keep
+  the list on the right, 24 px from the top of the window. On tablets, move it
+  into a sticky menu between the title and the text. Show the current chapter on
+  the closed tablet menu. Use Small muted text and indent `###` by 16 px. Mark
+  the current chapter with a red dot and medium-weight ink. Keep it visible in
+  long lists. Use the same 300 ms scroll as [ChapterNav](#chapternav). Keep the
+  chosen heading marked during the scroll and jump immediately with reduced
+  motion.
 - **Links.** Write Markdown links relative to the source file so they work on
   GitHub. Resolve them against the collection in `src/docs.ts`, preserving
   queries and section anchors. For example,
@@ -1181,10 +1209,9 @@ start.
 ### Time breakdown
 
 `/docs/time-breakdown/` splits the duration of a GPX route into riding, fatigue,
-stopped time per hour and planned breaks. The documentation index links to it
-under “How the numbers come about”. It uses the available window width. Keep the
-desktop columns in narrower windows and let wide data tables scroll horizontally
-within the page. There is no separate phone layout.
+stopped time per hour and planned breaks. It uses the available window width.
+Keep the desktop columns in narrower windows and let wide data tables scroll
+horizontally within the page. There is no separate phone layout.
 
 Example routes, Calculation guide and Speed model share a single panel beside
 Open GPX. The active button has a red underline. On narrow screens the three

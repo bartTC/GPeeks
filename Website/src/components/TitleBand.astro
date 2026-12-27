@@ -17,7 +17,11 @@ const { title, overview = false, compact = false } = Astro.props;
 	<div
 		class:list={[
 			'page',
-			overview || compact ? 'py-10 tablet:py-16' : 'py-16 tablet:py-25',
+			compact
+				? 'flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-6'
+				: overview
+					? 'py-10 tablet:py-16'
+					: 'py-16 tablet:py-25',
 		]}
 	>
 		<h1
@@ -25,7 +29,12 @@ const { title, overview = false, compact = false } = Astro.props;
 		>
 			{title}
 		</h1>
-		<div class="mt-6 flex items-center gap-3 text-label font-medium text-paper empty:hidden">
+		<div
+			class:list={[
+				'flex items-center gap-3 text-label font-medium text-paper empty:hidden',
+				!compact && 'mt-6',
+			]}
+		>
 			<slot />
 		</div>
 	</div>

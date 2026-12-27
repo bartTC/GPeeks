@@ -1,6 +1,7 @@
 ---
 import Catalogue from './Catalogue.astro';
 import Agent from '../components/Agent.astro';
+import ArticleNav from '../components/ArticleNav.astro';
 import BackToTop from '../components/BackToTop.astro';
 import Button from '../components/Button.astro';
 import CallBand from '../components/CallBand.astro';
@@ -60,6 +61,9 @@ const estimate =
 <Catalogue>
 	<Header slot="Header" />
 	<Footer slot="Footer" />
+	<div slot="ArticleNav" class="max-w-72">
+		<ArticleNav current={estimate} />
+	</div>
 	<div slot="ChapterNav">
 		<ChapterNav
 			label="Sample chapters"

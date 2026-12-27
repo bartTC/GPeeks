@@ -1,4 +1,5 @@
 ---
+import ArticleNav from '../../components/ArticleNav.astro';
 import '../../analysis/style.css';
 import { routes, guideGroups } from '../../analysis/examples';
 import TitleBand from '../../components/TitleBand.astro';
@@ -59,7 +60,9 @@ const power = [
 ---
 
 <Base page={page} dark>
-	<TitleBand title={page.title} compact />
+	<TitleBand title={page.title} compact>
+		<ArticleNav compact />
+	</TitleBand>
 	<div id="breakdown">
 		<div class="page pt-8 pb-16">
 			<p class="text-large">

@@ -102,13 +102,9 @@ For the web projects, see the setup and test instructions for
 
 ## Documentation
 
-Changelog:
+### GPeeks for Mac
 
-- [GPeeks for Mac](CHANGELOG.md)
-- [GPeeks Companion](CHANGELOG.md#companion)
-- [GPeeks Skill](CHANGELOG.md#skill)
-
-How the numbers come about:
+#### Calculations
 
 - [Distance, ascent and climbs](Documentation/distance-and-climbs.md)
 - [Time estimate](Documentation/time-estimate.md)
@@ -118,7 +114,7 @@ How the numbers come about:
 - [Places of supply and opening hours](Documentation/supply.md)
 - [Time breakdown of routes](https://gpeeks.app/docs/time-breakdown/)
 
-The file, the Mac and the network:
+#### Files and services
 
 - [The GPeeks file format](Documentation/file-format.md) and
   [reading and writing the GPX file](Documentation/reading-and-writing-gpx.md)
@@ -126,7 +122,11 @@ The file, the Mac and the network:
 - [GPeeks and an AI assistant: the MCP server](Documentation/mcp-server.md)
 - [External services](Documentation/external-services.md) and their terms
 
-GPeeks Companion:
+#### Devices
+
+- [Hammerhead Karoo: waypoint types](Documentation/karoo-poi-types.md)
+
+### GPeeks Companion
 
 - [How Companion handles GPX files](Documentation/companion.md)
 - [Speed and moving time](Documentation/companion-speed.md)
@@ -138,18 +138,22 @@ GPeeks Companion:
 - [Local storage, offline use and external services](Documentation/companion-data.md)
 - [Companion replay](https://gpeeks.app/docs/companion-replay/)
 
-Decisions and limitations:
+### More topics
+
+#### Changelog
+
+- [GPeeks for Mac](CHANGELOG.md)
+- [GPeeks Companion](CHANGELOG.md#companion)
+- [GPeeks Skill](CHANGELOG.md#skill)
+
+#### Decisions and limitations
 
 - [Decisions](Documentation/decisions.md): why GPeeks and Companion handle route
   data, time estimates and privacy the way they do.
 - [Known issues](Documentation/known-issues.md): how limitations in the Mac app
   and Companion affect plans, forecasts and GPS positions.
 
-Devices:
-
-- [Hammerhead Karoo: waypoint types](Documentation/karoo-poi-types.md)
-
-For working on the code:
+#### For working on the code
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): building, testing, the test app, the rules
   for a change.

@@ -138,14 +138,16 @@ website’s Maps token to the simulator. The generated files in
 
 Astro reads [Documentation](../Documentation/) and
 [CONTRIBUTING.md](../CONTRIBUTING.md) directly. Add each new article to the
-[documentation index](../README.md#documentation) in the root README. The build
-checks the links and uses the same groups and order on the site. The first
-heading supplies the article title. A summary after the link in the index
-overrides the opening sentence. List a page that is no article by its full
-address, as Time breakdown is.
+[documentation index](../README.md#documentation) in the root README. Use `###`
+for a category and `####` for an optional group within it. Put article links in
+a bulleted list under either heading. The overview and the sidebar follow the
+order of the headings and links. Only pages in `/docs/` appear in the sidebar.
 
-The first three links point into [CHANGELOG.md](../CHANGELOG.md). Their
-descriptions for search engines are in [src/docs.ts](src/docs.ts).
+The build checks the links. The first heading supplies the article title. A
+summary after the link in the index overrides the opening sentence. List an
+interactive tool by its full address, as Time breakdown is. The three changelog
+links point into [CHANGELOG.md](../CHANGELOG.md). Their descriptions for search
+engines are in [src/docs.ts](src/docs.ts).
 
 ### Product and website metadata
 

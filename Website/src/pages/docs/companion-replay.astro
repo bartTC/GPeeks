@@ -1,7 +1,8 @@
 ---
+import ArticleNav from '../../components/ArticleNav.astro';
 import { websiteMapsToken } from '../../mapkit';
 import CompanionPhone from '../../components/CompanionPhone.astro';
-import DarkBand from '../../components/DarkBand.astro';
+import TitleBand from '../../components/TitleBand.astro';
 import Base from '../../layouts/Base.astro';
 
 const mapsToken = websiteMapsToken();
@@ -40,11 +41,9 @@ const groups = [
 ---
 
 <Base page={page} dark>
-	<DarkBand>
-		<div class="page py-6">
-			<h1 class="text-paper">{page.title}</h1>
-		</div>
-	</DarkBand>
+	<TitleBand title={page.title} compact>
+		<ArticleNav compact />
+	</TitleBand>
 	<div
 		id="replay"
 		class="page grid items-start gap-10 pt-8 pb-16 text-ink tabular-nums min-[62rem]:grid-cols-[minmax(0,1.75fr)_minmax(20rem,1fr)] desktop:gap-20"

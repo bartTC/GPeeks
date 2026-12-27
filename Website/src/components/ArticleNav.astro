@@ -1,0 +1,263 @@
+---
+import { docCategories } from '../docs';
+import { isDocumentationLink } from '../site';
+
+interface Props {
+	categories?: Awaited<ReturnType<typeof docCategories>>;
+	current?: string;
+	compact?: boolean;
+}
+
+const {
+	categories = await docCategories(),
+	current = Astro.url.pathname,
+	compact = false,
+} = Astro.props;
+const sections = categories
+	.map((category) => {
+		const groups = category.groups
+			.map((group) => ({
+				title: group.title,
+				links: group.links.filter((link) => isDocumentationLink(link.href)),
+			}))
+			.filter((group) => group.links.length);
+		const links = groups.flatMap((group) => group.links);
+		return {
+			title: category.title,
+			groups,
+			count: links.length,
+			active: links.some((link) => link.href === current),
+		};
+	})
+	.filter((section) => section.count);
+---
+
+<nav
+	aria-label="Articles"
+	data-articles
+	class:list={['text-small text-ink', { compact }]}
+>
+	<details open={!compact}>
+		<summary class="flex items-center gap-3 border-b border-line font-medium">
+			<svg
+				class="size-4"
+				viewBox="0 0 16 16"
+				stroke="currentColor"
+				stroke-width="1.5"
+				aria-hidden="true"
+			>
+				<path d="M0 3h16M0 8h16M0 13h16" />
+			</svg>
+			{compact ? 'All articles' : 'Articles'}
+		</summary>
+		<div class="categories" data-reader-list>
+			{sections.map(({ title, groups, count, active }, categoryIndex) => (
+				<details name="articles" open={active}>
+					<summary class="flex items-center gap-2 text-base font-medium">
+						{title}
+						<span class="ml-auto text-small font-normal text-muted tabular-nums">
+							{count}
+						</span>
+					</summary>
+					{groups.map((group, groupIndex) => {
+						const labelId = group.title
+							? `article-group-${categoryIndex}-${groupIndex}`
+							: undefined;
+						return (
+							<div class="mb-3 not-first-of-type:mt-6">
+								{group.title && (
+									<p
+										id={labelId}
+										class="mb-1.5 ml-4 text-[0.9375rem] leading-[1.35] font-[620] tracking-[-0.012em] text-balance"
+									>
+										{group.title}
+									</p>
+								)}
+								<ul aria-labelledby={labelId}>
+									{group.links.map(({ title, href, articleTitle }) => (
+										<li>
+											<a
+												class="relative block py-1.5 pl-4 leading-snug text-pretty text-text transition-colors hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-ink"
+												href={href}
+												data-reader={articleTitle ? '' : undefined}
+												aria-current={href === current ? 'page' : undefined}
+											>
+												{articleTitle ?? title}
+											</a>
+										</li>
+									))}
+								</ul>
+							</div>
+						);
+					})}
+				</details>
+			))}
+		</div>
+	</details>
+</nav>
+
+<style>
+	nav {
+		position: relative;
+		z-index: 20;
+		background: var(--color-paper);
+	}
+	summary {
+		padding-block: 0.75rem;
+		cursor: pointer;
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary::after {
+		content: '';
+		width: 0.45rem;
+		height: 0.45rem;
+		border: solid currentColor;
+		border-width: 0 1.5px 1.5px 0;
+		transform: rotate(45deg);
+		margin: -3px 4px 0 6px;
+	}
+	details[open] > summary::after {
+		transform: rotate(225deg);
+		margin-top: 3px;
+	}
+	a[aria-current]::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: calc(0.375rem + 0.6875em - 3.5px);
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--color-track);
+	}
+	.categories {
+		max-height: 65dvh;
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+	.categories :focus-visible {
+		outline-offset: -2px;
+	}
+	@media (width < 50.625rem) and (scripting: enabled) {
+		.categories a {
+			padding-block: 0.75rem;
+		}
+		a[aria-current]::before {
+			top: calc(0.75rem + 0.6875em - 3.5px);
+		}
+	}
+	@media (width >= 50.625rem) {
+		nav:not(.compact) > details > summary {
+			display: none;
+		}
+		nav:not(.compact) .categories {
+			max-height: calc(100dvh - 3rem);
+		}
+		nav:not(.compact) .categories > details:first-child > summary {
+			padding-top: 0;
+		}
+	}
+	:global([data-contours]):has(.compact) {
+		z-index: 20;
+	}
+	.compact {
+		position: static;
+		background: transparent;
+	}
+	.compact > details > summary {
+		border: 0;
+		color: var(--color-paper);
+	}
+	.compact .categories {
+		inset-inline: 1.25rem;
+		width: min(100% - 2.5rem, 22rem);
+		margin-inline: auto;
+		font-weight: 400;
+		position: absolute;
+		background: var(--color-paper);
+		padding-inline: 1rem;
+		border: 1px solid var(--color-line);
+	}
+	.compact .categories :focus-visible {
+		outline-color: var(--color-ink);
+	}
+	@media (width >= 50.625rem) {
+		.compact {
+			position: relative;
+		}
+		.compact .categories {
+			inset-inline: auto 0;
+			width: 22rem;
+		}
+	}
+</style>
+
+<script>
+	const nav = document.querySelector<HTMLElement>('[data-articles]')!;
+	const menu = nav.querySelector('details')!;
+	const tablet = matchMedia('(min-width: 50.625rem)');
+	function layout() {
+		menu.open = tablet.matches && !nav.classList.contains('compact');
+	}
+	layout();
+	tablet.addEventListener('change', layout);
+	menu.addEventListener('toggle', () => {
+		if (!menu.open || tablet.matches) return;
+		const current = menu.querySelector('[aria-current="page"]');
+		const list = menu.querySelector('.categories')!;
+		if (!current || !current.closest('details')?.open) return;
+		const bounds = list.getBoundingClientRect();
+		const rect = current.getBoundingClientRect();
+		if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+			list.scrollTop += rect.top - bounds.top - bounds.height / 2;
+	});
+	// When the list is pinned, open the next heading beside it, below the site header.
+	nav.addEventListener('click', (event) => {
+		if (
+			!tablet.matches ||
+			nav.classList.contains('compact') ||
+			!(event.target instanceof Element) ||
+			event.button !== 0 ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey ||
+			event.defaultPrevented
+		)
+			return;
+		const link = event.target.closest<HTMLAnchorElement>('a[data-reader]');
+		if (!link || nav.getBoundingClientRect().top > 24) return;
+		event.preventDefault();
+		location.assign(link.href + '#article');
+	});
+	function dismiss() {
+		if (!menu.open || (tablet.matches && !nav.classList.contains('compact')))
+			return;
+		menu.open = false;
+		menu.querySelector('summary')!.focus({ preventScroll: true });
+	}
+	document.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape') dismiss();
+	});
+	document.addEventListener('click', (event) => {
+		if (
+			event.target instanceof Node &&
+			!nav.contains(event.target) &&
+			menu.open
+		)
+			layout();
+	});
+	// WebKit can focus the enclosing main element before a link receives its click.
+	document.addEventListener('focusin', (event) => {
+		if (
+			event.target instanceof Node &&
+			!event.target.contains(nav) &&
+			!nav.contains(event.target) &&
+			menu.open
+		)
+			layout();
+	});
+</script>

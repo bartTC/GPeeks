@@ -3,22 +3,18 @@ import { getCollection, render } from 'astro:content';
 import changelog from '../../CHANGELOG.md?raw';
 import readme from '../../README.md?raw';
 import { parseChangelog } from './changelog';
+import { parseDocIndex } from './doc-index';
 import { docTarget } from './doc-target';
+import { docsPath, product } from './site';
 
-// Join wrapped list items once so the index and each article use the same summary.
-const section = readme.split(/^## Documentation$/m)[1]?.split(/^## /m)[0];
-if (!section) throw new Error('README.md has no section "## Documentation"');
-const lines: string[] = [];
-for (const raw of section.split('\n')) {
-	if (/^\s+\S/.test(raw) && lines.at(-1)?.startsWith('- '))
-		lines[lines.length - 1] += ' ' + raw.trim();
-	else lines.push(raw.trim());
-}
+const index = parseDocIndex(readme);
 const summaries = new Map<string, string>();
-for (const line of lines) {
-	const match = line.match(/^- \[[^\]]+\]\(([^)]+)\):\s+(.+)$/);
-	if (match)
-		summaries.set(match[1], match[2][0].toUpperCase() + match[2].slice(1));
+for (const category of index) {
+	for (const group of category.groups) {
+		for (const link of group.links) {
+			if (link.about) summaries.set(link.target, link.about);
+		}
+	}
 }
 
 // Resolve links against the live collection, including when Astro reuses cached
@@ -108,6 +104,7 @@ export async function allDocs() {
 }
 
 export interface DocLink {
+	articleTitle?: string;
 	title: string;
 	href: string;
 	// What the README says about it after its link, if anything.
@@ -116,59 +113,42 @@ export interface DocLink {
 	external: boolean;
 }
 
-export interface DocGroup {
-	title: string;
-	links: DocLink[];
-}
-
-// The documents in the groups and the order of the README: its section "Documentation" is the
-// one list of them, and the site reads it instead of keeping a second one. A line that is no
-// item of a list is the title of a group; an item names one document or two, with a link to
-// each, and may continue on indented lines. A full address is taken as it is. A document the
-// README does not list stops the build, so that none is forgotten there.
-export async function docGroups(
-	base: string,
-	website: string,
-	repository: string,
-): Promise<DocGroup[]> {
-	const docs = await allDocs();
-	const groups: DocGroup[] = [];
+export async function docCategories(
+	articles?: Awaited<ReturnType<typeof allDocs>>,
+) {
+	const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+	const site = {
+		base,
+		website: product.website,
+		repository: product.repository,
+	};
+	const docs = articles ?? (await allDocs());
 	const listed = new Set<string>();
-	for (const line of lines) {
-		if (!line) continue;
-		if (!line.startsWith('- ')) {
-			groups.push({ title: line.replace(/:$/, ''), links: [] });
-			continue;
-		}
-		const group = groups.at(-1);
-		if (!group)
-			throw new Error(
-				`README.md lists a document before the first group: ${line}`,
-			);
-		const links = [...line.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
-		for (const [, text, target] of links) {
-			const about = summaries.get(target);
-			const doc = docs.find((doc) => doc.source === target);
-			if (!doc) {
-				if (target.startsWith('Documentation/') || target === 'CONTRIBUTING.md')
-					throw new Error(`README.md links to ${target}, which is not there`);
-				group.links.push({
-					title: text,
+	const categories = index.map((category) => ({
+		title: category.title,
+		groups: category.groups.map((group) => ({
+			title: group.title,
+			links: group.links.map(({ title, target, about }): DocLink => {
+				const doc = docs.find((doc) => doc.source === target);
+				if (!doc) {
+					if (
+						target.startsWith('Documentation/') ||
+						target === 'CONTRIBUTING.md'
+					)
+						throw new Error(`README.md links to ${target}, which is not there`);
+					return { title, about, ...docTarget(target, site) };
+				}
+				listed.add(doc.id);
+				return {
+					title: 'Content' in doc ? doc.title : title,
+					articleTitle: doc.title,
+					href: `${docsPath}${doc.id}/`,
 					about,
-					...docTarget(target, { base, website, repository }),
-				});
-				continue;
-			}
-			listed.add(doc.id);
-			group.links.push({
-				title: 'Content' in doc ? doc.title : text,
-				href: `${base}/docs/${doc.id}/`,
-				about,
-				external: false,
-			});
-		}
-	}
-
+					external: false,
+				};
+			}),
+		})),
+	}));
 	const missing = docs
 		.filter((doc) => !listed.has(doc.id))
 		.map((doc) => doc.source ?? doc.id);
@@ -176,5 +156,5 @@ export async function docGroups(
 		throw new Error(
 			`Not listed under "## Documentation" in README.md: ${missing.join(', ')}`,
 		);
-	return groups;
+	return categories;
 }

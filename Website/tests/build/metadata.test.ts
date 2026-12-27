@@ -94,6 +94,64 @@ test('a full address of this site in the README is a link within the documentati
 	expect(indices).toContain('docs/time-breakdown/index.html');
 });
 
+test('the overview and article menu share the same categories, groups and link order', () => {
+	const index = load(read('dist/docs/index.html'));
+	const article = load(read('dist/docs/time-estimate/index.html'));
+	const sections = index('main section');
+	const categories = article('[data-articles] details[name]');
+	expect(sections).toHaveLength(categories.length);
+	sections.each((i, section) => {
+		const category = categories.eq(i);
+		const summary = category.children('summary').clone();
+		summary.children().remove();
+		expect(index(section).children('h2').text().trim()).toBe(
+			summary.text().trim(),
+		);
+		const lists = index(section)
+			.find('ul')
+			.toArray()
+			.filter((ul) => index(ul).find('a[href^="/docs/"]').length);
+		const groups = category.find('ul');
+		expect(lists).toHaveLength(groups.length);
+		for (const [j, list] of lists.entries()) {
+			const links = index(list).find('a[href^="/docs/"]');
+			const group = groups.eq(j);
+			expect(index(list).prev('h3').text().trim()).toBe(
+				group.prev('p').text().trim(),
+			);
+			expect(links.toArray().map((a) => index(a).attr('href'))).toEqual(
+				group
+					.find('a')
+					.toArray()
+					.map((a) => article(a).attr('href')),
+			);
+		}
+	});
+});
+
+test('every documentation page links to all articles and opens its own category', () => {
+	const paths = indices.filter((path) =>
+		/^docs\/[^/]+\/index\.html$/.test(path),
+	);
+	const articles = paths.map(
+		(path) => '/' + path.slice(0, -'index.html'.length),
+	);
+	for (const [index, path] of paths.entries()) {
+		const $ = load(read('dist/' + path));
+		const nav = $('[data-articles]');
+		const links = nav
+			.find('a')
+			.toArray()
+			.map((a) => $(a).attr('href'));
+		expect(links.sort(), path).toEqual(articles);
+		const active = nav.find('details[name][open]');
+		expect(active, path).toHaveLength(1);
+		expect(active.find('a[aria-current="page"]').attr('href'), path).toBe(
+			articles[index],
+		);
+	}
+});
+
 test('all site footers link to the legal notice and its privacy section', () => {
 	for (const path of [...indices, '404.html']) {
 		if (['styleguide/index.html', 'ride-demo/index.html'].includes(path))
