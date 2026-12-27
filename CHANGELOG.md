@@ -7,6 +7,8 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+### [1.1] - 2026-12-27
+
 GPeeks now saves surface data in your GPX files, so you get the same time
 estimate offline and in Companion. You can also choose to be notified when a new
 version is available. If a plan requires a newer version of GPeeks, it opens in
@@ -181,4 +183,5 @@ plan is saved in the GPX file itself.
   GPX files.
 
 [1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0
-[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD
+[1.1]: https://github.com/bartTC/GPeeks/compare/v1.0...v1.1
+[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.1...HEAD
