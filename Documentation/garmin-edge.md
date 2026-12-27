@@ -53,6 +53,12 @@ On GPX import, Connect gives `Plain` (type `Generic`) and `Unknown` (type
 `Zeta99`) the same flag. In FIT, `14 Ferry` and `15 Transport` share the type
 `Transport`, so Connect shows a bus for both.
 
+Connect has 58 [course point types](#course-point-types-in-garmin-connect). None
+of them stands for parking or a gas station, so `13 Parking` and
+`16 Gas Station` stay generic in either format. Types for a store, a toilet, a
+campsite, a checkpoint and transport exist, but the GPX import assigned none of
+them to the GPX types in the table.
+
 ### Position along the track
 
 Garmin Connect can assign a return stop to the first visit in both GPX and FIT
@@ -157,6 +163,63 @@ Connect shows `03:00` at `OUT` and keeps the separate `01:00:00` cut-off at
 
 The results cover GPX and FIT imports into Garmin Connect on the web. Direct
 imports and behaviour on the Edge 1050 after sync remain unverified.
+
+### Course point types in Garmin Connect
+
+Garmin Connect on the web offers 58 types for a course point, in seven groups.
+Each type is listed by its identifier in Connect. The labels depend on the
+interface language. The group names are translated from the German interface.
+
+**Group**
+
+: **Course point types**
+
+General
+
+: `GENERIC`, `GENERAL_DISTANCE`, `MILE_MARKER`, `INFO`, `SERVICE`
+
+Aid station
+
+: `AID_STATION`, `FIRST_AID`, `FOOD`, `WATER`, `ENERGY_GEL`, `SPORTS_DRINK`
+
+Cycling
+
+: `SPRINT`, `HORS_CATEGORY`, `FIRST_CATEGORY`, `SECOND_CATEGORY`,
+`THIRD_CATEGORY`, `FOURTH_CATEGORY`
+
+Personal
+
+: `TOILET`, `SHOWER`, `GEAR`, `NAVAID`, `TRANSPORT`
+
+Landmark
+
+: `TRANSITION`, `CHECKPOINT`, `MEETING_SPOT`, `CAMPSITE`, `SHELTER`,
+`REST_AREA`, `RACE_OBSTACLE_START`, `RACE_OBSTACLE_END`, `SUMMIT`, `TUNNEL`,
+`BRIDGE`, `VALLEY`, `OVERLOOK`, `STORE`
+
+Hazard
+
+: `ALERT`, `DANGER`, `OBSTACLE`, `CROSSING`, `STEEP_INCLINE`, `SHARP_CURVE`
+
+Points of interest
+
+: `CONVENIENCE`, `RESTROOM`, `WATER_STOP`, `COFFEE_SHOP`,
+`BIKE_SHOP_AND_REPAIR`, `PARK`, `WINERY_OR_BREWERY`, `BANK_OR_ATM`,
+`RESTAURANT`, `EMERGENCY`, `RECREATION`, `ATTRACTION`, `LODGING`,
+`TRANSPORTATION`, `SHOPPING`, `COMMUNITY`
+
+The last group has a second type for a toilet (`RESTROOM` beside `TOILET`), for
+water (`WATER_STOP` beside `WATER`), for food (`RESTAURANT` beside `FOOD`) and
+for transport (`TRANSPORTATION` beside `TRANSPORT`). Whether Connect or the Edge
+treats the two types of a pair differently is unverified.
+
+The
+[public FIT profile](https://github.com/garmin/fit-python-sdk/blob/main/garmin_fit_sdk/profile.py)
+numbers its course point types from 0 to 53. It has a type of the same name for
+40 of the 42 types in the first six groups. `RACE_OBSTACLE_START`,
+`RACE_OBSTACLE_END` and the 16 points of interest are missing from it. Connect
+exported a lodging course point as type 93. The FIT numbers of the other 17
+types are unverified.
 
 ### FIT timer fields
 
