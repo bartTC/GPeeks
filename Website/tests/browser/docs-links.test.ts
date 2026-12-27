@@ -427,6 +427,33 @@ test('the skill link reaches the download and its comparison opens with the keyb
 	}
 });
 
+test('documentation tables keep words intact and scroll inside the article', async ({
+	page,
+}) => {
+	await page.goto('/docs/companion-progress/');
+	for (const width of [320, 1280]) {
+		await page.setViewportSize({ width, height: 800 });
+		const layout = await page.locator('article').evaluate(async (article) => {
+			await document.fonts.ready;
+			const probe = document.createElement('div');
+			probe.className = 'table-box';
+			probe.innerHTML = `<table><thead><tr><th>Stage</th><th>What counts</th><th>Evidence</th></tr></thead>
+				<tbody><tr><td>Import</td><td>Named waypoints, excluding automatic start, finish and turns</td>
+				<td>Course point list in the service</td></tr></tbody></table>`;
+			article.append(probe);
+			const range = document.createRange();
+			range.selectNodeContents(probe.querySelector('td')!);
+			const lines = range.getClientRects().length;
+			probe.querySelector('td')!.textContent = 'W'.repeat(100);
+			const scrolls = probe.scrollWidth > probe.clientWidth;
+			const fits = document.documentElement.scrollWidth <= innerWidth;
+			probe.remove();
+			return { lines, scrolls, fits };
+		});
+		expect(layout).toEqual({ lines: 1, scrolls: true, fits: true });
+	}
+});
+
 test('short table cells and definitions avoid a lone number on the last line', async ({
 	page,
 }) => {

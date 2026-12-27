@@ -370,9 +370,10 @@
 			@apply w-full;
 		}
 
-		/* A table: a hairline below every row, the head on grey, and a box that scrolls. */
+		/* The article allows breaks anywhere in long URLs. Tables need whole
+		   words for column sizing and can scroll within their own box. */
 		.table-box {
-			@apply overflow-x-auto;
+			@apply overflow-x-auto wrap-normal;
 		}
 
 		table {
