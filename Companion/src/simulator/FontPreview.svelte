@@ -9,6 +9,25 @@ the controls usable even when a native dialog covers the ride.
 
   const groups = $state(fontGroups);
   const sizes = groups.flatMap((group) => group.labels);
+  let search = $state('');
+  function searchable(text: string) {
+    return text.toLowerCase().replaceAll('-', '').replaceAll('…', '...');
+  }
+  const query = $derived(searchable(search).trim());
+  const results = $derived.by(() => {
+    if (!query) return groups;
+    const words = query.split(/\s+/);
+    return groups
+      .map(({ title, labels }) => ({
+        title,
+        labels: labels.filter(({ name, examples }) => {
+          const text = searchable([title, name, examples].join(' '));
+          return words.every((word) => text.includes(word));
+        })
+      }))
+      .filter((group) => group.labels.length);
+  });
+  let panel: HTMLElement;
   let frame: HTMLIFrameElement;
   let output = $state<HTMLTextAreaElement>();
   let preview = $state<HTMLStyleElement>();
@@ -69,13 +88,20 @@ the controls usable even when a native dialog covers the ride.
     bind:this={frame}
     onload={attachPreview}
   ></iframe>
-  <section aria-labelledby="fonts-title">
+  <section aria-labelledby="fonts-title" bind:this={panel}>
     <header>
       <h1 id="fonts-title">Font sizes</h1>
       <button type="button" disabled={!css} onclick={reset}>Reset all</button>
+      <input
+        type="search"
+        placeholder="Find a label or screen"
+        aria-label="Find a label or screen"
+        bind:value={search}
+        oninput={() => (panel.scrollTop = 0)}
+      />
     </header>
-    {#each groups as group, index (group.title)}
-      <details open={index < 2}>
+    {#each results as group, index (group.title)}
+      <details open={!!query || index < 2}>
         <summary>{group.title}</summary>
         {#each group.labels as size (size.name)}
           <label>
@@ -96,6 +122,8 @@ the controls usable even when a native dialog covers the ride.
           </label>
         {/each}
       </details>
+    {:else}
+      <p role="status">No matching labels</p>
     {/each}
     <footer>
       <button
@@ -158,7 +186,7 @@ the controls usable even when a native dialog covers the ride.
     overflow: auto;
     display: flex;
     flex-direction: column;
-    scroll-padding-block: 74px 80px;
+    scroll-padding-block: 130px 82px;
     padding-inline: 24px;
     font-variant-numeric: tabular-nums;
     font-size: var(--text-sm);
@@ -176,6 +204,8 @@ the controls usable even when a native dialog covers the ride.
   }
   header {
     top: 0;
+    flex-wrap: wrap;
+    gap: 6px;
     border-bottom: 1px solid var(--line);
   }
   h1 {
@@ -206,7 +236,24 @@ the controls usable even when a native dialog covers the ride.
     text-transform: uppercase;
     letter-spacing: 0.055em;
   }
-  input {
+  input[type='search'] {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--wash);
+    color: var(--ink);
+    padding-inline: 12px;
+    font: inherit;
+    border: 0;
+    appearance: none;
+  }
+  p {
+    margin-top: 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+  input[type='range'] {
     grid-column: 1 / -1;
     width: 100%;
     height: 44px;
@@ -254,6 +301,14 @@ the controls usable even when a native dialog covers the ride.
     section {
       padding-inline: 14px;
       scroll-padding-block: 54px;
+    }
+    h1 {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    input[type='search'] {
+      order: -1;
+      flex: 1;
     }
     header,
     footer {

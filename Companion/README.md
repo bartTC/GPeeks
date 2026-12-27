@@ -59,10 +59,17 @@ until Companion has an average.
 as waypoint names, time labels and arrival times. Each name follows the size for
 upcoming, active or past waypoints as the ride advances.
 
-The sliders show pixels at the default 16 px root size. **Show defaults**
-switches between the original and edited sizes without restarting the ride.
-**Copy CSS** copies only the changed rules in rem. **Reset all** and reloading
-clear the edits.
+Search by screen, label or text such as **Back to dashboard**. Matching groups
+open automatically. **Menus and pop-ups** includes the three-dot **More** menu,
+the position menu and the map links. **Waypoint details** includes the margin,
+the planned break label and the button beside it. Filtering keeps all edits,
+including those outside the results.
+
+The sliders show pixels at the default 16 px root size. The starting values
+follow the type scale. Some sizes, such as the dashboard figures, adjust to the
+available space. **Show defaults** switches between the original and edited
+sizes without restarting the ride. **Copy CSS** copies only the changed rules in
+rem. **Reset all** and reloading clear the edits.
 
 ### MapKit
 

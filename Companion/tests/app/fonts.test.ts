@@ -7,21 +7,32 @@ import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
 
-test('the midpoint of every font slider selects 30 px', async () => {
+async function openPreview() {
   await t.publish('sim');
+  await t.page.setViewportSize({ width: 1100, height: 900 });
+  await t.page.goto(t.origin + '/demo/?fonts');
+  return t.page.frameLocator('iframe');
+}
+
+async function resize(name: string, selector: string, pixels: number) {
   const page = t.page;
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto(t.origin + '/demo/?fonts');
-  for (const group of [
-    'Ride progress',
-    'Planned breaks',
-    'Dashboard',
-    'Sheets'
-  ]) {
-    await page.getByText(group, { exact: true }).click();
+  await page.getByRole('searchbox').fill(name);
+  await page.getByRole('slider', { name, exact: true }).fill(String(pixels));
+  const target = page.frameLocator('iframe').locator(selector).first();
+  await expect(target).toBeVisible();
+  await expect(target).toHaveCSS('font-size', pixels + 'px');
+}
+
+test('the midpoint of every font slider selects 30 px', async () => {
+  await openPreview();
+  const page = t.page;
+  await expect(page.getByRole('slider', { name: 'Time labels' })).toBeVisible();
+  for (const group of await page.locator('details').all()) {
+    if (!(await group.evaluate((el) => el.hasAttribute('open')))) {
+      await group.locator('summary').click();
+    }
   }
   const sliders = page.getByRole('slider');
-  await expect(page.getByRole('slider', { name: 'Time labels' })).toBeVisible();
   await expect(page.getByRole('slider', { name: /^--text-/ })).toHaveCount(0);
   for (const slider of await sliders.all()) {
     await slider.scrollIntoViewIfNeeded();
@@ -33,11 +44,8 @@ test('the midpoint of every font slider selects 30 px', async () => {
 });
 
 test('waypoint sizes follow the active leg as the rider passes a stop', async () => {
-  await t.publish('sim');
+  const app = await openPreview();
   const page = t.page;
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto(t.origin + '/demo/?fonts');
-  const app = page.frameLocator('iframe');
   const slider = (name: string) =>
     page.getByRole('slider', { name, exact: true });
   await expect(slider('Active waypoint')).toHaveValue('24');
@@ -71,11 +79,8 @@ test('waypoint sizes follow the active leg as the rider passes a stop', async ()
 });
 
 test('time labels, clock values and leg distances can be sized independently', async () => {
-  await t.publish('sim');
+  const app = await openPreview();
   const page = t.page;
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto(t.origin + '/demo/?fonts');
-  const app = page.frameLocator('iframe');
   await app.locator('#timeline').tap();
   const label = app.locator('.target dt').first();
   const arrival = app.locator('.target dd.timing');
@@ -131,12 +136,163 @@ test('notes and planned breaks keep their sizes when their groups close', async 
   await expect(duration).toHaveCSS('font-size', '18px');
 });
 
-test('font sliders update the dashboard and open sheets independently', async () => {
+test('waypoint details size the margin, planned break label and action separately', async () => {
   await t.publish('sim');
   const page = t.page;
   await page.setViewportSize({ width: 1100, height: 900 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.goto(t.origin + '/demo/?fonts');
   const app = page.frameLocator('iframe');
+  await app.locator('#timeline').tap();
+  await app.locator('.target .waypoint-pin').tap();
+  const sheet = app.locator('#map-detail');
+  const margin = sheet.locator('.gap b');
+  const label = sheet.getByText('Planned break', { exact: true });
+  const action = sheet.getByText('Add break', { exact: true });
+  await expect(margin).toBeVisible();
+  await expect(margin).toHaveText(/1 h 45 min/);
+  await expect(label).toBeVisible();
+  await expect(action).toBeVisible();
+  await page.getByText('Waypoint details', { exact: true }).click();
+  const slider = (name: string) =>
+    page.getByRole('slider', { name, exact: true });
+  await slider('Margin value').fill('20');
+  await slider('Planned break label').fill('15');
+  await slider('Add break button').fill('21');
+  await expect(margin).toHaveCSS('font-size', '20px');
+  await expect(label).toHaveCSS('font-size', '15px');
+  await expect(action).toHaveCSS('font-size', '21px');
+  await expect(sheet.locator('.interval b').first()).toHaveCSS(
+    'font-size',
+    '24px'
+  );
+  await expect(app.locator('.target dd.margin')).toHaveCSS('font-size', '16px');
+  await page.getByRole('button', { name: 'Reset all' }).click();
+  await expect(margin).toHaveCSS('font-size', '16px');
+  await expect(label).toHaveCSS('font-size', '18px');
+  await expect(action).toHaveCSS('font-size', '18px');
+});
+
+test('the More menu, position menu and map links have independent sizes', async () => {
+  const app = await openPreview();
+  const page = t.page;
+  await app.locator('#timeline').tap();
+  const more = app.getByRole('button', { name: 'More', exact: true });
+  await more.tap();
+  const map = app.getByRole('button', { name: 'Map', exact: true });
+  await expect(map).toBeVisible();
+  await page.getByText('Menus and pop-ups', { exact: true }).click();
+  const slider = (name: string) =>
+    page.getByRole('slider', { name, exact: true });
+  await slider('More menu').fill('21');
+  await expect(map).toHaveCSS('font-size', '21px');
+  await expect(app.getByText('Back to dashboard', { exact: true })).toHaveCSS(
+    'font-size',
+    '21px'
+  );
+  await map.press('Escape');
+  await app.locator('#rider').tap();
+  const position = app.getByRole('dialog', { name: 'Position options' });
+  await expect(position).toBeVisible();
+  const subtitle = position.getByText('Waypoint details', { exact: true });
+  await expect(subtitle).toHaveCSS('font-size', '14px');
+  await slider('Position menu titles').fill('19');
+  await slider('Position menu subtitles').fill('15');
+  await expect(subtitle).toHaveCSS('font-size', '15px');
+  await expect(position.locator('button span').first()).toHaveCSS(
+    'font-size',
+    '19px'
+  );
+  await position.press('Escape');
+  await app.locator('.target .waypoint-pin').tap();
+  await app.getByRole('button', { name: 'Open in Maps' }).tap();
+  const link = app.getByRole('link', { name: 'Google Maps' });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveCSS('font-size', '18px');
+  await slider('Open in Maps links').fill('20');
+  await expect(link).toHaveCSS('font-size', '20px');
+});
+
+test('filtering by group or text keeps edits outside the results', async () => {
+  await openPreview();
+  const page = t.page;
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeVisible();
+  await search.fill('popups');
+  await expect(page.getByRole('slider')).toHaveCount(4);
+  await search.fill('back to dashboard');
+  const menu = page.getByRole('slider', { name: 'More menu' });
+  await expect(menu).toBeVisible();
+  await expect(page.getByRole('slider')).toHaveCount(1);
+  await menu.fill('22');
+  await search.fill('WAYPOINT DETAILS');
+  await expect(menu).toBeHidden();
+  await expect(
+    page.getByRole('slider', { name: 'Add break button' })
+  ).toBeVisible();
+  await search.fill('nonsense');
+  await expect(page.getByText('No matching labels')).toBeVisible();
+  await search.fill('more menu');
+  await expect(menu).toHaveValue('22');
+  await search.clear();
+  await page.getByRole('button', { name: 'Reset all' }).click();
+  await search.fill('more menu');
+  await expect(menu).toHaveValue('18');
+});
+
+test('settings, the waypoint list and the map use separate label groups', async () => {
+  const app = await openPreview();
+  await app.locator('#settings').tap();
+  await resize('Appearance choices', '#appearance label span', 15);
+  await resize('Distance choices', '#distances select', 19);
+  await resize('Distance explanations', '#distances p', 16);
+  await app.getByRole('button', { name: 'Close settings' }).tap();
+  await app.locator('#ride-points').tap();
+  await resize('Finish distance', '#map-list .first .proposed', 21);
+  await resize('Stop names', '#map-list .stop:not(.first) .name', 19);
+  await resize('List cut-offs', '#map-list .deadline', 17);
+  await app.getByRole('button', { name: 'Close list' }).tap();
+  await app.locator('#timeline').tap();
+  await app.getByRole('button', { name: 'More', exact: true }).tap();
+  await app.getByRole('button', { name: 'Map', exact: true }).tap();
+  await resize('Pin cut-offs', '#map-stage .map-cutoff', 16);
+  await resize('Start pin', '#map-stage .map-start', 15);
+});
+
+test('the ride overview separates its figures, time breakdown and settings', async () => {
+  const app = await openPreview();
+  await app.locator('#timeline').tap();
+  await app.locator('#rider').tap();
+  await app.getByRole('button', { name: 'Ride overview ETA and stops' }).tap();
+  await resize('Overview numbers', '.eta', 23);
+  await resize('Surface legend', '.surface-legend span', 15);
+  await resize('Time remaining label', 'tfoot th', 19);
+  await resize('Time breakdown values', 'tbody td:last-child', 17);
+  await app.locator('dialog[open] summary').tap();
+  await resize('Ride setting values', 'details dd', 15);
+});
+
+test('alarm, speed and break controls keep independent labels', async () => {
+  const app = await openPreview();
+  await app.locator('#timeline').tap();
+  await resize('Playback clock', '#sim-clock', 17);
+  await app.getByRole('button', { name: 'Alarm', exact: true }).tap();
+  await resize('Alarm presets', '#alarm-options button', 16);
+  await resize('Set alarm button', '#set-alarm', 19);
+  await app.getByRole('button', { name: 'Close alarm' }).tap();
+  await app.locator('#pace').tap();
+  await resize('Speed units', '.speed-sheet[open] .speed-unit', 17);
+  await resize('Forecast arrivals', '#speed-finish', 19);
+  await app.getByRole('button', { name: 'Close speed' }).tap();
+  await app.locator('.target .waypoint-pin').tap();
+  await app.getByText('Add break', { exact: true }).tap();
+  await resize('Break presets', '#break-editor .presets button', 15);
+  await resize('Save break button', '#break-editor .action button', 21);
+});
+
+test('font sliders update the dashboard and open sheets independently', async () => {
+  const app = await openPreview();
+  const page = t.page;
   const title = app.locator('#ride-title');
   await expect(title).toBeVisible();
   await expect(title).toHaveText('Evening ride');
@@ -166,10 +322,8 @@ test('font sliders update the dashboard and open sheets independently', async ()
 });
 
 test('dashboard numbers grow back after a large size forced them to shrink', async () => {
-  await t.publish('sim');
+  await openPreview();
   const page = t.page;
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto(t.origin + '/demo/?fonts');
   const number = page.frameLocator('iframe').locator('.ride-stats b').first();
   await page.getByText('Dashboard', { exact: true }).click();
   const slider = page.getByRole('slider', { name: 'Dashboard numbers' });
