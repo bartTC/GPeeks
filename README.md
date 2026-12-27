@@ -122,10 +122,6 @@ For the web projects, see the setup and test instructions for
 - [GPeeks and an AI assistant: the MCP server](Documentation/mcp-server.md)
 - [External services](Documentation/external-services.md) and their terms
 
-#### Devices
-
-- [Hammerhead Karoo: waypoint types](Documentation/karoo-poi-types.md)
-
 ### GPeeks Companion
 
 - [How Companion handles GPX files](Documentation/companion.md)
@@ -141,6 +137,8 @@ For the web projects, see the setup and test instructions for
 ### Device Compatibility
 
 - [Device compatibility tests](Documentation/device-tests.md)
+- [Garmin Edge](Documentation/garmin-edge.md)
+- [Hammerhead Karoo](Documentation/hammerhead-karoo.md)
 
 ### More topics
 

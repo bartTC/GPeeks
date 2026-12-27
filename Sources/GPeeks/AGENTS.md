@@ -117,8 +117,8 @@ choices that matter to people using the apps.
   what is on the map with what should be and changes only the difference: see
   the rule below.
 - **Waypoints for a device.** `WaypointMapping` guesses the kind of a waypoint
-  from another program; `DeviceTable` and `Documentation/karoo-poi-types.md` say
-  what a Hammerhead Karoo makes of each kind, found by trying.
+  from another program; `DeviceTable` and `Documentation/hammerhead-karoo.md`
+  say what a Hammerhead Karoo makes of each kind, found by trying.
 - **App text.** SwiftUI localises text in views automatically. Pass other
   user-facing strings through `L("…")`. A new text needs its line in every
   translation.

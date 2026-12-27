@@ -194,9 +194,10 @@ coordinates at the same distance can still pass the check.
 | `fuel`       | Food                   | Gas Station            |
 | `other`      | Generic                | Generic                |
 
-Which of the two columns is written is a setting of the app ("Waypoints for the
-device"), not of the file. Why the Karoo gets these and no others is in
-[Hammerhead Karoo: waypoint types](karoo-poi-types.md).
+The "Waypoints for the device" setting on the Mac chooses which column to write.
+[Hammerhead Karoo](hammerhead-karoo.md#types-and-symbols) shows which GPX types
+appear on the Dashboard map. [Garmin Edge](garmin-edge.md#types-and-symbols)
+shows which plain names Garmin Connect recognises on import.
 
 ## A hidden waypoint
 
