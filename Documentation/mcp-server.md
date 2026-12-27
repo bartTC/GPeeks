@@ -385,4 +385,5 @@ files of the pictures, the profile, and the map a picture is taken of: its size,
 the part it shows, and that the model stays where the window is.
 `MapUpdateTests` has that the flags and markers are in a picture of the map.
 That the map is waited for and how a picture looks is tried in the test app:
-`just ui tool take_picture '{"route": …}'` calls a tool as an assistant does.
+`just mac ui tool take_picture '{"route": …}'` calls a tool as an assistant
+does.

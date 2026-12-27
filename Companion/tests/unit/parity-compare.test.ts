@@ -1,4 +1,4 @@
-// The comparison `just parity` makes, on small reports made up here.
+// The comparison `just gpx parity` makes, on small reports made up here.
 import { expect, test } from 'vitest';
 import { compareReports } from '../parity/compare.ts';
 import type { Entry, Place, Report } from '../parity/report.ts';

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Writes Fixtures/large/monster.gpx, a route far longer than anyone plans in one piece.
 
-    just fixture-large
+    just gpx large
 
 For trying by hand how GPeeks copes with a large file: 3,262 km and 130,498 points from
 Geraardsbergen to Istanbul, starting with 15 laps of the same 20 km loop with one climb of
 500 m, then hills and, from about km 1,700, high mountains; 228 waypoints after the laps,
 checkpoints with cut-offs among them. The random noise has a fixed seed, so the file is the
-same every time. It is not in git, and the tests and `just smoke` leave it out.
+same every time. It is not in git, and the tests and `just mac smoke` leave it out.
 """
 
 import math

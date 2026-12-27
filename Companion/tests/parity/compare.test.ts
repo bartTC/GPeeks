@@ -18,7 +18,9 @@ const t = useCompanion();
 
 function report(file: string): Report {
   if (!existsSync(file))
-    throw new Error(`${file} is missing. \`just parity\` writes both reports.`);
+    throw new Error(
+      `${file} is missing. \`just gpx parity\` writes both reports.`
+    );
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 

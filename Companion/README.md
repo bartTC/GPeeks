@@ -6,10 +6,11 @@ and [interface](DESIGN.md).
 
 ## Run Companion
 
-Use [uv](https://docs.astral.sh/uv/), Node.js 22.23.4 or newer, npm and
-[just](https://just.systems). The command menu uses Rich, which uv installs on
-the first run. Run commands from the repository root. The first build installs
-dependencies. After a lockfile change, run `npm ci --prefix Companion`.
+Use Node.js 22.23.4 or newer, npm, [just](https://just.systems) 1.60 or later
+and [just-more](https://pypi.org/project/just-more/). See the
+[setup instructions](../CONTRIBUTING.md#setting-up). Run commands from the
+repository root. The first build installs dependencies. After a lockfile change,
+run `npm ci --prefix Companion`.
 
 ```sh
 just companion         # list commands and arguments
@@ -165,7 +166,7 @@ just companion test setup    # install Playwright WebKit once
 just companion test browser  # run the built app in WebKit
 just companion test watch    # rerun affected tests while editing
 just companion test          # static checks and all Vitest tests
-just gpx parity                  # compare Companion with the Mac app, on a Mac
+just gpx parity              # compare Companion with the Mac app, on a Mac
 ```
 
 GitHub runs the suite on Linux. WebKit differs slightly between Linux and macOS,

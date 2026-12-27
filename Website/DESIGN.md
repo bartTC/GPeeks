@@ -345,8 +345,8 @@ sizes in `favicon.ico`.
 On an iOS home screen, show the whole app icon:
 `Shared/Icons/apple-touch-icon.png`, 180 px, square and opaque to its corners,
 which iOS rounds itself. Export it from `Shared/Mac/AppIcon.icon` with
-`just icons` after the icon changes. The theme colour is ink, since every page
-starts on a dark band.
+`just repo icons` after the icon changes. The theme colour is ink, since every
+page starts on a dark band.
 
 #### ChapterNav
 
@@ -988,7 +988,7 @@ ChatGPT or Claude Desktop, then show the roadbook and batch editing examples.
 Link to the file format from the roadbook card. In the first card, mention
 Python and use `Contrib/Skills/gpeeks.zip` for the secondary download button.
 Show the version and update date from `Contrib/Skills/gpeeks/manifest.json` 8 px
-below the button in Small. Run `just skill-zip` after editing the skill. It
+below the button in Small. Run `just skill zip` after editing the skill. It
 updates the manifest and ZIP together, keeping the version for identical
 content. Keep the closing action focused on GPeeks.
 
@@ -1391,7 +1391,7 @@ the live style guide.
    `src/styleguide/Styleguide.astro`. Use the component name as the fragment in
    a direct link, for example
    [PictureSteps](http://localhost:4321/styleguide/#PictureSteps).
-4. With the development server running, run `just site-test live styleguide`
+4. With the development server running, run `just site test live styleguide`
    from the repository root to check the catalogue and interactions.
 
 ### Open decisions
@@ -1401,9 +1401,9 @@ appearance with dark contour bands.
 
 ## Checks
 
-Choose checks for the layout or interaction that changed. Run `just site-build`
+Choose checks for the layout or interaction that changed. Run `just site build`
 from the repository root. The browser checks below use the development server
-the user runs with `just site-start`.
+the user runs with `just site start`.
 
 ### Responsive layout
 
@@ -1423,7 +1423,7 @@ the user runs with `just site-start`.
 - Check the first view without JavaScript. Follow the links and read the initial
   caption. With reduced motion enabled, check the still versions of the waypoint
   menu and assistant conversation.
-- Run `just site-test browser accessibility`. Check the
+- Run `just site test browser accessibility`. Check the
   [accessibility rules](#accessibility) in the affected examples by hand too.
 
 ### Content and pictures
@@ -1438,11 +1438,11 @@ the user runs with `just site-start`.
   as in the page. Switch steps quickly and verify that the final picture and
   caption belong together.
 - Follow each reference to its intended section. For changes to documentation
-  links, run `just site-test live docs-links`.
+  links, run `just site test live docs-links`.
 
 ### Component catalogue
 
 Open the [local style guide](http://localhost:4321/styleguide/). Find the
 component by group and by page. Check the summary, expanded rules and live
-example against the place where it is used. Run `just site-test live styleguide`
+example against the place where it is used. Run `just site test live styleguide`
 after changing the catalogue or a shared component.

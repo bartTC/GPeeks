@@ -1,7 +1,7 @@
 [default]
 [private]
 [positional-arguments]
-[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+[script("just-more", "--overview")]
 default *args:
     [Applications.mac]
     recipe = "mac"
@@ -31,9 +31,9 @@ default *args:
     recipe = "release"
     help = "Prepare, build, sign and publish a Mac release."
 
-# Show the complete command tree with arguments.
+# List commands with arguments and descriptions.
 help:
-    @just default --tree
+    @just default --expanded
 
 # Print shell completions or install automatic Fish completion.
 [positional-arguments]

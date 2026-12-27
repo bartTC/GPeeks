@@ -1,6 +1,6 @@
 # Test and package the GPeeks skill.
 [positional-arguments]
-[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+[script("just-more")]
 skill *args:
     [Development.test]
     recipe = "skill-test"

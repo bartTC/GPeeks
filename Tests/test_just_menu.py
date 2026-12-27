@@ -16,8 +16,6 @@ class MenuTests(unittest.TestCase):
         project = tempfile.TemporaryDirectory()
         cls.addClassCleanup(project.cleanup)
         cls.base = Path(project.name)
-        (cls.base / "Tools").mkdir()
-        shutil.copy(ROOT / "Tools/just-menu.py", cls.base / "Tools")
         shutil.copytree(ROOT / "Just", cls.base / "Just")
         # Print the arguments that would reach each recipe, including spaces in filters.
         recipes = (
@@ -28,6 +26,7 @@ class MenuTests(unittest.TestCase):
             "format-companion",
             "run-language",
             "test-app",
+            "ui",
             "screenshot-window",
             "site-test",
             "fixture",
@@ -88,6 +87,54 @@ class MenuTests(unittest.TestCase):
         ):
             self.assertIn("just companion " + name, help_text)
 
+    def test_help_for_an_intermediate_command(self):
+        output = self.menu("translation", "-h", command="mac")
+        self.assertEqual(self.menu("translation", "--help", command="mac"), output)
+        self.assertIn("just mac translation <command> [arguments]", output)
+        self.assertIn("just mac translation check [languages...]", output)
+        self.assertIn("just mac translation new <language>", output)
+        self.assertNotIn("just mac run", output)
+        self.assertNotIn("Screenshots", output)
+
+    def test_help_for_a_runnable_parent(self):
+        output = self.menu("test", "--help")
+        self.assertIn("just companion test [all]", output)
+        self.assertIn("just companion test fast", output)
+        self.assertIn("just companion test browser [filters...]", output)
+        self.assertNotIn("just companion build", output)
+        build = self.menu("build", "-h", command="mac")
+        self.assertIn("Build and sign GPeeks.app", build)
+        self.assertIn("just mac build test", build)
+        self.assertNotIn("just mac ui", build)
+
+    def test_help_for_one_command(self):
+        check = self.menu("translation", "check", "-h", command="mac")
+        self.assertEqual(
+            " ".join(check.split()),
+            "just mac translation check [languages...] "
+            "Compare translations with the English source. "
+            "Pass e.g. de fr or sort with --asc or --desc.",
+        )
+        self.assertLessEqual(max(map(len, check.splitlines())), 80)
+        self.assertEqual(
+            self.menu("translation", "check", "de", "--help", command="mac"),
+            check,
+        )
+        new = self.menu("translation", "new", "--help", command="mac")
+        self.assertIn("just mac translation new <language>", new)
+        self.assertNotIn("translation check", new)
+
+    def test_command_help_uses_the_longest_match_without_running_it(self):
+        output = self.menu("test", "browser", "-h")
+        self.assertIn("just companion test browser [filters...]", output)
+        self.assertIn("Test the built app in WebKit.", output)
+        self.assertNotIn("just companion test [all]", output)
+        self.assertNotIn("companion-test", output)
+        run = self.menu("run", "--help", width=48)
+        self.assertIn("just companion run [ngrok]", run)
+        self.assertIn("Ctrl+C", run)
+        self.assertLessEqual(max(map(len, run.splitlines())), 48)
+
     def test_terminal_colors(self):
         output = self.menu(color=True)
         self.assertIn("\033[1;36mrun\033", output)
@@ -132,15 +179,15 @@ class MenuTests(unittest.TestCase):
                     self.assertTrue(70 < longest <= 80)
 
     def test_errors_show_help(self):
-        for args in [
-            ("typo",),
-            ("help", "typo"),
-            ("format", "typo"),
-            ("build", "typo"),
+        for args, usage in [
+            (("typo",), "just companion <command>"),
+            (("help", "typo"), "just companion help <command|group>"),
+            (("format", "typo"), "just companion format"),
+            (("build", "typo"), "just companion build"),
         ]:
             error = self.menu(*args, status=2)
             self.assertIn("typo", error)
-            self.assertIn("just companion run", error)
+            self.assertIn(usage, error)
 
     def test_forwarding(self):
         for command, recipe, *args in [
@@ -159,9 +206,12 @@ class MenuTests(unittest.TestCase):
             prefix = [recipe, command] if recipe == "_companion-preview" else [recipe]
             self.assertEqual(self.menu(command, *args).splitlines(), prefix + args)
 
-    def test_overview_and_tree(self):
+    def test_overview_expanded_and_tree(self):
         overview = self.menu(command="")
-        tree = self.menu(command="help")
+        expanded = self.menu(command="help")
+        tree = self.menu("--tree", command="default")
+        self.assertIn("just mac benchmark file <file>", expanded)
+        self.assertIn("Run all checks except the WebKit browser tests.", expanded)
         self.assertIn("just help", overview)
         self.assertIn("just completions <fish|zsh>", overview)
         self.assertNotIn("just default", overview)
@@ -170,7 +220,7 @@ class MenuTests(unittest.TestCase):
             self.assertIn(group, overview)
             self.assertIn(group, tree)
         for name, example in [
-            ("mac", "benchmark file <file>"),
+            ("mac", "run-language <language> [file]"),
             ("companion", "fonts [ngrok]"),
             ("site", "test live [filters...]"),
             ("gpx", "open <name>"),
@@ -178,10 +228,12 @@ class MenuTests(unittest.TestCase):
             ("repo", "worktree <name>"),
             ("release", "publish <version>"),
         ]:
+            self.assertIn(f"just {name} {example}", expanded)
             self.assertIn("just " + name, overview)
             self.assertIn("just " + name, tree)
             self.assertIn(example, tree)
             self.assertIn(f"just {name} {example}", self.menu(command=name))
+        self.assertRegex(tree, r"benchmark\n[ │├─└]+file <file>")
         self.assertNotIn("_companion-preview", tree)
         self.assertNotIn("companion-build", tree)
         self.assertIn("├", tree)
@@ -233,7 +285,7 @@ echo ---
 complete -C 'just compa'
 complete -C 'just --vers'
 complete -C 'just mac run Justf'
-cd Tools
+cd Just
 complete -C 'just companion test '
 complete -C 'just mac help co'
 complete -C 'just mac coverage h'
@@ -268,6 +320,7 @@ complete -C 'just companion test bro'
                 "fast",
                 "setup",
                 "watch",
+                "coverage",
                 "code quality",
                 "html",
                 "fonts",
@@ -288,14 +341,13 @@ complete -C 'just companion test bro'
             mac.write_text(
                 mac.read_text().replace("[Development.run]", "[Development.launch]")
             )
-            # Only the installed reader is trusted. The other checkout has no Python helper.
             env = dict(
                 os.environ,
                 XDG_DATA_HOME=str(home / "data"),
                 XDG_CONFIG_HOME=str(home / "config"),
                 OTHER=str(other),
             )
-            # Changing Fish's data directory also redirects mise's uv shim.
+            # Keep mise shims on PATH working with Fish's temporary data directory.
             for kind, fallback in (("DATA", ".local/share"), ("CONFIG", ".config")):
                 base = os.environ.get(f"XDG_{kind}_HOME") or Path.home() / fallback
                 env.setdefault(f"MISE_{kind}_DIR", str(Path(base) / "mise"))
@@ -386,7 +438,7 @@ complete -C 'just other-pro'
             + script
             + r"""
 _describe() { print -rl -- "${(@P)2}" }
-cd Tools
+cd Just
 words=(just ''); CURRENT=2
 ${_comps[just]}
 print -r -- ---
@@ -418,6 +470,7 @@ ${_comps[just]}
                 ["run-language", "de", "My ride.gpx"],
             ),
             ("mac", ("build", "test"), ["test-app"]),
+            ("mac", ("ui", "commands"), ["ui", "help"]),
             ("mac", ("screenshots", "window", "map"), ["screenshot-window", "map"]),
             (
                 "site",
@@ -437,18 +490,20 @@ ${_comps[just]}
                 self.assertEqual(self.menu(*args, command=name).splitlines(), expected)
 
     def test_invalid_arguments_never_start_another_recipe(self):
-        for name, args in [
-            ("mac", ("run-language",)),
-            ("mac", ("run-language", "de", "file.gpx", "clean")),
-            ("gpx", ("open",)),
-            ("release", ("publish",)),
-            ("release", ("publish", "1.2", "clean")),
-            ("release", ("typo",)),
+        for name, args, reason in [
+            ("mac", ("run-language",), "Missing required argument <language>"),
+            (
+                "mac",
+                ("run-language", "de", "file.gpx", "clean"),
+                'Unexpected argument "clean"',
+            ),
+            ("gpx", ("open",), "Missing required argument <name>"),
+            ("release", ("publish",), "Missing required argument <version>"),
+            ("release", ("publish", "1.2", "clean"), 'Unexpected argument "clean"'),
+            ("release", ("typo",), "Unknown command"),
         ]:
             with self.subTest(name=name, args=args):
-                self.assertIn(
-                    "Unknown command", self.menu(*args, command=name, status=2)
-                )
+                self.assertIn(reason, self.menu(*args, command=name, status=2))
 
     def test_swift_filter_reaches_the_tool_as_one_argument(self):
         swift = self.base / "swift"
@@ -469,12 +524,11 @@ ${_comps[just]}
     def test_imported_menu_in_another_project(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
-            shutil.copy(ROOT / "Tools/just-menu.py", base / "menu.py")
             (base / "Justfile").write_text("import 'Just/Justfile.docs'\n")
             (base / "Just").mkdir()
             (base / "Just/Justfile.docs").write_text(
                 """[positional-arguments]
-[script("uv", "run", "--quiet", "--script", "menu.py")]
+[script("just-more")]
 docs *args:
     [Local.build]
     recipe = "render html"
@@ -484,6 +538,14 @@ docs *args:
     recipe = "render pdf"
     help = "Create a PDF."
 
+    [Local."build print proof"]
+    recipe = "render proof"
+    help = "Preview the print layout."
+
+    [Local."build printer list"]
+    recipe = "render printers"
+    help = "List printers."
+
 [private]
 render kind:
     @echo {{kind}}
@@ -492,6 +554,10 @@ render kind:
             help_text = self.menu(command="docs", cwd=base)
             self.assertIn("just docs build pdf", help_text)
             self.assertIn("Create a PDF.", help_text)
+            branch = self.menu("build", "print", "-h", command="docs", cwd=base)
+            self.assertIn("just docs build print proof", branch)
+            self.assertNotIn("printer", branch)
+            self.assertNotIn("build pdf", branch)
             self.assertEqual(self.menu("build", command="docs", cwd=base), "html\n")
             self.assertEqual(
                 self.menu("build", "pdf", command="docs", cwd=base), "pdf\n"

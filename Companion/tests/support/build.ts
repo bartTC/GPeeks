@@ -16,7 +16,7 @@ export interface BuildOptions {
   mapToken?: string;
   /** Override local simulator credentials even when testing the token-free build. */
   simMapToken?: string;
-  /** Builds the simulator, as `just companion-build sim` does. */
+  /** Builds the simulator, as `just companion build sim` does. */
   demo?: boolean;
 }
 

@@ -5,7 +5,7 @@ import Testing
 
 extension AllTests {
     /// Writes what the Mac app reads and works out from every file in Fixtures, for Companion to be
-    /// compared with. `just parity` says where the report goes; without it there is none.
+    /// compared with. `just gpx parity` says where the report goes; without it there is none.
     @MainActor @Suite struct ParityReportTests {
         /// Companion/tests/parity/report.ts describes the fields.
         struct Report: Encodable {

@@ -2,7 +2,7 @@
     import AppKit
     import MapKit
 
-    /// Only in builds made with `just test-app`, which make GPeeksTest.app; never in GPeeks.
+    /// Only in builds made with `just mac build test`, which make GPeeksTest.app; never in GPeeks.
     ///
     /// Lets a test drive the app and ask what it shows, without mouse or keyboard and without
     /// the app coming to the front. Started with `-testSocket <path>`, the app listens on that

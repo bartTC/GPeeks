@@ -24,27 +24,27 @@ export in the repository.
 - `favicon.svg` is the simplified browser icon for both products. Render it at
   16, 32 and 48 px and package all three sizes in `favicon.ico`.
 - `apple-touch-icon.png` is the square, opaque 180 px icon for both products.
-  Run `just icons` from the repository root on macOS with Icon Composer
+  Run `just repo icons` from the repository root on macOS with Icon Composer
   installed. The recipe exports the iOS icon at 216 px and crops the centre.
 - `app-icon.png` is the 256 px app icon with transparent corners for the website
   header, download page, metadata and social cards.
 - `icon-192.png` and `icon-512.png` are the 192 and 512 px PNG exports for the
   [Companion manifest](../Companion/public/manifest.webmanifest).
 
-After replacing the exports, run `just site-test` and `just companion-test`. The
+After replacing the exports, run `just site test` and `just companion test`. The
 build watch paths are listed in the
 [website README](../Website/README.md#build-watch-paths) and
 [Companion README](../Companion/README.md#build-watch-paths).
 
 ## Mac
 
-- `Mac/AppIcon.icon` is the Icon Composer document that `just build` compiles
-  into the app. It keeps copies of the drawings in its own `Assets/` folder.
-  After editing an original in `Artwork/`, replace its copy in Icon Composer.
-  Use the document to adjust layer order, scale and glass.
+- `Mac/AppIcon.icon` is the Icon Composer document that `just mac build`
+  compiles into the app. It keeps copies of the drawings in its own `Assets/`
+  folder. After editing an original in `Artwork/`, replace its copy in Icon
+  Composer. Use the document to adjust layer order, scale and glass.
 - `Mac/dmg/background.tiff` and `Mac/dmg/DS_Store` supply the background and
-  Finder window layout for the disk image. Run `just dmg-window` on a Mac with a
-  display to recreate them after a layout change.
+  Finder window layout for the disk image. Run `just release dmg window` on a
+  Mac with a display to recreate them after a layout change.
 
 The web builds watch `Artwork/` and `Icons/`. Editing the Icon Composer document
 alone leaves the web exports unchanged.

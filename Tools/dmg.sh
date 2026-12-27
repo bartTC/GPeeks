@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 APP=GPeeks.app
 DMG=GPeeks.dmg
 if ! codesign --display --verbose=2 "$APP" 2>&1 | grep -q '^Authority=Developer ID Application'; then
-    echo "$APP is not signed with a Developer ID: just release-build first" >&2
+    echo "$APP is not signed with a Developer ID: just release build first" >&2
     exit 1
 fi
 

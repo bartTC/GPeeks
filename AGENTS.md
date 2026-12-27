@@ -44,18 +44,20 @@ Only the Mac app is localised. Its guide covers translation files.
 
 ## Commands
 
-Run commands through `just`. Run it without arguments to list the recipes. Add a
-recipe for any helper used repeatedly and invoke it through that recipe.
+Follow [Setting up](CONTRIBUTING.md#setting-up) to install `just` and
+`just-more`. Run commands through `just`. Run it without arguments for the main
+menus or use `just help` for all commands. Add a recipe for any helper used
+repeatedly and invoke it through that recipe.
 
 ```sh
-just hooks              # every pre-commit hook; they also run at each commit
-just skill-zip          # packs Contrib/Skills/gpeeks.zip anew, after every change to the skill
-just release 1.0        # [Unreleased] in CHANGELOG.md becomes 1.0, Info.plist gets 1.0, committed and
-                        # tagged v1.0; asks, then pushes, and GitHub builds, notarizes and publishes it
+just repo hooks           # run all pre-commit hooks
+just skill zip            # rebuild Contrib/Skills/gpeeks.zip after every change to the skill
+just release publish 1.0  # update CHANGELOG.md and Info.plist, commit and tag v1.0,
+                          # then ask before pushing to start the GitHub release build
 ```
 
-Run `just format-docs` for Markdown. Each project guide lists its build and test
-commands.
+Run `just repo format docs` for Markdown. Each project guide lists its build and
+test commands.
 
 ## Tests
 
@@ -78,10 +80,10 @@ commands.
 `FixtureFilesTests` opens them in the Mac app through to the map.
 `Companion/tests/app/gpx.test.ts` reads them in WebKit.
 
-For each new case, edit `Fixtures/make.py`, run `just fixtures` to regenerate
-the files and index, then record the expected import result by hand in
-`Tests/GPXFixtures.json`. Run `just parity` to compare both apps. Keep the
-optional large examples separate.
+For each new case, edit `Fixtures/make.py`, run `just gpx generate` to
+regenerate the files and index, then record the expected import result by hand
+in `Tests/GPXFixtures.json`. Run `just gpx parity` to compare both apps. Keep
+the optional large examples separate.
 
 ## Code comments
 
@@ -218,7 +220,7 @@ definition. The website renders that entry like the header of a table.
 
 : **What it does**
 
-`just build`
+`just mac build`
 
 : Only builds `GPeeks.app`.
 ```
@@ -265,7 +267,7 @@ In both Decisions and Known issues, start each level-two section with **Mac**,
 limitation, use the same label and a stable marker such as
 `<!-- decision: overnight-recovery -->` below it in both sections. Link the
 sections in both directions. Unrelated entries need no marker. Run
-`just site-test fast decisions.test.ts` to check the scope, markers and links.
+`just site test fast decisions.test.ts` to check the scope, markers and links.
 Review the meaning and numbers across the articles by hand.
 
 ## Changelog
@@ -282,7 +284,7 @@ that was not yet published.
 
 - **Mac app.** Add changes under `### [Unreleased]` in `## Mac`. Before a
   release, write a summary above the list and show it to the user. Keep the list
-  and leave `just release` to them.
+  and leave `just release publish` to them.
 - **Companion and the skill.** Add changes directly under `## Companion` or
   `## Skill`. They have no versions and no `[Unreleased]` section, since each
   change is live once it is pushed.
@@ -336,7 +338,7 @@ asks for a branch or a worktree, or when another session is working in the same
 checkout. Each session gets its own.
 
 ```sh
-just worktree surface-fix   # .worktrees/surface-fix on the branch surface-fix
+just repo worktree surface-fix   # .worktrees/surface-fix on the branch surface-fix
 cd .worktrees/surface-fix
 ```
 

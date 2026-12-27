@@ -6,18 +6,23 @@ How to build, try and test GPeeks, and what a change has to bring with it. See
 For a first run: install the tools below, then use `just mac run`. For a change:
 find the relevant code, make the change with its tests and documentation, and
 run the checks before committing. Use `GPeeksTest.app` for automated UI checks
-so the user's app and settings are left alone. The complete recipe and
-command-line references are at the end.
+so the user's app and settings are left alone. The recipe and command-line
+references are at the end.
 
 ## Setting up
 
 - macOS 14 or later and the Xcode command line tools (`xcode-select --install`).
   Full Xcode is not needed; it only adds the app icon, which `actool` compiles.
-- [`just`](https://just.systems) for the recipes and
+- [`just`](https://just.systems) 1.60 or later for the recipes and
   [`pre-commit`](https://pre-commit.com) for the hooks:
   `brew install just pre-commit`, then once `pre-commit install`.
-- [`uv`](https://docs.astral.sh/uv/) for the command menus and translation
-  tables. Install it with `brew install uv`. It fetches Rich on the first run.
+- [`uv`](https://docs.astral.sh/uv/) for the translation tables and to install
+  [`just-more`](https://pypi.org/project/just-more/) for the command menus. Run
+  `brew install uv`, then `uv tool install just-more==0.3.0`. In the shell that
+  runs `just`, `just-more --version` should print `just-more 0.3.0`. If the
+  shell cannot find it, run `uv tool update-shell` and open a new terminal. If
+  it shows an older version, `type -a just-more` lists the installations in
+  search order.
 
 There is nothing else to install: the package has no dependencies.
 
@@ -234,8 +239,8 @@ just mac ui shot out.png       # a picture of its window
 just mac ui stop
 ```
 
-- `just mac ui help` lists the commands. A check that needs something the app
-  cannot be told or asked yet gets a new command in `TestHooks.swift`.
+- `just mac ui commands` lists the commands. A check that needs something the
+  app cannot be told or asked yet gets a new command in `TestHooks.swift`.
 - The test app is another app to the system (`app.gpeeks.GPeeks.test`): it has
   settings of its own, which every start resets, it stays in the background, and
   its mouse events go into its own queue. It is started unattended and asks no
@@ -339,12 +344,12 @@ The tag starts `.github/workflows/release.yml`, five jobs one after the other:
    the run here, within seconds.
 2. **tests**: the workflow Test App (`test-app.yml`), whatever files changed:
    the tests, the linter, and every fixture in the app.
-3. **build**: `just release-build` builds `GPeeks.app` for Apple silicon and
+3. **build**: `just release build` builds `GPeeks.app` for Apple silicon and
    Intel, with the number of commits as its build number, the hardened runtime
-   and the Developer ID. `just notarize GPeeks.app` has Apple notarize it and
-   staples the ticket to it, `just dmg` packs it into `GPeeks.dmg` beside a link
-   to the Applications folder, and `just notarize GPeeks.dmg` does the same for
-   the disk image.
+   and the Developer ID. `just release notarize GPeeks.app` has Apple notarize
+   it and staples the ticket to it, `just release dmg` packs it into
+   `GPeeks.dmg` beside a link to the Applications folder, and
+   `just release notarize GPeeks.dmg` does the same for the disk image.
 4. **publish**: the release `v1.0`, titled “GPeeks 1.0”, with `GPeeks.dmg` and
    its installation instructions, map privacy notice and version-specific
    changelog. Keep the notice above “Changelog” so the website imports only the
@@ -396,16 +401,18 @@ leaked is deleted there and made anew.
 
 `just release build` and `just release dmg` work on a Mac whose keychain holds
 the Developer ID too; `just release notarize` there needs `APPLE_ID`,
-`APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` in the environment.
-`Tests/test_release.py` holds what `Tools/release.py` makes of a changelog and
-`Info.plist`; GitHub runs it with the tests.
+`APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` in the environment. Run
+`just release test` to check release notes and version changes in temporary
+copies of the changelog and `Info.plist`. GitHub runs the same tests.
 
 ## The recipes
 
-Run `just` for the main menus or `just help` for the whole command tree. Each
+Run `just` for the top-level menus or `just help` to see all commands with
+arguments and descriptions. Use `just default --tree` for the command tree. Each
 menu opens its own help when called without arguments. For example, `just mac`
-shows Mac commands and `just mac help tests` shows only the Tests group. Group
-names are case-insensitive. Use `just --help` for just itself.
+shows Mac commands, `just mac help tests` shows the Tests group and
+`just mac translation check -h` describes one command. Use `just --help` for
+just itself.
 
 ### Tab completion
 
@@ -417,9 +424,9 @@ recipes. Other projects, file arguments and just options use native just
 completion.
 
 The installer puts `fish/vendor_completions.d/just.fish` and
-`just-menu/just-menu.py` under `$XDG_DATA_HOME` (usually `~/.local/share`). It
-leaves startup files alone. Run the installer again to update the reader, or
-`just completions fish --uninstall` to remove both files.
+`just-more/just-more` under `$XDG_DATA_HOME` (usually `~/.local/share`). It
+leaves startup files alone. Run `just completions fish --uninstall` before
+upgrading `just-more`, then install the completion again.
 
 For a snapshot in the current session only, run `just completions fish | source`
 or, in Zsh after `compinit`, `source <(just completions zsh)`. Reload a snapshot
@@ -427,56 +434,22 @@ after a menu change or when switching worktrees.
 
 ### Grouping related commands
 
-The [Justfile](Justfile) defines the overview and imports one file per menu from
-[Just/](Just/). Each file keeps the TOML menu and the recipes it calls together.
-For example, [Just/Justfile.companion](Just/Justfile.companion) defines
-`just companion`. The tree reads the menu bodies from `just --dump` without
-running their targets. Keep the menu bodies literal TOML.
+The [Justfile](Justfile) imports one file per menu from [Just/](Just/). Each
+file keeps the TOML menu and the recipes it calls together. For example,
+[Just/Justfile.companion](Just/Justfile.companion) defines `just companion`.
+Keep menu bodies literal TOML so
+[just-more](https://github.com/bartTC/just-more#menu-configuration) can read
+them from `just --dump` for help and completion.
 
-The original recipes remain callable for scripts and CI. For example,
-`just test-app` builds the same test app as `just mac build test`. The direct
-recipe skips the menu and its Python environment. Use
-`just --list --include-private` to see these recipes.
+Use `[positional-arguments]` and `[script("just-more")]` on a menu recipe. Add
+its group and summary to `default` in the root Justfile. The `--overview` option
+on `default` keeps the listing short.
 
-To use the same menu in another project, copy
-[Tools/just-menu.py](Tools/just-menu.py) and add a recipe like this to its
-Justfile. The script declares Rich for uv.
-
-```just
-[positional-arguments]
-[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
-docs *args:
-    [Local.build]
-    recipe = "docs-build"
-    help = "Build the manual."
-
-    [Local."test browser"]
-    recipe = "docs-test browser"
-    args = "[filters...]"
-    help = "Run browser tests."
-```
-
-Each table names a group and a command. Quote names containing spaces. The
-longest matching command wins. In `args`, use one space-separated label per
-argument, such as `<language> [file]`. Angle brackets mark required values,
-square brackets mark optional ones and `[filters...]` allows any number of
-values. Only use an ellipsis with a variadic recipe. Mark target recipes
-`[private]` to keep them callable without listing them twice.
-
-For optional literal words such as `ngrok`, set `flags = ["ngrok"]`. The menu
-displays `[ngrok]` and offers the word on Tab. For alternatives in the first
-argument use `args = "[report|html]"`. Completions and the tree read the same
-menu definitions.
-
-For a separate file per app, put the menu and its target recipes together in
-`Just/Justfile.docs` and add `import 'Just/Justfile.docs'` to the root Justfile.
-Paths still start at the repository root. The command stays `just docs`. To
-include it in the overview and tree, add a table for `docs` to the `default`
-recipe as in the [Justfile](Justfile).
-
-Use triple quotes for multiline help and blank lines between paragraphs. Rich
-wraps descriptions at 80 columns or less. Set `NO_COLOR=1` for plain output. Run
-`just repo test menu` to test the menus without building the apps.
+Mark target recipes `[private]` to keep them callable by scripts and CI without
+listing them twice. For example, `just test-app` builds the same test app as
+`just mac build test` and works without `just-more`. Use
+`just --list --include-private` to see these recipes. Run `just repo test menu`
+to check the menus without building the apps.
 
 ### Recipe reference
 
@@ -530,12 +503,12 @@ without changing the input.
 
 : What the parser makes of a file, without a window.
 
-`just mac test [args]`
+`just mac test [args...]`
 
 : The tests; arguments go to `swift test`, as in
 `just mac test --filter MapUpdate`.
 
-`just mac coverage [html]`
+`just mac coverage [report|html]`
 
 : Runs the tests and prints how much of each source file they ran; with `html`,
 writes a page with every line marked and opens it.
@@ -544,9 +517,10 @@ writes a page with every line marked and opens it.
 
 : Builds `GPeeksTest.app`, the build a test can drive.
 
-`just mac ui <command>`
+`just mac ui <command...>`
 
-: Drives `GPeeksTest.app` (`Tools/uitest`).
+: Drives `GPeeksTest.app` (`Tools/uitest`). Use `just mac ui commands` to list
+the commands of the running test app. `just mac ui help` shows the menu help.
 
 `just mac screenshots window [scene]`
 
@@ -554,7 +528,7 @@ writes a page with every line marked and opens it.
 shows Iceland at 1160 × 770 points. Use `just mac screenshots window climbs` for
 another scene. Close it with `just mac ui stop`.
 
-`just mac screenshots [scene …]`
+`just mac screenshots [scenes...]`
 
 : Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, in
 English and with numbers and dates as its region writes them, into
@@ -568,7 +542,7 @@ meanwhile.
 : Lists Companion commands and arguments. `just companion run` starts the phone
 preview. See [Run Companion](Companion/README.md#run-companion).
 
-`just companion screenshots [se|pro|pro-max] [word …]`
+`just companion screenshots [se|pro|pro-max] [words...]`
 
 : Takes pictures of Companion's screens on an iPhone Pro or the device named,
 all or those with a word in their name, into `Companion/screenshots` and opens a

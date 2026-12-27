@@ -31,8 +31,8 @@
 #
 # Run it locally
 # ==============
-# - just skill-zip:  packs gpeeks.zip anew after a change to the skill
-# - just skill-test: runs the same checks
+# - just skill zip:  packs gpeeks.zip anew after a change to the skill
+# - just skill test: runs the same checks
 name: Test Skill
 
 on:

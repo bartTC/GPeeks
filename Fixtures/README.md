@@ -5,8 +5,8 @@ end in Stralsund, at the Alter Markt, unless they are somewhere else on purpose:
 them and this list. `Tests/GPeeksTests/FixtureFilesTests.swift` opens every one and says what
 GPeeks is to make of it.
 
-Open one with `open -a "$PWD/GPeeks.app" Fixtures/waypoints/overlapping.gpx`. With autosave
-on, GPeeks writes into the file: `git checkout Fixtures` brings it back.
+Run `just gpx list` to list the fixtures and `just gpx open overlapping` to open a temporary
+copy of `waypoints/overlapping.gpx`. Autosave writes to the copy.
 
 ## Saved surface data
 
@@ -200,11 +200,11 @@ Files that cannot be opened, or that have something impossible in them.
 
 ## A large file
 
-`just fixture-large` writes `large/monster.gpx`, a route far longer than anyone plans in one piece:
+`just gpx large` writes `large/monster.gpx`, a route far longer than anyone plans in one piece:
 3,262 km and 130,498 points from Geraardsbergen to Istanbul, starting with 15 laps of the same 20 km
 loop with one climb, then hills and high mountains, with 228 waypoints after the laps. It is for
-trying by hand how GPeeks copes with a large file (`just fixture monster` opens it). It is not in
-git, it is the same every time, and neither the tests nor `just smoke` open it; `large.py` makes it.
+trying by hand how GPeeks copes with a large file (`just gpx open monster` opens it). It is not in
+git, it is the same every time, and neither the tests nor `just mac smoke` open it; `large.py` makes it.
 
 ## Route plans
 

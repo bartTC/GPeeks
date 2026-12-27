@@ -35,7 +35,7 @@ mkdir -p "$APP/Contents/MacOS"
 cp "$(swift build -c release $FLAGS --show-bin-path)/GPeeks" "$APP/Contents/MacOS/GPeeks"
 cp Info.plist "$APP/Contents/Info.plist"
 if [ -n "$RELEASE" ]; then
-    # The version is in Info.plist (just release writes it); the build number is counted at the build.
+    # The version is in Info.plist (just release publish writes it); the build number is counted at the build.
     plutil -replace CFBundleVersion -string "$BUILD" "$APP/Contents/Info.plist"
 fi
 if [ "$APP" = GPeeksTest.app ]; then

@@ -6,10 +6,11 @@ screenshots, product data and downloads.
 
 ## Run the website
 
-Use Node.js 22.23.4 or newer, npm, [just](https://just.systems) and
-[uv](https://docs.astral.sh/uv/). Run commands from the repository root. The
-first start or build installs dependencies. After a lockfile change, run
-`npm ci --prefix Website`.
+Use Node.js 22.23.4 or newer, npm, [just](https://just.systems) 1.60 or later
+and [just-more](https://pypi.org/project/just-more/). See the
+[setup instructions](../CONTRIBUTING.md#setting-up). Run commands from the
+repository root. The first start or build installs dependencies. After a
+lockfile change, run `npm ci --prefix Website`.
 
 ```sh
 just site start    # http://localhost:4321/

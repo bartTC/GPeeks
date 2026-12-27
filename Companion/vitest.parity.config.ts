@@ -1,5 +1,5 @@
 /**
- * The comparison with the Mac app, run by `just parity`. It is apart from
+ * The comparison with the Mac app, run by `just gpx parity`. It is apart from
  * vitest.config.ts because it needs the report of the Mac app, which the
  * Companion tests have to pass without.
  */

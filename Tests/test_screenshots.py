@@ -1,4 +1,4 @@
-"""After just test-app, run python3 Tests/test_screenshots.py on a Mac with a display."""
+"""After just mac build test, run python3 Tests/test_screenshots.py on a Mac with a display."""
 
 import json
 import runpy

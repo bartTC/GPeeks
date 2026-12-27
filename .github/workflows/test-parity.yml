@@ -60,9 +60,9 @@
 #
 # Run it locally
 # ==============
-# - just companion-test setup: installs WebKit
-# - just parity:               all three steps on a Mac
-# - just parity swift, just parity companion, just parity compare: one step
+# - just companion test setup: installs WebKit
+# - just gpx parity:           all three steps on a Mac
+# - just gpx parity swift, just gpx parity companion, just gpx parity compare: one step
 name: Test Parity
 
 on:

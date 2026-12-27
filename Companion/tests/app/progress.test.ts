@@ -3,7 +3,7 @@
  * name identical to its level-two heading and each test name identical to
  * one Situation in that section. Change both files together. Assert the
  * behaviour independently of the prose. Proposed outcomes are design notes.
- * Run from the repository root with `just companion-test browser progress.test.ts`.
+ * Run from the repository root with `just companion test browser progress.test.ts`.
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
