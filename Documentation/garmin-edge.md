@@ -22,30 +22,40 @@ characters, including spaces.
 
 ### Types and symbols
 
-On GPX import, Garmin Connect assigns a specific symbol to five of the 14
-waypoint types below. The other nine receive a generic flag.
+Garmin Connect takes the type of a course point, and with it the symbol, from
+the type in the file. The symbols on the Edge remain unverified.
 
-FIT preserves distinctions that GPX import can lose. Garmin Connect shows
-`06 Shop` as a flag when the GPX type is `Convenience Store` and as a storefront
-when the FIT type is `Store`. The last column shows the course point types that
-Connect retained on FIT export. The symbols on the Edge remain unverified.
+On GPX import, Connect reads `<type>` and ignores `<sym>`. The name of one of
+its [course point types](#course-point-types-in-garmin-connect) gives that type,
+in any capitalisation and with an underscore or a space between the words:
+`AID_STATION`, `Aid Station` and `aid_station` all become an aid station. Five
+of the names are exceptions, marked in the list of types. Any other name gives a
+generic point with a flag.
 
-| Waypoint¹        | GPX type                | GPX symbol in Connect | Exported FIT type |
-| ---------------- | ----------------------- | --------------------- | ----------------- |
-| `04 Food`        | `Food`                  | Restaurants           | `Food`            |
-| `05 Water`       | `Water`                 | Water                 | `Water`           |
-| `06 Shop`        | `Convenience Store`     | Generic               | `Store`           |
-| `07 Toilet`      | `Restroom`              | Generic               | `Toilet`          |
-| `08 Lodging`     | `Lodging`               | Lodging               | `Lodging` (93)    |
-| `09 Camping`     | `Campground`            | Generic               | `Campsite`        |
-| `10 Checkpoint`  | `Control`               | Generic               | `Checkpoint`      |
-| `11 Summit`      | `Summit`                | Summit                | `Summit`          |
-| `12 Danger`      | `Danger`                | Danger                | `Danger`          |
-| `13 Parking`     | `Parking`               | Generic               | `Generic`         |
-| `14 Ferry`       | `Ferry`                 | Generic               | `Transport`       |
-| `15 Transport`   | `Ground Transportation` | Generic               | `Transport`       |
-| `16 Gas Station` | `Gas Station`           | Generic               | `Generic`         |
-| `17 Other`       | `Generic`               | Generic               | `Generic`         |
+A FIT course states the type as a number. A course point with a number that
+Connect does not know is missing after import.
+
+Of the 14 waypoint types below, five have a GPX type that is the name of a
+Connect type, and the GPX import gives them their symbol. The other nine receive
+a flag. The last two columns show the course point type that Connect retained on
+FIT export and its number in the FIT file.
+
+| Waypoint¹        | GPX type                | GPX symbol in Connect | Exported FIT type | FIT number |
+| ---------------- | ----------------------- | --------------------- | ----------------- | ---------- |
+| `04 Food`        | `Food`                  | Restaurants           | `Food`            | 4          |
+| `05 Water`       | `Water`                 | Water                 | `Water`           | 3          |
+| `06 Shop`        | `Convenience Store`     | Generic               | `Store`           | 48         |
+| `07 Toilet`      | `Restroom`              | Generic               | `Toilet`          | 39         |
+| `08 Lodging`     | `Lodging`               | Lodging               | `Lodging`         | 93         |
+| `09 Camping`     | `Campground`            | Generic               | `Campsite`        | 27         |
+| `10 Checkpoint`  | `Control`               | Generic               | `Checkpoint`      | 35         |
+| `11 Summit`      | `Summit`                | Summit                | `Summit`          | 1          |
+| `12 Danger`      | `Danger`                | Danger                | `Danger`          | 5          |
+| `13 Parking`     | `Parking`               | Generic               | `Generic`         | 0          |
+| `14 Ferry`       | `Ferry`                 | Generic               | `Transport`       | 51         |
+| `15 Transport`   | `Ground Transportation` | Generic               | `Transport`       | 51         |
+| `16 Gas Station` | `Gas Station`           | Generic               | `Generic`         | 0          |
+| `17 Other`       | `Generic`               | Generic               | `Generic`         | 0          |
 
 ¹ These waypoints come from the [device compatibility tests](device-tests.md).
 
@@ -53,11 +63,11 @@ On GPX import, Connect gives `Plain` (type `Generic`) and `Unknown` (type
 `Zeta99`) the same flag. In FIT, `14 Ferry` and `15 Transport` share the type
 `Transport`, so Connect shows a bus for both.
 
-Connect has 58 [course point types](#course-point-types-in-garmin-connect). None
-of them stands for parking or a gas station, so `13 Parking` and
-`16 Gas Station` stay generic in either format. Types for a store, a toilet, a
-campsite, a checkpoint and transport exist, but the GPX import assigned none of
-them to the GPX types in the table.
+Connect has no type for parking or a gas station, so `13 Parking` and
+`16 Gas Station` stay generic in either format. It has types for a store, a
+toilet, a campsite, a checkpoint and transport. The GPX import assigns them by
+the names `Store`, `Toilet`, `Campsite`, `Checkpoint` and `Transport`, but not
+by the GPX types in the table.
 
 ### Position along the track
 
@@ -166,60 +176,82 @@ imports and behaviour on the Edge 1050 after sync remain unverified.
 
 ### Course point types in Garmin Connect
 
-Garmin Connect on the web offers 58 types for a course point, in seven groups.
-Each type is listed by its identifier in Connect. The labels depend on the
-interface language. The group names are translated from the German interface.
+Garmin Connect on the web has 58 types for a course point, in seven groups. The
+table lists each type by its identifier in Connect, with the number that stands
+for it in a FIT file and the result of a GPX import with the identifier in
+`<type>`. The group names are translated from the German interface.
 
-**Group**
+| Group              | Type                   | FIT number | GPX import      |
+| ------------------ | ---------------------- | ---------- | --------------- |
+| General            | `GENERIC`              | 0          | Type recognised |
+| General            | `GENERAL_DISTANCE`     | 30         | Type recognised |
+| General            | `MILE_MARKER`          | 34         | Type recognised |
+| General            | `INFO`                 | 53         | Type recognised |
+| General            | `SERVICE`              | 31         | Type recognised |
+| Aid station        | `AID_STATION`          | 28         | Type recognised |
+| Aid station        | `FIRST_AID`            | 9          | Type recognised |
+| Aid station        | `FOOD`                 | 4          | Type recognised |
+| Aid station        | `WATER`                | 3          | Type recognised |
+| Aid station        | `ENERGY_GEL`           | 32         | Type recognised |
+| Aid station        | `SPORTS_DRINK`         | 33         | Type recognised |
+| Cycling            | `SPRINT`               | 15         | Type recognised |
+| Cycling            | `HORS_CATEGORY`        | 14         | Type recognised |
+| Cycling            | `FIRST_CATEGORY`       | 13         | Type recognised |
+| Cycling            | `SECOND_CATEGORY`      | 12         | Type recognised |
+| Cycling            | `THIRD_CATEGORY`       | 11         | Type recognised |
+| Cycling            | `FOURTH_CATEGORY`      | 10         | Type recognised |
+| Personal           | `TOILET`               | 39         | Type recognised |
+| Personal           | `SHOWER`               | 40         | Type recognised |
+| Personal           | `GEAR`                 | 41         | Type recognised |
+| Personal           | `NAVAID`               | 50         | Type recognised |
+| Personal           | `TRANSPORT`            | 51         | Type recognised |
+| Landmark           | `TRANSITION`           | 49         | Type recognised |
+| Landmark           | `CHECKPOINT`           | 35         | Type recognised |
+| Landmark           | `MEETING_SPOT`         | 37         | Type recognised |
+| Landmark           | `CAMPSITE`             | 27         | Type recognised |
+| Landmark           | `SHELTER`              | 36         | Type recognised |
+| Landmark           | `REST_AREA`            | 29         | Type recognised |
+| Landmark           | `RACE_OBSTACLE_START`  | 54         | Type recognised |
+| Landmark           | `RACE_OBSTACLE_END`    | 55         | Type recognised |
+| Landmark           | `SUMMIT`               | 1          | Type recognised |
+| Landmark           | `TUNNEL`               | 44         | Type recognised |
+| Landmark           | `BRIDGE`               | 45         | Type recognised |
+| Landmark           | `VALLEY`               | 2          | Type recognised |
+| Landmark           | `OVERLOOK`             | 38         | Type recognised |
+| Landmark           | `STORE`                | 48         | Type recognised |
+| Hazard             | `ALERT`                | 52         | Type recognised |
+| Hazard             | `DANGER`               | 5          | Type recognised |
+| Hazard             | `OBSTACLE`             | 46         | Unverified      |
+| Hazard             | `CROSSING`             | 47         | Unverified      |
+| Hazard             | `STEEP_INCLINE`        | 43         | Unverified      |
+| Hazard             | `SHARP_CURVE`          | 42         | Unverified      |
+| Points of interest | `CONVENIENCE`          | 84         | Unverified      |
+| Points of interest | `RESTROOM`             | Unknown    | Generic point   |
+| Points of interest | `WATER_STOP`           | 86         | Unverified      |
+| Points of interest | `COFFEE_SHOP`          | 87         | Type recognised |
+| Points of interest | `BIKE_SHOP_AND_REPAIR` | Unknown    | Generic point   |
+| Points of interest | `PARK`                 | 88         | Type recognised |
+| Points of interest | `WINERY_OR_BREWERY`    | 89         | Generic point   |
+| Points of interest | `BANK_OR_ATM`          | 90         | Type recognised |
+| Points of interest | `RESTAURANT`           | Unknown    | Generic point   |
+| Points of interest | `EMERGENCY`            | 98         | Type recognised |
+| Points of interest | `RECREATION`           | 91         | Type recognised |
+| Points of interest | `ATTRACTION`           | 92         | Type recognised |
+| Points of interest | `LODGING`              | 93         | Type recognised |
+| Points of interest | `TRANSPORTATION`       | 94         | Generic point   |
+| Points of interest | `SHOPPING`             | 95         | Type recognised |
+| Points of interest | `COMMUNITY`            | 96         | Type recognised |
 
-: **Course point types**
+Connect read every number in the table on FIT import. The numbers up to 53 are
+those of the
+[public FIT profile](https://github.com/garmin/fit-python-sdk/blob/main/garmin_fit_sdk/profile.py),
+which does not list the numbers from 54. Connect labels 86 as water and 94 as
+transport, like `WATER` and `TRANSPORT`. That the two numbers are `WATER_STOP`
+and `TRANSPORTATION` follows from the shared labels.
 
-General
-
-: `GENERIC`, `GENERAL_DISTANCE`, `MILE_MARKER`, `INFO`, `SERVICE`
-
-Aid station
-
-: `AID_STATION`, `FIRST_AID`, `FOOD`, `WATER`, `ENERGY_GEL`, `SPORTS_DRINK`
-
-Cycling
-
-: `SPRINT`, `HORS_CATEGORY`, `FIRST_CATEGORY`, `SECOND_CATEGORY`,
-`THIRD_CATEGORY`, `FOURTH_CATEGORY`
-
-Personal
-
-: `TOILET`, `SHOWER`, `GEAR`, `NAVAID`, `TRANSPORT`
-
-Landmark
-
-: `TRANSITION`, `CHECKPOINT`, `MEETING_SPOT`, `CAMPSITE`, `SHELTER`,
-`REST_AREA`, `RACE_OBSTACLE_START`, `RACE_OBSTACLE_END`, `SUMMIT`, `TUNNEL`,
-`BRIDGE`, `VALLEY`, `OVERLOOK`, `STORE`
-
-Hazard
-
-: `ALERT`, `DANGER`, `OBSTACLE`, `CROSSING`, `STEEP_INCLINE`, `SHARP_CURVE`
-
-Points of interest
-
-: `CONVENIENCE`, `RESTROOM`, `WATER_STOP`, `COFFEE_SHOP`,
-`BIKE_SHOP_AND_REPAIR`, `PARK`, `WINERY_OR_BREWERY`, `BANK_OR_ATM`,
-`RESTAURANT`, `EMERGENCY`, `RECREATION`, `ATTRACTION`, `LODGING`,
-`TRANSPORTATION`, `SHOPPING`, `COMMUNITY`
-
-The last group has a second type for a toilet (`RESTROOM` beside `TOILET`), for
-water (`WATER_STOP` beside `WATER`), for food (`RESTAURANT` beside `FOOD`) and
-for transport (`TRANSPORTATION` beside `TRANSPORT`). Whether Connect or the Edge
-treats the two types of a pair differently is unverified.
-
-The
-[public FIT profile](https://github.com/garmin/fit-python-sdk/blob/main/garmin_fit_sdk/profile.py)
-numbers its course point types from 0 to 53. It has a type of the same name for
-40 of the 42 types in the first six groups. `RACE_OBSTACLE_START`,
-`RACE_OBSTACLE_END` and the 16 points of interest are missing from it. Connect
-exported a lodging course point as type 93. The FIT numbers of the other 17
-types are unverified.
+Connect also keeps a course point with the number 78, 82, 83, 85 or 97, but
+shows no type for it. It dropped the course points with the other numbers that
+were tried: 26, 56 to 77, 79 to 81 and 99 to 110.
 
 ### FIT timer fields
 
