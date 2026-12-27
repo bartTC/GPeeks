@@ -49,7 +49,14 @@ the controls usable even when a native dialog covers the ride.
   }
 
   $effect(() => {
-    if (preview) preview.textContent = original ? '' : css;
+    if (!preview) return;
+    preview.textContent = original ? '' : css;
+    // The dashboard fits its numbers again only when a cell changes size.
+    // After a smaller size was chosen, --text-2xl no longer affects the cells,
+    // so put them back on it.
+    frame.contentDocument
+      ?.querySelector<HTMLElement>('.ride-stats')
+      ?.style.setProperty('--stat-size', 'var(--text-2xl)');
   });
 
   function edit() {

@@ -99,6 +99,7 @@ function offlineWorker() {
  * simulator: `#ride-runtime` is the simulator's, with no manifest, no service
  * worker and a separate, optional Maps token. The website embeds the same
  * simulator with the MSR route and passes its own token through the iframe.
+ * Only "demo" also builds `fonts.html`, the font controls around the simulator.
  */
 export default defineConfig(({ mode }) => {
   const website = mode === 'website';
@@ -168,7 +169,9 @@ export default defineConfig(({ mode }) => {
               }
             }
           }
-        : undefined
+        : demo
+          ? { input: ['index.html', 'fonts.html'] }
+          : undefined
     }
   };
 });

@@ -2,14 +2,4 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
 
-const target = document.body;
-if (
-  import.meta.env.MODE === 'demo' &&
-  new URLSearchParams(location.search).has('fonts')
-) {
-  const { default: FontPreview } =
-    await import('./simulator/FontPreview.svelte');
-  mount(FontPreview, { target });
-} else {
-  mount(App, { target });
-}
+mount(App, { target: document.body });

@@ -81,7 +81,7 @@ export class Preview {
     this.base = base;
     this.sim = mode !== 'device';
     this.port = { device: 8766, sim: 8767, fonts: 8768 }[mode];
-    this.landing = mode === 'fonts' ? '/sim/?fonts' : this.path;
+    this.landing = mode === 'fonts' ? '/sim/fonts.html' : this.path;
     this.previous = sources(base, this.sim);
   }
 

@@ -116,6 +116,8 @@ test('demo build keeps the device and test route separate', async () => {
     'rel="manifest"'
   );
   expect(await isFile(path.join(output, 'sw.js'))).toBe(true);
+  expect(await isFile(path.join(demo, 'fonts.html'))).toBe(true);
+  expect(await isFile(path.join(output, 'fonts.html'))).toBe(false);
   const script = (
     await Promise.all(
       (await scripts(demo)).map((file) => readFile(file, 'utf8'))

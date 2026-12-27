@@ -131,15 +131,19 @@ test('simulator inputs and public paths stay separate from the installed app', a
 });
 
 test('font controls open around the ordinary simulator on a separate port', async () => {
-  const { base } = fixture();
+  const { base, app } = fixture();
+  writeFileSync(join(app, 'src/fonts.html'), 'controls');
   const preview = new Preview('fonts', base);
   await preview.build(new AbortController().signal);
   expect(preview.port).toBe(8768);
-  expect(preview.landing).toBe('/sim/?fonts');
+  expect(preview.landing).toBe('/sim/fonts.html');
   const { origin } = await serve(previewServer(preview));
-  for (const url of [preview.landing, '/sim/']) {
+  for (const [url, text] of [
+    [preview.landing, 'controls'],
+    ['/sim/', 'first']
+  ]) {
     const response = await fetch(origin + url);
-    expect(await response.text()).toBe('first');
+    expect(await response.text()).toBe(text);
   }
 });
 

@@ -16,7 +16,7 @@ run `npm ci --prefix Companion`.
 just companion         # list commands and arguments
 just companion run     # http://localhost:8766/
 just companion sim     # http://localhost:8767/sim/
-just companion fonts   # http://localhost:8768/sim/?fonts
+just companion fonts   # http://localhost:8768/sim/fonts.html
 ```
 
 [Just/Justfile.companion](../Just/Justfile.companion) defines the commands and

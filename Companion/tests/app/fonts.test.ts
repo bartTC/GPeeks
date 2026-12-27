@@ -10,7 +10,7 @@ const t = useCompanion();
 async function openPreview() {
   await t.publish('sim');
   await t.page.setViewportSize({ width: 1100, height: 900 });
-  await t.page.goto(t.origin + '/demo/?fonts');
+  await t.page.goto(t.origin + '/demo/fonts.html');
   return t.page.frameLocator('iframe');
 }
 
@@ -108,7 +108,7 @@ test('notes and planned breaks keep their sizes when their groups close', async 
   const page = t.page;
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-  await page.goto(t.origin + '/demo/?fonts');
+  await page.goto(t.origin + '/demo/fonts.html');
   const app = page.frameLocator('iframe');
   await expect(app.locator('#ride-title')).toHaveText('Evening ride');
   await app
@@ -141,7 +141,7 @@ test('waypoint details size the margin, planned break label and action separatel
   const page = t.page;
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-  await page.goto(t.origin + '/demo/?fonts');
+  await page.goto(t.origin + '/demo/fonts.html');
   const app = page.frameLocator('iframe');
   await app.locator('#timeline').tap();
   await app.locator('.target .waypoint-pin').tap();
@@ -354,7 +354,7 @@ test('font changes can be copied in rem and disappear on reload', async () => {
     });
   });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-  await page.goto(t.origin + '/demo/?fonts');
+  await page.goto(t.origin + '/demo/fonts.html');
   const slider = page.getByRole('slider', { name: 'Past waypoints' });
   const copy = page.getByRole('button', { name: 'Copy CSS' });
   await expect(copy).toBeDisabled();
@@ -378,7 +378,7 @@ test('the phone preview offers selectable CSS when clipboard access is unavailab
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined });
   });
-  await page.goto(t.origin + '/demo/?fonts');
+  await page.goto(t.origin + '/demo/fonts.html');
   await expect(page.frameLocator('iframe').locator('#portrait')).toBeHidden();
   await page.getByText('Dashboard', { exact: true }).tap();
   await page.getByRole('slider', { name: 'Ride title' }).fill('40');
