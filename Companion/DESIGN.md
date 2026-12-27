@@ -484,7 +484,7 @@ For example, with 5.7 km left on a 26.2 km leg, the left label still reads
 details read **Water · in 36.5 km**. For remaining distances below one
 kilometre, switch to metres. In imperial units, switch to feet below one mile.
 
-Until the first on-track match, keep the arrow on Start when off track. Leave
+Until the first on-track match, keep the arrow level with the Start pin. Leave
 all waypoints ahead and their breaks editable. On joining or rejoining the
 track, mark every confirmed passage and make the corresponding breaks read-only.
 
@@ -579,6 +579,11 @@ break for a 12 px band above the row. Omit both times. If the stay spans dusk
 and dawn and the light is the same on departure, omit the band too.
 
 #### Rider position and movement
+
+When the rider goes off track, move the centre of the arrow and its tap target 7
+px to the right of the line. The offset is the same in either direction and at
+any distance. Centre the arrow on the line again when the rider rejoins the
+route.
 
 A tap on the arrow opens the [ride overview](#ride-overview) directly unless the
 arrow overlaps a waypoint pin. Even a partial overlap offers two choices in a

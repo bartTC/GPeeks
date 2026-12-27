@@ -649,6 +649,9 @@ top, with the rider between two waypoints and daylight behind the route.
   #leg-focus.off > :global(*) {
     --rail: var(--line);
   }
+  #leg-focus.off #rider {
+    translate: 7px 0;
+  }
   #leg-focus.off #rider svg {
     background: var(--orange);
     box-shadow: 0 0 0 3px var(--paper);

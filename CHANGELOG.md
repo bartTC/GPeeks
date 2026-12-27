@@ -100,6 +100,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-27] Moved the position arrow slightly to the right of the timeline
+  when you go off track.
+
 - [2026-12-26] Changed the font to Mona Sans, so Companion looks the same on
   iPhone and Android.
 

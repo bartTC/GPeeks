@@ -208,6 +208,65 @@ async function rideMidway(
   return { page, ride, measure, rider, expectBetween };
 }
 
+test('the rider arrow and its tap target shift right only off track', async () => {
+  const { page, ride, rider } = await rideMidway();
+  const centreX = (node: Locator) =>
+    node.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.left + box.width / 2;
+    });
+  const arrow = rider.locator('svg');
+  await ride(2500);
+  await expect(arrow).toBeVisible();
+  const axis = await centreX(page.locator('.target .waypoint-pin'));
+  expect(await centreX(arrow)).toBe(axis);
+
+  await page.evaluate(() => sendFix(54.2255 + 2500 / 111195, 13.093));
+  const label = page.locator('#here .eyebrow');
+  await expect(label).toHaveText('Off track');
+  await expect(label).toBeVisible();
+  expect(await centreX(arrow)).toBe(axis + 7);
+  expect(await centreX(rider)).toBe(axis + 7);
+
+  await ride(2600);
+  await expect(label).toBeHidden();
+  expect(await centreX(arrow)).toBe(axis);
+  expect(await centreX(rider)).toBe(axis);
+});
+
+test('the off-track arrow offers waypoint details only when the circles overlap', async () => {
+  await t.page.setViewportSize({ width: 320, height: 568 });
+  await t.page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  const { page, ride, measure } = await rideMidway();
+  await ride(2500);
+  const nearStart = async (pixels: number) => {
+    const height =
+      (await measure('.previous .waypoint-pin')) -
+      (await measure('.target .waypoint-pin'));
+    await page.evaluate(
+      (metres) => sendFix(54.2255 + metres / 111195, 13.093),
+      (5000 * pixels) / height
+    );
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  };
+  await nearStart(60);
+  await expect(page.locator('#here .eyebrow')).toHaveText('Off track');
+  // The radii add up to 30 px. With a 7 px shift the circles touch at
+  // a vertical separation of about 29.17 px.
+  await nearStart(29.6);
+  await tapRider(page);
+  await expect(
+    page.getByRole('dialog', { name: 'Ride overview' })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Close overview' }).tap();
+  await nearStart(28.5);
+  await tapRider(page);
+  const menu = page.getByRole('dialog', { name: 'Position options' });
+  await expect(
+    menu.getByRole('button', { name: 'Start Waypoint details' })
+  ).toBeVisible();
+});
+
 test('a passed waypoint keeps its name and the leg length beside the track', async () => {
   const { page, ride } = await rideMidway();
   await setSpeed(page, 25);

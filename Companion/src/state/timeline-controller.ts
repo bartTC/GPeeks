@@ -730,13 +730,15 @@ export function openTimeline(
         { once: true }
       );
     },
-    // Check the circles along the shared axis at tap time, even during a glide.
+    // Measure both circles at tap time, even during a glide.
     // The start pin keeps its bounds while the arrow hides it.
     coveredWaypoint() {
       const arrow = rider.firstElementChild!.getBoundingClientRect();
       for (const index of [trip.index, trip.index - 1]) {
         const pin = rows[index].pin.firstElementChild!.getBoundingClientRect();
-        if (arrow.top < pin.bottom && arrow.bottom > pin.top)
+        const dx = arrow.x + arrow.width / 2 - (pin.x + pin.width / 2);
+        const dy = arrow.y + arrow.height / 2 - (pin.y + pin.height / 2);
+        if (Math.hypot(dx, dy) < (arrow.width + pin.width) / 2)
           return trip.rows[index];
       }
     },
