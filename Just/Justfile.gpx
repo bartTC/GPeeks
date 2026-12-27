@@ -7,6 +7,11 @@ gpx *args:
     args = "<file>"
     help = "Print the Mac app's GPX parser results without opening a window."
 
+    [Inspection.fit]
+    recipe = "gpx-fit"
+    args = "<source.gpx> <output.fit>"
+    help = "Convert a timed GPeeks cycling plan to a Garmin FIT course."
+
     [Fixtures.list]
     recipe = "fixture"
     help = "List the available GPX fixtures."
@@ -94,7 +99,11 @@ parity step="":
 
 [private]
 fixtures:
-    python3 Fixtures/make.py
+    python3 -B Fixtures/make.py
+
+[private]
+gpx-fit source output:
+    python3 -B Fixtures/garmin_fit.py {{ quote(source) }} {{ quote(output) }}
 
 [private]
 fixture-large:

@@ -1,12 +1,22 @@
 # Fixtures
 
-GPX files for trying GPeeks by hand and for its tests. All of them are made up, and their tracks
-end in Stralsund, at the Alter Markt, unless they are somewhere else on purpose: `make.py` writes
-them and this list. `Tests/GPeeksTests/FixtureFilesTests.swift` opens every one and says what
-GPeeks is to make of it.
+GPX and FIT files for manual checks and automated tests. The routes are made up. Most end at
+the Alter Markt in Stralsund. `Tests/GPeeksTests/FixtureFilesTests.swift` opens each GPX file
+and checks it against `Tests/GPXFixtures.json`.
 
 Run `just gpx list` to list the fixtures and `just gpx open overlapping` to open a temporary
 copy of `waypoints/overlapping.gpx`. Autosave writes to the copy.
+
+## Device tests
+
+Edit `devices/GPeeks Compatibility Test.gpx` and run `just gpx generate` to rebuild the FIT download. `garmin_fit.py` reads the saved GPX plan. The generator leaves the GPX untouched. For another timed cycling plan, run `just gpx fit route.gpx route.fit`.
+
+The converter needs a planned start and a single track segment with increasing timestamps. Track times give the reference pace. A break is a separate timer. Selected visits must match a track record. The converter uses the start to turn each absolute deadline into a duration.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `devices/GPeeks Compatibility Test.fit` | A 15 km route with 17 symbol checks, three offsets and two visits to one location. | OUT at 12.30 km with a 3 min break, BACK at 14.70 km with a 60 min cut-off and a 75 min finish cut-off. |
+| `devices/GPeeks Compatibility Test.gpx` | A 15 km route with 17 symbol checks, three offsets and two visits to one location. | Compare the three offsets at km 10. GPeeks keeps OUT and BACK on separate visits. |
 
 ## Saved surface data
 

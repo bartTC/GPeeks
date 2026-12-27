@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the files in this folder and README.md, which lists them.
+"""Generates the fixtures and their index. The compatibility GPX is a maintained input.
 
     just gpx generate
 
@@ -13,7 +13,7 @@ is to make of it.
 import math
 import random
 import struct
-from datetime import datetime
+from garmin_fit import course, fit_definition, fit_file, fit_timestamp, semicircles
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -42,7 +42,7 @@ def esc(text):
 
 
 def add(folder, name, about, look, content, encoding="utf-8"):
-    data = content if isinstance(content, bytes) else content.encode(encoding)
+    data = content.encode(encoding) if isinstance(content, str) else content
     files.append((folder, name, about, look, data))
 
 
@@ -804,32 +804,15 @@ def around_blocks():
 
 def fit(began, places, speed):
     """A FIT activity with one GPS position a second at a steady speed in m/s."""
-    def crc(data):
-        value = 0
-        for byte in data:
-            value ^= byte
-            for _ in range(8):
-                value = value >> 1 ^ (0xA001 if value & 1 else 0)
-        return struct.pack("<H", value)
-
-    def define(local, message, *fields):
-        return struct.pack("<BBBHB", 0x40 | local, 0, 0, message, len(fields)) + b"".join(map(bytes, fields))
-
-    def semicircles(degrees):
-        return round(degrees * 2**31 / 180)
-
-    # FIT counts seconds from 1989-12-31 UTC.
-    first = int(datetime.fromisoformat(began).timestamp()) - 631_065_600
+    first = fit_timestamp(began)
     # Each field is (number, size, base type). file_id: type, manufacturer, product, time created.
-    data = define(0, 0, (0, 1, 0x00), (1, 2, 0x84), (2, 2, 0x84), (4, 4, 0x86))
+    data = fit_definition(0, 0, (0, 1, 0x00), (1, 2, 0x84), (2, 2, 0x84), (4, 4, 0x86))
     data += struct.pack("<BBHHI", 0, 4, 255, 0, first)
     # record: time, latitude, longitude, distance in cm, speed in mm/s, GPS accuracy in m.
-    data += define(1, 20, (253, 4, 0x86), (0, 4, 0x85), (1, 4, 0x85), (5, 4, 0x86), (6, 2, 0x84), (31, 1, 0x02))
+    data += fit_definition(1, 20, (253, 4, 0x86), (0, 4, 0x85), (1, 4, 0x85), (5, 4, 0x86), (6, 2, 0x84), (31, 1, 0x02))
     for second, (lat, lon) in enumerate(places):
         data += struct.pack("<BIiiIHB", 1, first + second, semicircles(lat), semicircles(lon), second * speed * 100, speed * 1000, 6)
-    header = struct.pack("<BBHI4s", 14, 0x20, 2132, len(data), b".FIT")
-    whole = header + crc(header) + data
-    return whole + crc(whole)
+    return fit_file(data)
 
 
 simple("replay", "skipped-blocks.gpx", "A straight road of 8 km with detours around three square blocks of 50, 150 and 400 m. Each has a food stop of 10 minutes in the middle of its far side.",
@@ -843,9 +826,25 @@ add("replay", "skipped-blocks.fit", "The ride for skipped-blocks.gpx: straight o
     fit(START, [eastwards(x, 0) for x in range(0, RIDE_LENGTH + 1, RIDE_SPEED)], RIDE_SPEED))
 
 
+# ---------------------------------------------------------------- device imports
+
+device_source = HERE / "devices" / "GPeeks Compatibility Test.gpx"
+device_description = "A 15 km route with 17 symbol checks, three offsets and two visits to one location."
+add("devices", device_source.with_suffix(".fit").name, device_description,
+    "OUT at 12.30 km with a 3 min break, BACK at 14.70 km with a 60 min cut-off and a 75 min finish cut-off.",
+    course(device_source))
+add("devices", device_source.name, device_description,
+    "Compare the three offsets at km 10. GPeeks keeps OUT and BACK on separate visits.", None)
+
 # ---------------------------------------------------------------- write
 
 TITLES = {
+    "devices": ("Device tests", "Edit ~devices/GPeeks Compatibility Test.gpx~ and run ~just gpx generate~ to rebuild the FIT download. "
+                "~garmin_fit.py~ reads the saved GPX plan. The generator leaves the GPX untouched. "
+                "For another timed cycling plan, run ~just gpx fit route.gpx route.fit~.\n\n"
+                "The converter needs a planned start and a single track segment with increasing timestamps. "
+                "Track times give the reference pace. A break is a separate timer. Selected visits must match a track record. "
+                "The converter uses the start to turn each absolute deadline into a duration."),
     "surface": ("Saved surface data", "Compare the three sports offline. Invalid matches leave the track intact."),
     "compatibility": ("GPeeks format compatibility", "The minimum reader and writer levels are independent of the app release."),
     "tracks": ("Tracks", "What the track itself can be like."),
@@ -859,17 +858,19 @@ TITLES = {
 
 for folder in TITLES:
     (HERE / folder).mkdir(exist_ok=True)
+    if folder == "devices":
+        continue
     for old in [*(HERE / folder).glob("*.gpx"), *(HERE / folder).glob("*.fit")]:
         old.unlink()
 for folder, name, about, look, data in files:
-    (HERE / folder / name).write_bytes(data)
+    if data is not None:
+        (HERE / folder / name).write_bytes(data)
 
 readme = [
     "# Fixtures", "",
-    "GPX files for trying GPeeks by hand and for its tests. All of them are made up, and their tracks",
-    "end in Stralsund, at the Alter Markt, unless they are somewhere else on purpose: ~make.py~ writes",
-    "them and this list. ~Tests/GPeeksTests/FixtureFilesTests.swift~ opens every one and says what",
-    "GPeeks is to make of it.", "",
+    "GPX and FIT files for manual checks and automated tests. The routes are made up. Most end at",
+    "the Alter Markt in Stralsund. ~Tests/GPeeksTests/FixtureFilesTests.swift~ opens each GPX file",
+    "and checks it against ~Tests/GPXFixtures.json~.", "",
     "Run ~just gpx list~ to list the fixtures and ~just gpx open overlapping~ to open a temporary",
     "copy of ~waypoints/overlapping.gpx~. Autosave writes to the copy.", "",
 ]
@@ -894,4 +895,4 @@ readme += [
     "its file, with numbers and days as in Britain and the words in English.", "",
 ]
 (HERE / "README.md").write_text("\n".join(readme).replace("~", chr(96)))
-print(f"wrote {len(files)} files")
+print(f"wrote {sum(data is not None for *_, data in files)} files")
