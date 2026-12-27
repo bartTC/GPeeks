@@ -332,6 +332,11 @@ Companion and Documentation and place Download on the right. Mark the current
 page with a 2 px track-red rule, including Documentation on an article. The
 header is plain ink above the contour band, with a hairline between them.
 
+Use a plain Download link in Label type so the filled button stands out on the
+download page. Place a 1 em download icon 8 px after the text. On hover or
+keyboard focus, move the arrow 2 px towards the tray. Keep the tray fixed and
+omit the movement when reduced motion is enabled.
+
 From tablet width the row is 80 px high. On phones the links have a second row
 and the download stays beside the logo. Below 352 px, narrow the navigation type
 to keep all four links on one line. Read the links and download target from
@@ -1052,13 +1057,13 @@ desktop.
 
 ### Download
 
-Keep Download in the header button and out of the centre navigation. On the
-download page, put the app icon, version, date, DMG size and Mac requirement
-beside the latest changes. Below the file details, name the default map
-provider. Link to the privacy policy there and beside the GitHub fallback. Keep
-the download in view as the list grows. Stack the two columns on phones. Always
-show the summary and the complete list of changes for the current release, with
-“All changes in detail” above the list.
+Keep the Download link at the right edge of the header. On the download page,
+put the app icon, version, date, DMG size and Mac requirement beside the latest
+changes. Below the file details, name the default map provider. Link to the
+privacy policy there and beside the GitHub fallback. Keep the download in view
+as the list grows. Stack the two columns on phones. Always show the summary and
+the complete list of changes for the current release, with “All changes in
+detail” above the list.
 
 Use one collapsed row per previous version with its date, complete changelog and
 version-specific DMG. Omit the archive for a single release and leave out the

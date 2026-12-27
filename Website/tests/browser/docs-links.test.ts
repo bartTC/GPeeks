@@ -53,6 +53,21 @@ test('MCP links follow the card text and line up on desktop', async ({
 	}
 });
 
+test('the header download icon opens the download page without JavaScript', async ({
+	plain,
+}) => {
+	await plain.setViewportSize({ width: 320, height: 640 });
+	await plain.goto('/features/');
+	const link = plain.getByRole('banner').getByRole('link', {
+		name: 'Download',
+		exact: true,
+	});
+	const icon = link.locator('svg');
+	await expect(icon).toBeInViewport();
+	await icon.click();
+	await expect(plain).toHaveURL('/download/');
+});
+
 test('every previous version links to a downloadable disk image', async ({
 	plain,
 }) => {
