@@ -7,6 +7,9 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-27] Added the original waypoint names and route title to saved files,
+  so names cut by a device or another program are restored on opening.
+
 - [2026-12-27] Added a Companion preview of Markdown notes in On the Device and
   plain text previews in waypoint tooltips and the waypoint list.
 
@@ -103,6 +106,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-27] Added restoring of waypoint names and route titles that a device
+  or another program has cut.
+
 - [2026-12-27] Added Markdown to ride and waypoint notes, with tappable links
   and images that load on request.
 
@@ -177,6 +183,9 @@ plan is saved in the GPX file itself.
   offline.
 
 ## Skill
+
+- [2026-12-27] Added the original waypoint names and route title to edited
+  files, so GPeeks can restore them if a device or another program cuts them.
 
 - [2026-12-25] Added support for saving the intended pass when placing a
   waypoint by kilometre.

@@ -4,9 +4,9 @@
  * Like GPXLoader on the Mac, it keeps only what it uses: the track segments,
  * or the route points when the file has no track, the waypoints, the name,
  * and GPeeks' own elements in the `urn:gpeeks:gpx:1` namespace (route
- * settings, waypoint details, hidden waypoints, surface and notes). Every value is
- * checked as it is read, so a malformed one becomes null instead of a wrong
- * number.
+ * settings, waypoint details, hidden waypoints, title, surface and notes).
+ * Every value is checked as it is read, so a malformed one becomes null instead
+ * of a wrong number.
  */
 import type { RideSettings, Waypoint } from './types.ts';
 import { measureTrack } from './track.ts';
@@ -209,6 +209,25 @@ function settings(node?: Element): RideSettings | null {
   };
 }
 
+/**
+ * The name to use for the one the file shows, as `OriginalName` in GPX.swift.
+ *
+ * GPeeks keeps every name whole in an element of its own as well. A shown name
+ * that is missing, or only the beginning of the stored name with the label
+ * GPeeks wrote behind it, was cut, and the stored one counts. Any other was
+ * given in another program and counts itself, without the label.
+ */
+function originalName(
+  shown: string,
+  stored: string | null | undefined,
+  label: string | null = null
+) {
+  const name = shown.trim();
+  const whole = stored?.trim();
+  if (whole && (stored + (label ?? '')).trim().startsWith(name)) return whole;
+  return label && name.endsWith(label) ? name.slice(0, -label.length) : name;
+}
+
 /** A stop given in minutes, in seconds; zero, negative or unreadable means no stop. */
 function stopSeconds(value: string | null | undefined) {
   const minutes = number(value);
@@ -224,10 +243,10 @@ function stopSeconds(value: string | null | undefined) {
  * A `<wpt>` has its details in child elements and in a `gpeeks:waypoint`
  * extension; a hidden waypoint has all of them as attributes. The label
  * GPeeks appends to the name for a device (such as "by Sat 12:00") is taken
- * off again. Stop and cut-off come from the extension, or else from the
- * "Cut-off …; Stop … min" comment GPeeks writes for other programs. The kind
- * is the saved kind, else what the file's `sym` and `type` suggest, else
- * what the name suggests.
+ * off again, and a name that was cut is restored. Stop and cut-off come from
+ * the extension, or else from the "Cut-off …; Stop … min" comment GPeeks writes
+ * for other programs. The kind is the saved kind, else what the file's `sym`
+ * and `type` suggest, else what the name suggests.
  *
  * Returns null without valid coordinates. `measureTrack` checks the saved distance
  * and assigns the final distance, offset and id.
@@ -238,9 +257,8 @@ function waypoint(node: Element, hidden: boolean): Waypoint | null {
   const extension = hidden ? node : own(node, 'waypoint').at(-1);
   const get = (key: string) => extension?.getAttribute(key) ?? null;
   const field = (key: string) => (hidden ? get(key) : text(node, key));
-  let name = field('name')?.trim() ?? '';
   const label = get('label');
-  if (label && name.endsWith(label)) name = name.slice(0, -label.length);
+  const name = originalName(field('name') ?? '', get('name'), label);
   const hints = Array.from(node.children)
     .filter(
       (child) =>
@@ -296,9 +314,10 @@ function points(group: Element, tag: string) {
  * could declare entities, when it does not parse, when its root is not
  * `<gpx>`, or when it has no valid point. Track segments win over routes: a
  * route is read only when the file has no track point. The name is the first
- * one in the metadata, replaced by that of a track or route, else the
- * filename without its extension. Waypoints farther than `waypointLimit`
- * metres from the track get no distance.
+ * one in the metadata, replaced by that of a track or route, or the title
+ * GPeeks keeps where that name was cut, else the filename without its
+ * extension. Waypoints farther than `waypointLimit` metres from the track get
+ * no distance.
  *
  * A single point passes here; callers check `hasLine` before opening a ride.
  */
@@ -324,13 +343,14 @@ export function parseGPX(
   if (!segments.length) return null;
 
   const waypoints = [];
-  let name, plan, notes;
+  let name, title, plan, notes;
   for (const node of root.children) {
     if (node.namespaceURI !== root.namespaceURI) continue;
     if (node.localName === 'metadata') {
       name ??= text(node, 'name');
       plan = own(node, 'settings').at(-1) ?? plan;
       notes ??= own(node, 'notes')[0]?.textContent;
+      title ??= own(node, 'title')[0]?.textContent;
       for (const entry of own(node, 'hidden'))
         waypoints.push(waypoint(entry, true));
     } else if (node.localName === 'wpt') {
@@ -351,7 +371,7 @@ export function parseGPX(
   );
   return {
     filename,
-    name: name?.trim() || filename.replace(/\.[^.]+$/, ''),
+    name: originalName(name ?? '', title) || filename.replace(/\.[^.]+$/, ''),
     kind: tracks.length ? 'track' : 'route',
     notes: notes ?? '',
     settings: settings(plan),

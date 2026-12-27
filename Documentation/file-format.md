@@ -1,6 +1,6 @@
 # The GPeeks file format
 
-GPeeks stores a plan in a GPX 1.1 file. Five extensions describe the plan. A
+GPeeks stores a plan in a GPX 1.1 file. Six extensions describe the plan. A
 separate declaration records the minimum support needed to read or change that
 plan. Other GPX readers can ignore these extensions.
 
@@ -32,6 +32,11 @@ The settings of the route
 The notes on the route
 
 : `gpeeks:notes` in the `<extensions>` of `<metadata>`
+
+The title of the route
+
+: `<name>` of the track or route and of `<metadata>`, and whole in
+`gpeeks:title` in the `<extensions>` of `<metadata>`
 
 The matched surface along the route
 
@@ -98,7 +103,7 @@ their original XML, including foreign fields. Other compatibility limits are in
   <sym>Generic</sym>
   <type>Generic</type>
   <extensions>
-    <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"
+    <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint" name="CP1 Innsbruck"
         cutoff="2027-07-24T12:00:00+02:00" stop="30" label=" · by Sat 12:00 · Stop 30 min"/>
   </extensions>
 </wpt>
@@ -113,7 +118,7 @@ GPeeks, and on reading the third wins.
 | ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `lat`, `lon`      | the place, six decimals                                                       | the place; a waypoint at no place on Earth is left out               |
 | `<ele>`           | the height of the track there, one decimal; none for a waypoint off the track | the height, if between −500 and 9000 m                               |
-| `<name>`          | the name, and for the Karoo the cut-off and the stop behind it                | the name, without what `label` says was added                        |
+| `<name>`          | the name, and for the Karoo the cut-off and the stop behind it                | the name, as in [Original names](#original-names)                    |
 | `<cmt>`           | `Cut-off <ISO 8601>; Stop <n> min`, the parts that the waypoint has           | cut-off and stop, each only where `gpeeks:waypoint` does not give it |
 | `<desc>`          | the note                                                                      | the note                                                             |
 | `<sym>`, `<type>` | both the same text: the device's name for the kind                            | the kind, where there is no `gpeeks:waypoint`                        |
@@ -132,6 +137,7 @@ GPeeks, and on reading the third wins.
 | Attribute  | Value                                          | Meaning                                                                                                                                  |
 | ---------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `kind`     | one of the kinds below                         | what the waypoint is; always written                                                                                                     |
+| `name`     | text                                           | the whole name, without `label`; see [Original names](#original-names)                                                                   |
 | `distance` | metres from the start, two decimal places      | the selected position on the route, including the intended pass on a repeated road                                                       |
 | `cutoff`   | ISO 8601 with offset, no fractions of a second | the latest time to be through                                                                                                            |
 | `stop`     | whole minutes, above 0                         | the planned stay                                                                                                                         |
@@ -140,13 +146,51 @@ GPeeks, and on reading the third wins.
 | `label`    | text                                           | exactly what was added to `<name>`, with the leading " · "; taken off the name on reading                                                |
 | `hidden`   | `true`                                         | the waypoint is hidden; only with "All, the hidden ones too", see below                                                                  |
 
-Only `kind` is always there; each of the others is left out when it has nothing
-to say. A cut-off is written with the offset of the time zone the track is in.
+`kind` is always there, and `name` in every waypoint that has one; each of the
+others is left out when it has nothing to say. A cut-off is written with the
+offset of the time zone the track is in.
 
 Reading is forgiving: a `kind` GPeeks does not know, or a `<wpt>` without the
 element, gets its kind from `<sym>`, `<type>` and the name (`WaypointMapping`).
 A `cutoff` that is no such time and a `stop` that is no number above 0 count as
 not there. A `label` the name does not end with is ignored.
+
+### Original names
+
+A device, a service or another program can cut a name or drop it. GPeeks
+therefore keeps each waypoint name in `name` of `gpeeks:waypoint`, and the title
+of the route in an element of its own:
+
+```xml
+<gpeeks:title xmlns:gpeeks="urn:gpeeks:gpx:1">Round the lakes 2027</gpeeks:title>
+```
+
+On reading, the `<name>` in the file is compared with the original, for a
+waypoint with `label` behind it. Spaces at both ends do not count. For a
+waypoint with `name="Harbour Market"` and `label=" · Stop 10 min"`:
+
+| `<name>` in the file                 | What it is                             | Name of the waypoint |
+| ------------------------------------ | -------------------------------------- | -------------------- |
+| `Harbour Market · Stop 10 min`       | unchanged                              | Harbour Market       |
+| `Harbour Market · St`, `Harbour Mar` | cut: the beginning of what was written | Harbour Market       |
+| none, or an empty one                | dropped                                | Harbour Market       |
+| `Fish Market · Stop 10 min`          | changed in another program             | Fish Market          |
+
+- The next save writes the restored name into `<name>` again. Opening alone
+  changes nothing in the file.
+- A name changed in another program to its own beginning looks like a cut one:
+  see [Known issues](known-issues.md#names-shortened-in-another-program).
+- The title is compared with the `<name>` that
+  [names the track](reading-and-writing-gpx.md#the-name-of-the-track). A file
+  without any has no `gpeeks:title` either: GPeeks then shows the name of the
+  file, which can change. Of several `gpeeks:title` the first is read.
+- Without `name` or `gpeeks:title`, as in a file from GPeeks 1.1 or older,
+  `<name>` counts as it stands, without `label`.
+- The originals are only there while the extensions are. A service that writes a
+  new GPX without them has discarded the whole names too.
+- They need no higher level of [compatibility](#file-compatibility): `<name>`
+  has the whole name as well when GPeeks saves. GPeeks 1.1 discards `name` on
+  saving and preserves `gpeeks:title`.
 
 ### A selected position along the track
 
@@ -402,21 +446,21 @@ declaration. Other programs may also discard it when saving a GPX.
 
 ## The namespace
 
-The five plan elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes
+The six plan elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes
 them with the prefix `gpeeks` and declares the namespace on each element itself,
 not on `<gpx>`, so that an element can be copied or removed without touching the
 rest of the file.
 
 - `waypoint`, `settings` and `hidden` are empty: everything is in attributes,
-  and the element is closed with `/>` on one line. `notes` has its text as its
-  content.
+  and the element is closed with `/>` on one line. `notes` and `title` have
+  their text as their content.
 - On reading and writing, an element is GPeeks' own only when its prefix is
   declared on that element with the namespace above. The prefix need not be
   `gpeeks`; an unrelated attribute merely containing the namespace does not
   count. `waypoint` must be a direct child of the waypoint's `<extensions>`;
-  `settings`, `hidden`, `notes` and `surface` must be direct children of
-  `<metadata><extensions>`. Lookalikes nested inside a foreign element are not
-  GPeeks data.
+  `settings`, `hidden`, `notes`, `title` and `surface` must be direct children
+  of `<metadata><extensions>`. Lookalikes nested inside a foreign element are
+  not GPeeks data.
 - Direct `span` children use the prefix of `surface` and may inherit its
   namespace. Redeclaring the prefix with a different namespace invalidates the
   block.

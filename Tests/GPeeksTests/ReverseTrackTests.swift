@@ -79,7 +79,7 @@ extension AllTests {
             ).replacingOccurrences(
                 of: "#1",
                 with: Self.point(3, inner: "<ele>30</ele><extensions><x:hr xmlns:x=\"urn:x\">140</x:hr></extensions>"))
-            #expect(written == Fixture.withRequirements(expected))
+            #expect(written == Fixture.withRequirements(expected, title: "Three"))
         }
 
         /// Two segments of 2 and 3 points: the first takes the 3 of the second, backwards, the
@@ -113,7 +113,7 @@ extension AllTests {
             // Turned twice, it is the file it was.
             let back = written.deletingLastPathComponent().appendingPathComponent("back.gpx")
             try GPXWriter.write([], reversed: true, source: written, to: back)
-            #expect(try String(contentsOf: back, encoding: .utf8) == Fixture.withRequirements(text))
+            #expect(try String(contentsOf: back, encoding: .utf8) == Fixture.withRequirements(text, title: "Two days"))
         }
 
         /// A route beside a track is the plan the track was made from (TomTom writes both): only

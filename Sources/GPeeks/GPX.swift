@@ -384,6 +384,31 @@ enum GPXError: LocalizedError, Equatable {
     }
 }
 
+/// The names of waypoints and the title of the route stand in a file twice: where every program
+/// reads them, and whole in GPeeks' own elements. A device or a service may cut the first.
+enum OriginalName {
+    /// The name to use for the one the file shows. label is what GPeeks wrote behind it for a
+    /// device. A shown name that is missing, or only the beginning of what was written, was cut,
+    /// and the stored one counts. Any other was given in another program and counts itself.
+    static func restored(_ shown: String, stored: String?, label: String? = nil) -> String {
+        let label = label ?? ""
+        let shown = shown.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let stored, case let name = stored.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
+            isBeginning(shown, of: stored + label)
+        {
+            return name
+        }
+        return !label.isEmpty && shown.hasSuffix(label) ? String(shown.dropLast(label.count)) : shown
+    }
+
+    /// Compares Unicode scalars, as Companion does: a cut can go through the middle of a
+    /// character, such as an emoji joined from several.
+    static func isBeginning(_ text: String, of whole: String) -> Bool {
+        whole.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars
+            .starts(with: text.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars)
+    }
+}
+
 enum GPXLoader {
     /// The segments that make the track, without those that have no points. A <rte> beside a
     /// <trk> is the plan the track was made from, its points those a device is to route through
@@ -429,9 +454,9 @@ enum GPXLoader {
         let stretches = gradeSegments(points, from: 0, to: distance, count: stretchCount)
         let elevations = points.compactMap(\.elevation)
         let (ascent, descent) = climb(elevations)
-        let name = delegate.name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = OriginalName.restored(delegate.name ?? "", stored: delegate.title)
         var track = GPXTrack(
-            name: (name?.isEmpty == false ? name! : url.deletingPathExtension().lastPathComponent),
+            name: name.isEmpty ? url.deletingPathExtension().lastPathComponent : name,
             segments: raw.map { $0.map(\.coordinate) },
             points: points,
             totalDistance: distance,
@@ -591,11 +616,8 @@ enum GPXLoader {
             .sorted { ($0.1 ?? .infinity) < ($1.1 ?? .infinity) }
             .enumerated()
             .map { index, entry in
-                var name = entry.0.name.trimmingCharacters(in: .whitespacesAndNewlines)
-                // What GPeeks added to the name for the device comes off again.
-                if let label = entry.0.own?["label"], !label.isEmpty, name.hasSuffix(label) {
-                    name = String(name.dropLast(label.count))
-                }
+                let name = OriginalName.restored(
+                    entry.0.name, stored: entry.0.own?["name"], label: entry.0.own?["label"])
                 let note = entry.0.note?.trimmingCharacters(in: .whitespacesAndNewlines)
                 let cutoff =
                     entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:))
@@ -874,12 +896,18 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     var notes: String?
     /// True between the start and the end of that element.
     private var inNotes = false
+    /// The text of GPeeks' own element for the title of the route, in the same place.
+    var title: String?
+    private var inTitle = false
     var surface = GPXSurface.Reader()
     private var inSurface = false
     var name: String?
     private var waypoint: RawWaypoint?
 
     private var path: [String] = []
+    /// How deep GPeeks' own elements for the whole route stand: gpx, metadata, extensions and
+    /// the element itself. An end tag further down closes something nested inside one.
+    private static let ownElementDepth = 4
     private var text = ""
     private var current: RawPoint?
 
@@ -954,6 +982,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
                 GPXWriter.isOwn(element, attributes: attributes, named: "notes")
             {
                 inNotes = true
+            } else if path == ["gpx", "metadata", "extensions", element],
+                GPXWriter.isOwn(element, attributes: attributes, named: "title")
+            {
+                inTitle = true
             }
         }
     }
@@ -972,7 +1004,7 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     ) {
         defer { path.removeLast() }
         if inSurface {
-            if path.count == 4 { inSurface = false }
+            if path.count == Self.ownElementDepth { inSurface = false }
             return
         }
         switch element {
@@ -1020,9 +1052,12 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
             current = nil
         default:
             // The notes are the text of their element, the first where a file has several.
-            if inNotes, path.count == 4 {
+            if inNotes, path.count == Self.ownElementDepth {
                 if notes == nil { notes = text }
                 inNotes = false
+            } else if inTitle, path.count == Self.ownElementDepth {
+                if title == nil { title = text }
+                inTitle = false
             }
         }
     }

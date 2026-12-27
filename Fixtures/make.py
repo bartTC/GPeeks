@@ -364,6 +364,21 @@ NAMES = ["", "   ", "A", "Ä Ö Ü ß é ñ ø", "Bakery <Müller> & Sons \"on t
 simple("waypoints", "names.gpx", "Names that are empty, long, in other scripts, with emoji, with signs that mean something to XML and to regular expressions.",
        "Pills and rows do not break the layout; each name is the same after a save.", LINE,
        "".join(wpt(*along(500 + i * 800), name, "Food", own='kind="food"', desc="A note\nof two lines" if i == 3 else None) for i, name in enumerate(NAMES)))
+TITLE = f"      <gpeeks:title {OWN}>Harbour &amp; Hills · 2027 edition</gpeeks:title>\n"
+STOP = 'stop="10" label=" · Stop 10 min"'
+add("waypoints", "cut-names.gpx", "A route title and waypoint names that a device or another program has cut, dropped or changed, each beside the original.",
+    "The title is “Harbour & Hills · 2027 edition”. A cut or missing name shows the original, a changed one stays changed.",
+    gpx("Harbour & Hills", "A route title and waypoint names that a device or another program has cut, dropped or changed, each beside the original.",
+        track(LINE, "Harbour & Hills"),
+        wpt(*along(1000), "Harbour Mar", "Food", own='kind="shop" name="Harbour Market"')
+        + wpt(*along(2000), "Old Mill · St", "Generic", own=f'kind="other" name="Old Mill" {STOP}')
+        + wpt(*along(3000), "Fish Market", "Food", own='kind="shop" name="Harbour Market"')
+        + wpt(*along(4000), "Fish Stall · Stop 10 min", "Food", own=f'kind="food" name="Old Mill" {STOP}')
+        + wpt(*along(5000), None, "Water", own='kind="water" name="Well"')
+        + wpt(*along(6000), "Summit", "Summit", own='kind="summit"')
+        + wpt(*along(7000), "Rest 👩", "Generic", own='kind="other" name="Rest 👩‍🚒 point"')
+        + wpt(*along(8000), 'Café "Tide" & Co', "Food", own='kind="food" name="Café &quot;Tide&quot; &amp; Co"'),
+        f"    <extensions>\n{TITLE}    </extensions>\n"))
 simple("waypoints", "at-the-ends.gpx", "A waypoint exactly at the start, one exactly at the finish, and both again 30 m beside them.",
        "Markers and the Start/Finish flags do not cover each other; times at km 0 and at the end.", LINE,
        wpt(*along(0), "At the start", "Food", own='kind="food" stop="20"') + wpt(*along(0, 30), "Beside the start", "Parking", own='kind="parking"')

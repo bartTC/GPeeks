@@ -76,6 +76,10 @@ place among the file's `<wpt>` elements, counted from 0
 
 : its text, the notes on the route; of several the first
 
+`gpeeks:title` in `<metadata>`
+
+: its text, the whole title of the route; of several the first
+
 `gpeeks:surface` in `<metadata>`
 
 : [Surface spans](file-format.md#saved-surface) checked against the parsed track
@@ -160,7 +164,8 @@ The steps, in this order:
 6. **Notes**: the same for `gpeeks:notes`, if notes were given; without a text
    the file has no such element afterwards.
 7. **The name of the track**, if it was changed (File > Rename…, or a double
-   click on the name in the toolbar): see below.
+   click on the name in the toolbar) or cut since the last save: see below.
+   `gpeeks:title` is written again with it.
 8. **Surface** replaces the previous block when matches are available. Explicit
    removal deletes the block while preserving unrelated extensions. Reversing
    the track also reverses the matches and updates the checksum. Replacing
@@ -173,8 +178,8 @@ The steps, in this order:
 11. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
     takes the place of the target, so there is never half a file.
 
-For steps 4 to 6, 8 and 9, `<metadata>` and its `<extensions>` are made where
-the file has none, and an `<extensions>` left empty is removed.
+For steps 4 to 9, `<metadata>` and its `<extensions>` are made where the file
+has none, and an `<extensions>` left empty is removed.
 
 ### The name of the track
 
@@ -194,7 +199,10 @@ stays without.
 - A file that names its track nowhere gets a `<name>` as the first thing in its
   first `<trk>` or `<rte>`.
 - Saved without a change to the name, the file's names stay as they are, also
-  where they differ from each other.
+  where they differ from each other. The exception is a title that was cut. If
+  the `<name>` that names the track is missing or only the beginning of
+  `gpeeks:title`, it gets the [whole title](file-format.md#original-names)
+  again, and so does every other `<name>` above that is only its beginning.
 
 ### A waypoint that was in the file
 

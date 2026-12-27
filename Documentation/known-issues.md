@@ -174,6 +174,20 @@ forecast.
 `<gpx:trkpt>` in place of `<trkpt>`. GPeeks misses these points and can report
 that the file has no track or route points.
 
+## Names shortened in another program
+
+**Mac & Companion**
+
+A name shortened in another program to its own beginning is taken for one that
+was cut, and the [original name](file-format.md#original-names) returns. For
+example, a waypoint saved as Harbour Market and renamed elsewhere to Harbour
+opens as Harbour Market again. Renamed to Market, it stays Market. The same goes
+for the title of the route.
+
+A version of GPeeks that writes the original names keeps a name shortened there.
+GPeeks 1.1 leaves the stored title as it was, so a title shortened in 1.1 to its
+own beginning returns as well.
+
 ## Elevation profile
 
 **Mac**

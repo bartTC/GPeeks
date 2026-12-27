@@ -372,7 +372,7 @@ enum GPXWriter {
     /// The namespace of GPeeks' own element in a waypoint's <extensions>:
     /// <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet" cutoff="…" stop="240" sym="…"/>.
     /// It says what the waypoint is to GPeeks, whatever <sym> and <type> had to become for a
-    /// device. stop is in minutes;
+    /// device. name is the whole name, for a <name> that was cut later; stop is in minutes;
     /// stage says whether a stage ends there, where that is not what its kind says; sym is the
     /// symbol a file from elsewhere came with.
     static let namespace = "urn:gpeeks:gpx:1"
@@ -483,8 +483,8 @@ enum GPXWriter {
     static func ownElement(
         for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, target: WaypointTarget = .current
     ) -> String {
-        func attribute(_ text: String) -> String { escape(text).replacingOccurrences(of: "\"", with: "&quot;") }
         var text = "<gpeeks:waypoint xmlns:gpeeks=\"\(namespace)\" kind=\"\(waypoint.kind.rawValue)\""
+        if !waypoint.name.isEmpty { text += " name=\"\(attribute(waypoint.name))\"" }
         if let cutoff = waypoint.cutoff { text += " cutoff=\"\(Self.text(for: cutoff, in: zone))\"" }
         if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
         // Only where hidden waypoints are written for the device too (WaypointExport.all).
@@ -502,11 +502,6 @@ enum GPXWriter {
     /// <gpeeks:hidden xmlns:gpeeks="urn:gpeeks:gpx:1" lat="…" lon="…" ele="…" name="…" desc="…" kind="…" …/>.
     /// The other attributes are those of ownElement(for:).
     static func hiddenElement(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone) -> String {
-        func attribute(_ text: String) -> String {
-            // A line break written as it is would be read back as a space.
-            escape(text).replacingOccurrences(of: "\"", with: "&quot;").replacingOccurrences(of: "\r", with: "&#13;")
-                .replacingOccurrences(of: "\n", with: "&#10;").replacingOccurrences(of: "\t", with: "&#9;")
-        }
         var text = "<gpeeks:hidden xmlns:gpeeks=\"\(namespace)\""
         text += String(
             format: " lat=\"%.6f\" lon=\"%.6f\"", waypoint.coordinate.latitude, waypoint.coordinate.longitude)
@@ -710,7 +705,8 @@ enum GPXWriter {
     /// <rte> that has a <name>, and in <metadata> if it has one, since the loader reads the
     /// name from all of these (ParserDelegate). A file that names its track nowhere gets the
     /// name in its first <trk> or <rte>, as the first thing in it, where GPX wants it.
-    static func text(_ original: String, withName name: String) -> String {
+    /// With cutOnly, a <name> that is not the beginning of the new one stays as it is.
+    static func text(_ original: String, withName name: String, cutOnly: Bool = false) -> String {
         var text = original
         let escaped = escape(name)
         let fields = XMLText.elements(
@@ -720,6 +716,7 @@ enum GPXWriter {
             ])
         if !fields.isEmpty {
             for field in fields.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+                if cutOnly, !OriginalName.isBeginning(XMLText.content(of: field, in: text) ?? "", of: name) { continue }
                 // Keep the name element's attributes and closing-tag spelling; only its own
                 // character data belongs to this edit. CDATA is not scanned as markup.
                 let written: String
@@ -750,6 +747,41 @@ enum GPXWriter {
             }
         }
         return text
+    }
+
+    /// The text of a file with the title of the route in GPeeks' own element in <metadata>:
+    /// <gpeeks:title xmlns:gpeeks="urn:gpeeks:gpx:1">Round the lakes</gpeeks:title>.
+    /// It is the new name, if there is one, or else the title the file has. Where the file's
+    /// <name> was cut, it is restored. A file that names its track nowhere gets no title: the
+    /// name GPeeks shows for it is that of the file, which can change.
+    private static func text(_ original: String, withTitle name: String?) -> String {
+        var text = original
+        let title: String
+        if let name {
+            title = name
+            text = Self.text(text, withName: name)
+        } else {
+            let found = XMLText.elements(
+                in: text,
+                paths: [
+                    ["gpx", "trk", "name"], ["gpx", "rte", "name"], ["gpx", "metadata", "name"],
+                    ["gpx", "metadata", "extensions", "*"],
+                ]
+            ).sorted { $0.range.lowerBound < $1.range.lowerBound }
+            let field =
+                found.last { $0.path[1] != "metadata" } ?? found.first { $0.path == ["gpx", "metadata", "name"] }
+            let shown = field.flatMap { XMLText.content(of: $0, in: text) } ?? ""
+            let own = found.first { $0.path.count == 4 && isOwn($0, named: "title", in: text) }
+            title = OriginalName.restored(shown, stored: own.flatMap { XMLText.content(of: $0, in: text) })
+            if title != shown.trimmingCharacters(in: .whitespacesAndNewlines) {
+                text = Self.text(text, withName: title, cutOnly: true)
+            }
+        }
+        let content = escape(title).replacingOccurrences(of: "\r", with: "&#13;")
+        return Self.text(
+            text, own: "title",
+            elements: title.isEmpty
+                ? [] : ["<gpeeks:title xmlns:gpeeks=\"\(namespace)\">" + content + "</gpeeks:title>"])
     }
 
     /// The XML declaration, which may only stand at the very start of a file; one further on is quoted text.
@@ -808,7 +840,7 @@ enum GPXWriter {
     }
 
     /// Without settings, those the file has stay as they are; without notes, so do the file's;
-    /// without a name, so does the track's.
+    /// without a name, so does the track's, unless it was cut since GPeeks wrote it.
     /// elevations: a height for each of the file's track and route points, in place of those they
     /// have; with reversed, for the points in their new order. reversed: the track the other way round.
     static func write(
@@ -843,7 +875,7 @@ enum GPXWriter {
             elements: waypoints.filter { !export.includes($0) }.map { hiddenElement(for: $0, in: zone) })
         if let settings { text = Self.text(text, with: settings, in: zone) }
         if let notes { text = Self.text(text, withNotes: notes) }
-        if let name { text = Self.text(text, withName: name) }
+        text = Self.text(text, withTitle: name)
         if let surface {
             text = Self.text(text, own: "surface", elements: surface.elements)
         }
@@ -1079,6 +1111,13 @@ enum GPXWriter {
         lines.append("    </extensions>")
         lines.append("  </wpt>")
         return lines.joined(separator: "\n")
+    }
+
+    /// A text as the value of an attribute.
+    private static func attribute(_ text: String) -> String {
+        // A line break written as it is would be read back as a space.
+        escape(text).replacingOccurrences(of: "\"", with: "&quot;").replacingOccurrences(of: "\r", with: "&#13;")
+            .replacingOccurrences(of: "\n", with: "&#10;").replacingOccurrences(of: "\t", with: "&#9;")
     }
 
     private static func escape(_ text: String) -> String {

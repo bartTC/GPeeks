@@ -136,6 +136,21 @@ test('GPX text and encodings', async () => {
   expect(names[10].name).toBe('x'.repeat(300));
 });
 
+test('cut names are restored and changed ones stay', async () => {
+  const ride = await t.openRide('waypoints/cut-names.gpx');
+  expect(ride.name).toBe('Harbour & Hills · 2027 edition');
+  expect(ride.waypoints.map((w: any) => w.name)).toEqual([
+    'Harbour Market',
+    'Old Mill',
+    'Fish Market',
+    'Fish Stall',
+    'Well',
+    'Summit',
+    'Rest 👩‍🚒 point',
+    'Café "Tide" & Co'
+  ]);
+});
+
 test('GPX XML boundaries', async () => {
   const ride = await t.openRide('files/xml-route-names.gpx');
   expect(ride.name).toBe('Example </name> text');

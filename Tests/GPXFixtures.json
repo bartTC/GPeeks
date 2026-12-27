@@ -104,6 +104,7 @@
   "waypoints/all-kinds.gpx": {"points": 101, "km": 10.0, "waypoints": 14, "kinds": ["food", "water", "shop", "toilet", "lodging", "camping", "checkpoint", "summit", "danger", "parking", "ferry", "transport", "fuel", "other"]},
   "waypoints/at-the-ends.gpx": {"points": 101, "km": 10.0, "waypoints": 4, "waypointKm": [0, 0, 10, 10]},
   "waypoints/crowded.gpx": {"points": 101, "km": 10.0, "waypoints": 80},
+  "waypoints/cut-names.gpx": {"points": 101, "km": 10.0, "waypoints": 8, "waypointKm": [1, 2, 3, 4, 5, 6, 7, 8], "kinds": ["shop", "other", "shop", "food", "water", "summit", "other", "food"]},
   "waypoints/cutoffs-and-stops.gpx": {"points": 2001, "km": 200.0, "waypoints": 6, "waypointKm": [40, 70, 100, 140, 170, 200]},
   "waypoints/cutoffs-last-year.gpx": {"points": 101, "km": 10.0, "waypoints": 3},
   "waypoints/cutoffs-mixed-offsets.gpx": {"points": 101, "km": 10.0, "waypoints": 3},

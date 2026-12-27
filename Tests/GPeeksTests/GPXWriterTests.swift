@@ -753,7 +753,7 @@ extension AllTests {
             #expect(try GPXLoader.load(url: target).notes == "Other")
         }
 
-        /// Removing blank notes leaves the compatibility declaration and any settings intact.
+        /// Removing blank notes leaves the title, the compatibility declaration and any settings intact.
         @Test func noNotesOnTheRoute() throws {
             let source = try source()
             let waypoints = try GPXLoader.load(url: source).waypoints
@@ -770,6 +770,7 @@ extension AllTests {
                 metadata.trimmingCharacters(in: .whitespacesAndNewlines) == """
                     <name>Line</name>
                         <extensions>
+                          \(Fixture.titleElement("Line"))
                           \(Fixture.compatibility)
                         </extensions>
                     """)

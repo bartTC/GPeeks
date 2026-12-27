@@ -112,7 +112,7 @@ def element(wp, lat, lon, target, distance):
     symbol = (KAROO if target == "karoo" else PLAIN)[kind]
     lines.append("    <sym>%s</sym>" % symbol)
     lines.append("    <type>%s</type>" % symbol)
-    own = '<gpeeks:waypoint xmlns:gpeeks="%s" kind="%s"' % (NAMESPACE, kind)
+    own = '<gpeeks:waypoint xmlns:gpeeks="%s" kind="%s" name="%s"' % (NAMESPACE, kind, attribute(wp["name"]))
     if cutoff:
         own += ' cutoff="%s"' % cutoff
     if stop > 0:

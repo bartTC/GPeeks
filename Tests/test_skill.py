@@ -270,6 +270,7 @@ class ScriptTests(unittest.TestCase):
             point.find("extensions/g:waypoint", NS).attrib,
             {
                 "kind": "food",
+                "name": "Tea & cake",
                 "cutoff": "2027-07-24T12:00:00+02:00",
                 "stop": "75",
                 "stage": "false",
@@ -277,6 +278,52 @@ class ScriptTests(unittest.TestCase):
                 "distance": "1111.95",
             },
         )
+
+    def test_both_scripts_keep_the_original_names(self):
+        self.route.write_text((ROOT / "Fixtures/waypoints/cut-names.gpx").read_text())
+        self.settings("--power", "180", "--notes", "Bring cash")
+        self.add([{"name": 'Pier "3"', "km": 9}])
+        root = ElementTree.parse(self.route).getroot()
+        self.assertEqual(root.findtext(META + "g:title", namespaces=NS), "Harbour & Hills · 2027 edition")
+        names = [own.get("name") for own in root.findall("wpt/extensions/g:waypoint", NS)]
+        self.assertEqual(names[0], "Harbour Market")
+        self.assertEqual(names[-1], 'Pier "3"')
+
+    def test_both_scripts_store_a_missing_route_title(self):
+        def names(metadata, track):
+            return ROUTE.replace("<trk>", f"<metadata>{metadata}</metadata><trk>{track}")
+
+        cases = {
+            # The name of the track goes before that of the metadata, as in GPeeks.
+            "track": (names("<name>Export 7</name>", "<name> Tea &amp; &lt;Hills&gt; </name>"), "Tea & <Hills>"),
+            "metadata": (names("<name>Lake round</name>", ""), "Lake round"),
+            # GPeeks shows the name of the file for it, which is no title.
+            "none": (ROUTE, None),
+            "waypoint only": (ROUTE.replace("<trk>", '<wpt lat="0" lon="0"><name>Well</name></wpt><trk>'), None),
+        }
+        for case, (source, title) in cases.items():
+            for script in ("settings", "waypoints"):
+                with self.subTest(case=case, script=script):
+                    self.route.write_text(source)
+                    # Twice: the second edit finds the declaration and the title of the first.
+                    for number in ("150", "160"):
+                        if script == "settings":
+                            self.settings("--power", number)
+                        else:
+                            self.add([{"name": f"Tea {number}", "km": 1}])
+                    root = ElementTree.parse(self.route).getroot()
+                    found = [element.text for element in root.findall(META + "g:title", NS)]
+                    self.assertEqual(found, [title] if title else [])
+
+    def test_a_declared_file_without_a_title_gets_one(self):
+        self.route.write_text(ROUTE.replace("<trk>", "<trk><name>Lake round</name>"))
+        self.settings("--power", "150")
+        text = self.route.read_text()
+        self.route.write_text(re.sub(r"\s*<gpeeks:title.*?</gpeeks:title>", "", text))
+        self.settings("--power", "160")
+        root = ElementTree.parse(self.route).getroot()
+        self.assertEqual(root.findtext(META + "g:title", namespaces=NS), "Lake round")
+        self.assertEqual(len(root.findall(META + "{urn:gpeeks:compatibility:1}compatibility", NS)), 1)
 
     def test_plain_coordinates_and_hidden_notes(self):
         note = 'Gate "A"\n<bridge> & café'

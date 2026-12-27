@@ -51,12 +51,18 @@ enum Fixture {
             #"<gpeeks:compatibility xmlns:gpeeks="urn:gpeeks:compatibility:1" createdWith="\#(version)" minReader="1" minWriter="1"/>"#
     }
 
-    /// The rest of a saved document must still match byte for byte.
-    static func withRequirements(_ document: String) -> String {
+    static func titleElement(_ title: String) -> String {
+        #"<gpeeks:title xmlns:gpeeks="urn:gpeeks:gpx:1">\#(title)</gpeeks:title>"#
+    }
+
+    /// The rest of a saved document must still match byte for byte. title is what the file calls
+    /// its route, which a save keeps in GPeeks' own element too; nil for a file that says nothing.
+    static func withRequirements(_ document: String, title: String? = nil) -> String {
+        let own = title.map { "\(titleElement($0))\n      " } ?? ""
         let metadata = """
               <metadata>
                 <extensions>
-                  \(compatibility)
+                  \(own)\(compatibility)
                 </extensions>
               </metadata>
             """

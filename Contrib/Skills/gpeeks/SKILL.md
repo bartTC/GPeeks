@@ -196,7 +196,7 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
   <sym>Generic</sym>
   <type>Generic</type>
   <extensions>
-    <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"
+    <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint" name="CP1 Innsbruck"
         cutoff="2027-07-24T12:00:00+02:00" stop="30" label=" · by Sat 12:00 · Stop 30 min"/>
   </extensions>
 </wpt>
@@ -207,6 +207,8 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
 - `gpeeks:waypoint` attributes, namespace `urn:gpeeks:gpx:1` declared on the
   element itself:
   - `kind`: required, from the table.
+  - `name`: the whole name, without `label`. If `<name>` is missing or only the
+    beginning of it, GPeeks takes the name for cut and restores it from here.
   - `distance`: optional metres from the start, written to two decimal places.
     Both apps check the selected position against the coordinates within 0.1 m.
     An invalid or stale distance falls back to the nearest recorded point.
@@ -227,6 +229,9 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
   GPeeks reads each of them from there only when the extension does not give it.
 - GPeeks calculates arrival times and margins from the assigned distances. A
   stop shifts all later times of day.
+- To rename a waypoint by hand, change `<name>` **and** the attribute `name`.
+  Otherwise a new name that is the beginning of the old one is undone. The same
+  goes for the [title of the route](#the-title-of-the-route).
 - To change a waypoint by hand, change the attribute **and** the name suffix,
   `label` and `<cmt>` together, or remove suffix and `label` both: GPeeks writes
   them again on its next save.
@@ -302,6 +307,26 @@ Tyres 40 mm &amp; mudguards, lights charged</gpeeks:notes>
   `set_notes` sets them.
 - It is not the `<desc>` of `<metadata>`, which is the description another
   program gave the file: leave that as it is.
+
+## The title of the route
+
+A device or another program can cut the `<name>` of a route. GPeeks therefore
+keeps the whole title in one more element in the `<extensions>` of `<metadata>`:
+
+```xml
+<gpeeks:title xmlns:gpeeks="urn:gpeeks:gpx:1">Round the lakes 2027</gpeeks:title>
+```
+
+- It is the `<name>` of the last `<trk>` or `<rte>` that has one, or else that
+  of `<metadata>`. Escape `&`, `<` and `>`.
+- On opening, a `<name>` that is missing or only the beginning of this title
+  counts as cut, and the title is used. Any other `<name>` is a new title.
+- Both scripts add the element with their next change if the file has a title
+  and no such element. They leave one that is there as it is.
+- A file without a `<name>` for its route gets none. GPeeks shows the name of
+  the file instead: never write that here, since the file can be renamed.
+- To change the title by hand, change it here **and** in each `<name>` of the
+  route.
 
 ## Saved surface
 
@@ -434,9 +459,9 @@ is about the bike, one number:
 - Each file has its own; nothing of this is shared between files. A missing
   attribute of the estimate is filled with what was last used in the app;
   without `start` the file has no start.
-- `add_waypoints.py` leaves this element alone. Keep it, and the `gpeeks:hidden`
-  `gpeeks:notes` and `gpeeks:surface` elements next to it, when editing a file
-  by hand.
+- `add_waypoints.py` leaves this element alone. Keep it, and the
+  `gpeeks:hidden`, `gpeeks:notes`, `gpeeks:title` and `gpeeks:surface` elements
+  next to it, when editing a file by hand.
 
 ### Use `set_settings.py` for them
 

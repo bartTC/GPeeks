@@ -74,16 +74,17 @@ choices that matter to people using the apps.
   climbs. `GPXWriter` (`Waypoints.swift`) builds no document: it takes the text
   of the file on disk and replaces only the `<wpt>` elements and GPeeks' own
   elements (`gpeeks:waypoint`, `gpeeks:settings`, `gpeeks:hidden`,
-  `gpeeks:notes`, `gpeeks:surface` with its `gpeeks:span` children, namespace
-  `urn:gpeeks:gpx:1`), so that what other programs wrote stays. Keep the reader
-  and writer requirements in `GPXCompatibility.swift` and the stable namespace
-  `urn:gpeeks:compatibility:1` in sync with Companion and the skill. Of the
-  track it changes only its direction, the heights and the name, each only when
-  the user asked for it. `Documentation/reading-and-writing-gpx.md` has the
-  whole of it. The format itself (every element and attribute, what is in the
-  file and what is not) is in `Documentation/file-format.md`, and again in
-  `Contrib/Skills/gpeeks`, a skill for users with two Python scripts that write
-  it: a change to the format is a change in both.
+  `gpeeks:notes`, `gpeeks:title`, `gpeeks:surface` with its `gpeeks:span`
+  children, namespace `urn:gpeeks:gpx:1`), so that what other programs wrote
+  stays. Keep the reader and writer requirements in `GPXCompatibility.swift` and
+  the stable namespace `urn:gpeeks:compatibility:1` in sync with Companion and
+  the skill. Of the track it changes only its direction, the heights and the
+  name, each only when the user asked for it.
+  `Documentation/reading-and-writing-gpx.md` has the whole of it. The format
+  itself (every element and attribute, what is in the file and what is not) is
+  in `Documentation/file-format.md`, and again in `Contrib/Skills/gpeeks`, a
+  skill for users with two Python scripts that write it: a change to the format
+  is a change in both.
 - **The time estimate.** A route has a sport (`Sport`: cycling, hiking,
   running), which says which model gives the speed. Every number it assumes is
   in `RideModel.swift` (`RideModel` for a bike, `FootModel` on foot), explained
