@@ -5,6 +5,16 @@ cycling computer. They show which file formats and waypoint types preserve
 waypoint names, symbols and positions, and which devices display planned stops
 and cut-offs.
 
+A test has three steps and needs no ride:
+
+1. [Download the test route](#download-the-test-route) and
+   [import it](#test-one-file-at-a-time) into the cycling computer or its app.
+2. [Photograph](#what-to-photograph) what the app and the device show in the
+   route preview.
+3. [Give the photos to an AI assistant](#report) together with the report
+   prompt. It reads them, asks about anything unclear and writes the report for
+   you to check and post as a GitHub issue.
+
 ## Download the test route
 
 **Please test both FIT and GPX.** The files contain the same 15 km route and 22
