@@ -7,6 +7,13 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+GPeeks now saves surface data in the GPX file, so the time estimate stays the
+same offline and in Companion. It can let you know when a new version is
+available. A plan that needs a newer version opens read-only or asks you to
+update first. If a route comes back the same way, a waypoint you set for the way
+back no longer jumps to the way out after saving. This version also fixes
+several problems with surface lookups and map downloads.
+
 - [2026-12-25] Fixed waypoints moving to an earlier pass after saving by keeping
   the selected distance in the GPX file.
 
