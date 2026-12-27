@@ -159,7 +159,7 @@ class ReleaseTests(unittest.TestCase):
             """Download **GPeeks.dmg** from “Assets” at the end of this page, open it and drag GPeeks into \
 your Applications folder. GPeeks runs on macOS 14 or later, on Apple silicon and Intel.
 
-GPeeks uses Apple Maps by default. See [Privacy](https://gpeeks.app/go/privacy) for details.
+GPeeks uses Apple Maps by default. See [Privacy Policy](https://gpeeks.app/go/privacy) for details.
 
 <!-- gpeeks-update {"minimumMacOS":"14.0","reader":2,"writer":3} -->
 
@@ -172,6 +172,16 @@ The first release.
 - Added the route on a map, with kilometre or mile markers.
 - Added German.
 """,
+        )
+
+    def test_the_page_lists_changes_without_blank_lines_between_them(self):
+        spaced = FIRST.replace("mile markers.\n- ", "mile markers.\n\n- [2026-12-20] Added stages.\n\n- ")
+        root = self.folder(spaced)
+        self.run_script(root, "cut", "1.0")
+        text = self.run_script(root, "notes", "1.0").stdout
+        self.assertEqual(
+            text.split("### All changes in detail\n\n")[1],
+            "- Added the route on a map, with kilometre or mile markers.\n- Added stages.\n- Added German.\n",
         )
 
     def test_the_page_of_a_later_release_leaves_out_the_one_before(self):

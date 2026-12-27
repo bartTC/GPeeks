@@ -97,11 +97,13 @@ def notes(changelog: str, plist: str, version: str) -> str:
     # Keep GitHub-only notices above the changelog imported by the website.
     privacy = (
         "GPeeks uses Apple Maps by default. "
-        "See [Privacy](https://gpeeks.app/go/privacy) for details."
+        "See [Privacy Policy](https://gpeeks.app/go/privacy) for details."
     )
     text = unwrap(found.group(1).strip())
     # When a change was made says nothing to somebody who gets them all with this version.
     text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.M)
+    # CHANGELOG.md has a blank line between entries. Without them the list on the page is compact.
+    text = re.sub(r"^(- .*)\n\n+(?=- )", r"\1\n", text, flags=re.M)
     # The website has the same heading between the two (Website/src/changelog.ts).
     text = re.sub(r"^- ", "### All changes in detail\n\n- ", text, count=1, flags=re.M)
     # Freeze these values at the tag. A later website build may be on a different version.
