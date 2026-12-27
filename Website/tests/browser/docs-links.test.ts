@@ -3,6 +3,26 @@ import sharp from 'sharp';
 import { parseChangelog } from '../../src/changelog.ts';
 import { test, expect, box } from '../support/browser.ts';
 
+for (const name of [
+	'GPeeks Compatibility Test.gpx',
+	'GPeeks Compatibility Test.fit',
+]) {
+	test(
+		name + ' keeps its original filename without JavaScript',
+		async ({ plain }) => {
+			await plain.goto('/docs/device-tests/');
+			const link = plain.locator(
+				`article a[download][href$="/${encodeURIComponent(name)}"]`,
+			);
+			const pending = plain.waitForEvent('download');
+			await link.click();
+			const file = await pending;
+			expect(file.suggestedFilename()).toBe(name);
+			expect(await file.failure()).toBeNull();
+		},
+	);
+}
+
 test('decorative documentation marks preserve accessible names and link destinations', async ({
 	page,
 }) => {

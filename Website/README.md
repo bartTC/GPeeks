@@ -149,6 +149,20 @@ interactive tool by its full address, as Time breakdown is. The three changelog
 links point into [CHANGELOG.md](../CHANGELOG.md). Their descriptions for search
 engines are in [src/docs.ts](src/docs.ts).
 
+The [device compatibility tests](../Documentation/device-tests.md) link to the
+generated files in [Fixtures/devices](../Fixtures/devices/). The website serves
+that directory through `public/device-tests` and turns the relative GPX and FIT
+links into downloads. Keep filenames stable because a device can use the
+filename as the course name. Edit the GPX plan in `Fixtures/devices` and run
+`just gpx generate` to rebuild the FIT course from that file. Record GPX import
+results in `Tests/GPXFixtures.json` and check FIT course fields in
+`tests/build/device-tests.test.ts`. Use synthetic coordinates and record the
+service, device, firmware and date with each result.
+
+The [report prompt](../Fixtures/devices/compatibility-prompt.txt) opens as plain
+text. Keep its reference values in sync with both downloads. The guide links
+directly to the GitHub issue editor.
+
 ### Product and website metadata
 
 [Product.json](../Product.json) supplies the product name, home page

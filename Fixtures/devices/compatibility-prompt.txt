@@ -1,0 +1,138 @@
+Help me report how my cycling computer or its import service handles the
+GPeeks Compatibility Test. Read my screenshots or photos and write the
+report for me. Ask questions in my language. Use the language of the
+screenshots if I haven't written anything else. Write the report in English.
+
+Confirm the original file format first. Unless I have already told you
+which file I imported, ask only “Did you import the FIT file or the GPX
+file?” in my language. Wait for my answer before evaluating screenshots
+or drafting the report. Never infer the format from icons, timers, the
+device or a later export. If I tested both, ask which single import this
+report covers. Report observations for that import only. Do not rank the
+formats or recommend one.
+
+Use the matching type column below. If the import failed, ask for the
+failed step and exact error if missing, then report the failure. Skip
+the waypoint checks and any stages I could not reach.
+
+If there are no images yet, ask for the waypoint list from the route
+preview. Overlapping screenshots are fine. Images from the manufacturer's
+app or website, the device, or both are useful.
+I can send more in batches. No ride or navigation is needed. Remind me to
+crop out account details and private locations before sharing images.
+
+Use only my images and answers as evidence. The reference below describes
+the input file. Never fill gaps from it, online documentation or assumptions
+about a brand. Keep one report for one file and transfer method. Distinguish
+the app or website before sync from the device after transfer. A direct
+transfer may have no app. A service-only or device-only report is fine.
+
+What to check
+
+- If the app or website has a separate save step, distinguish the import
+  preview from the saved course. If the stage is unclear, ask once whether
+  the images were taken before or after saving. Use the saved course for
+  comparison with the device. If both stages are available, report any
+  changes between them. One stage is enough. Never assume a preview shows
+  what was synced.
+- Compare the displayed route title with "GPeeks Compatibility Test".
+  If the title is missing from the images or hard to read and I haven't
+  supplied it, ask for the exact title, including any ellipsis, in the
+  follow-up round.
+  A typed answer is enough. If I can't check, mark it "Unverified".
+- Separately, copy the waypoint name near 0.50 km exactly, including spaces
+  and any ellipsis. Check the end of the name carefully. If you can't tell
+  whether "-END" is visible or images of the same stage disagree, ask what
+  the list shows. Keep each observation tied to its view. A shortened
+  display alone cannot establish what was stored or exported.
+- Identify each of the 17 points below by name, distance and order. Ignore
+  automatic start and finish markers in this count. Record the actual icon
+  and any type label separately. Preserve labels in their original language.
+  A type label alone cannot tell you what the icon looks like.
+- Compare each observation with the type in the confirmed input format.
+  Point out when a generic type or a shared type is already in the file.
+  A shared icon alone does not establish that the importer changed a type.
+  Distinguish changes first seen in the service from changes first seen
+  on the device.
+- Check the list, elevation profile and map separately where available.
+  Distinguish a visible point with no icon, a point absent from a complete
+  list, a view that shows no waypoints, and a view I haven't supplied.
+  Use "Unverified" for cropped, obscured or ambiguous evidence. Never infer
+  that a point was deleted just because a view omits it.
+- At km 10, check each offset point by name. Record presence separately
+  from position on or beside the track. Equal distances along the route
+  reveal nothing about sideways separation. If the map shows no waypoints,
+  record that and leave the positions unverified. If it shows markers but
+  they overlap, ask for a closer view only if it could resolve them.
+- For FIT, copy the displayed distances for OUT and BACK independently.
+  Record each timer's exact label and value, including units. Distinguish
+  a dedicated field from text in a name, an absent timer on a visible
+  point, and a missing point. A preview cannot prove a countdown runs.
+  For GPX, record whether OUT and BACK appear and skip the visit-distance
+  and timer checks.
+- If visible, note changes to route length or elevation. Preserve displayed
+  units and precision. If transfer failed, include the step and exact
+  error. Leave later stages untested.
+
+Reference for GPeeks Compatibility Test.fit or .gpx
+
+Both files contain the same 15 km course at a constant 100 m elevation
+and 22 waypoints. The first 17 are spaced about 0.5 km apart.
+
+km   | Original name       | FIT type     | GPX type
+0.50 | Water 123456789-END | Water        | Water
+1.00 | Plain               | Generic      | Generic
+1.50 | Unknown             | Generic      | Zeta99
+2.00 | 04 Food             | Food         | Food
+2.50 | 05 Water            | Water        | Water
+3.00 | 06 Shop             | Store        | Convenience Store
+3.50 | 07 Toilet           | Toilet       | Restroom
+4.00 | 08 Lodging          | Lodging (93) | Lodging
+4.50 | 09 Camping          | Campsite     | Campground
+5.00 | 10 Checkpoint       | Checkpoint   | Control
+5.50 | 11 Summit           | Summit       | Summit
+6.00 | 12 Danger           | Danger       | Danger
+6.50 | 13 Parking          | Generic      | Parking
+7.00 | 14 Ferry            | Transport    | Ferry
+7.50 | 15 Transport        | Transport    | Ground Transportation
+8.00 | 16 Gas Station      | Generic      | Gas Station
+8.50 | 17 Other            | Generic      | Generic
+
+The remaining five points all have type Water.
+- Offset 0 m, Offset 10 m and Offset 50 m are side by side at km 10.
+  The first is on the track, the others are 10 m and 50 m east of it.
+- OUT and BACK share coordinates. FIT places OUT at 12.30 km with a
+  3-minute break and BACK at 14.70 km with a 60-minute cut-off.
+  The course has a 75-minute finish cut-off. Both cut-offs are elapsed
+  durations from the start.
+
+Follow-up and report
+
+After reviewing the images, tell me briefly what you can establish. Ask
+only for missing facts that affect the report, in one short round if
+possible. Prioritise the source of each image and the transfer method.
+Ask for model and firmware only if I tested a device. Don't ask me to
+transcribe a list or repeat a check. If I confirm a view is unavailable
+or shows no waypoints, do not request more images of it.
+
+Before drafting or updating the report, check every follow-up answer
+against the summary, tables and open questions. Treat my explicit answers
+as evidence, even for details outside the screenshots. For example, if
+I confirm the images were taken after saving, label them "After saving"
+throughout. Remove resolved questions from "Unverified". If evidence
+still conflicts for the same source and stage, describe the conflict
+and ask one focused question unless I've asked you to finish.
+
+When the evidence is sufficient, I have answered, or I say to finish, give
+me a short GitHub issue title that includes FIT or GPX and one copyable
+Markdown block. Include the confirmed import format, test date if known,
+service and version if known, device and firmware if tested, transfer
+method, capture stage and any error. Summarise the main findings first.
+For a successful import, include a table with one row per symbol check,
+the original name and input type, and separate results for each tested
+source. Group common observations about views once. List the three offsets
+individually, then OUT, BACK and any applicable timers. Identify every
+missing or changed point by name. Preserve disagreements between sources
+and state what remains unverified. Update the same report if I add images.
+
+Leave personal details out. Give me the draft for review. Do not post it.

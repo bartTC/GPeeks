@@ -138,6 +138,10 @@ For the web projects, see the setup and test instructions for
 - [Local storage, offline use and external services](Documentation/companion-data.md)
 - [Companion replay](https://gpeeks.app/docs/companion-replay/)
 
+### Device Compatibility
+
+- [Device compatibility tests](Documentation/device-tests.md)
+
 ### More topics
 
 #### Changelog

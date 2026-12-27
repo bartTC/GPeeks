@@ -30,7 +30,13 @@ function resolveLinks(
 	return html.replace(
 		/<a href="(?!\/)([^"?#:]+)(?=["?#])/g,
 		(match, file: string) => {
-			const href = targets.get(posix.join(directory, file));
+			const path = posix.join(directory, file);
+			// The filename is itself a test input. Serve the shared fixtures
+			// under their original names, even in a browser that displays XML.
+			if (/^\.\.\/Fixtures\/devices\/(?:[\w-]|%20)+\.(?:gpx|fit)$/.test(path)) {
+				return `<a download href="../../device-tests/${posix.basename(path)}`;
+			}
+			const href = targets.get(path);
 			return href ? `<a href="${href}` : match;
 		},
 	);
@@ -68,7 +74,13 @@ function changelogDocs() {
 export async function allDocs() {
 	const entries = await getCollection('docs');
 	// The skill folder has its own instructions and download on the MCP page.
-	const targets = new Map([['../Contrib/Skills', '../../mcp/#skill']]);
+	const targets = new Map([
+		['../Contrib/Skills', '../../mcp/#skill'],
+		[
+			'../Fixtures/devices/compatibility-prompt.txt',
+			'../../device-tests/compatibility-prompt.txt',
+		],
+	]);
 	for (const { filePath, id } of entries) {
 		if (filePath) targets.set(filePath, `../${id}/`);
 	}
