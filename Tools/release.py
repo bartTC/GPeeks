@@ -6,9 +6,9 @@ release.py cut 1.0     what is under [Unreleased] of the Mac app, a summary and 
                        compare each with the one before; Info.plist gets the version 1.0. Companion and
                        the skill have no releases: their lists stay as they are.
 release.py notes 1.0   prints the text of the page of the release: how to install GPeeks, map privacy, then the
-                       section [1.0] under "Changelog", without the dates of the changes. Refuses where the section is missing or has no
-                       entry, or Info.plist has another version: a release whose three places disagree
-                       is not made.
+                       section [1.0] under "Changelog", its changes grouped by kind and without their dates.
+                       Refuses where the section is missing or has no entry, or Info.plist has another
+                       version: a release whose three places disagree is not made.
 release.py version     prints the version in Info.plist.
 
 The files are those of the repository; ROOT in the environment names another folder, for trying it on
@@ -33,6 +33,8 @@ PLIST_VERSION = re.compile(r"(<key>CFBundleShortVersionString</key><string>)([^<
 PLIST_MINIMUM = re.compile(r"<key>LSMinimumSystemVersion</key><string>(\d+(?:\.\d+)*)</string>")
 # What starts a line of its own in Markdown: a heading, an entry of a list, a row of a table.
 BLOCK = re.compile(r"(#+ |[-*+] |\d+\. |\|)")
+# The order of the changes on the page of a release: what is new first, repairs last.
+KINDS = ("Added", "Improved", "Changed", "Removed", "Fixed")
 
 ROOT = pathlib.Path(os.environ.get("ROOT") or pathlib.Path(__file__).resolve().parent.parent)
 CHANGELOG = ROOT / "CHANGELOG.md"
@@ -77,6 +79,20 @@ def unwrap(text: str) -> str:
     return "\n".join(lines)
 
 
+def by_kind(changes: str) -> str:
+    """The entries of a list grouped by their first word, in the order of KINDS, without blank lines.
+
+    Entries of one kind keep their order. Those that start with another word, as in 1.0, come last.
+    """
+
+    def rank(entry: str) -> int:
+        word = entry.split()[1]
+        return KINDS.index(word) if word in KINDS else len(KINDS)
+
+    entries = [entry.strip() for entry in re.split(r"^(?=- )", changes, flags=re.M) if entry.strip()]
+    return "\n".join(sorted(entries, key=rank))
+
+
 def notes(changelog: str, plist: str, version: str) -> str:
     found = section(changelog, version)
     if not found:
@@ -102,10 +118,9 @@ def notes(changelog: str, plist: str, version: str) -> str:
     text = unwrap(found.group(1).strip())
     # When a change was made says nothing to somebody who gets them all with this version.
     text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.M)
-    # CHANGELOG.md has a blank line between entries. Without them the list on the page is compact.
-    text = re.sub(r"^(- .*)\n\n+(?=- )", r"\1\n", text, flags=re.M)
+    start = re.search(r"^- ", text, re.M).start()
     # The website has the same heading between the two (Website/src/changelog.ts).
-    text = re.sub(r"^- ", "### All changes in detail\n\n- ", text, count=1, flags=re.M)
+    text = text[:start] + "### All changes in detail\n\n" + by_kind(text[start:])
     # Freeze these values at the tag. A later website build may be on a different version.
     info = plistlib.loads(plist.encode())
     levels = {"reader": info.get("GPeeksReaderLevel"), "writer": info.get("GPeeksWriterLevel")}

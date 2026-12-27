@@ -184,6 +184,36 @@ The first release.
             "- Added the route on a map, with kilometre or mile markers.\n- Added stages.\n- Added German.\n",
         )
 
+    def test_the_page_groups_changes_by_kind_and_keeps_their_order_within_it(self):
+        changes = [
+            "Fixed reversed loops.",
+            "Removed the old export.",
+            "Added stages.",
+            "Fixed the search.",
+            "The route on a map.",
+            "Changed the default map.",
+            "Improved the profile.",
+            "Added German.",
+        ]
+        entries = "\n\n".join(f"- [2026-12-22] {change}" for change in changes)
+        root = self.folder(SECOND.replace("- [2026-12-22] Fixed opening a track without heights.", entries))
+        self.run_script(root, "cut", "1.1")
+        text = self.run_script(root, "notes", "1.1").stdout
+        self.assertEqual(
+            text.split("### All changes in detail\n\n")[1],
+            """- Added stages.
+- Added German.
+- Improved the profile.
+- Changed the default map.
+- Removed the old export.
+- Fixed reversed loops.
+- Fixed the search.
+- The route on a map.
+""",
+        )
+        # The changelog keeps the order of the dates.
+        self.assertIn(entries, (root / "CHANGELOG.md").read_text())
+
     def test_the_page_of_a_later_release_leaves_out_the_one_before(self):
         root = self.folder(SECOND, version="1.0")
         self.run_script(root, "cut", "1.0.1")
