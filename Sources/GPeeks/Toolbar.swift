@@ -177,7 +177,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
         case .device:
             return button(
                 kind, symbol: "checklist", label: L("On the Device"),
-                help: L("What the GPS device shows of each waypoint, and which it does not get"), #selector(device))
+                help: L("Check waypoints on the GPS device or preview notes for Companion"), #selector(device))
         case .share:
             let item = NSSharingServicePickerToolbarItem(itemIdentifier: kind.identifier)
             item.delegate = self

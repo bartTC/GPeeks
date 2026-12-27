@@ -5,6 +5,11 @@
 "This file requires a newer version of GPeeks to save changes." = "This file requires a newer version of GPeeks to save changes.";
 "The file contains invalid GPeeks compatibility information." = "The file contains invalid GPeeks compatibility information.";
 "Read Only" = "Read Only";
+"Not shown on the GPS device" = "Not shown on the GPS device";
+"Check waypoints on the GPS device or preview notes for Companion" = "Check waypoints on the GPS device or preview notes for Companion";
+"No notes" = "No notes";
+"Route notes" = "Route notes";
+"Image" = "Image";
 "Open this route as read-only?" = "Open this route as read-only?";
 "Open Read-Only" = "Open Read-Only";
 "Check for Updates…" = "Check for Updates…";

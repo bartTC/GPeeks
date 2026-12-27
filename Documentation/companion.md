@@ -53,6 +53,26 @@ Distinct distances of visible waypoints divide the track into legs. Waypoints at
 the same distance share an arrival time. A hidden waypoint does not split a leg,
 but a planned stop there still delays later arrivals.
 
+## Ride and waypoint notes
+
+Companion reads the [ride notes](file-format.md#the-notes-on-the-route) from
+`gpeeks:notes` and each waypoint note from its GPX `<desc>`. The original text
+stays in the file. Companion formats Markdown locally, including offline.
+
+For example, `**Last ferry** at *18:30* [Timetable](https://example.org/ferry)`
+gives the departure a bold label, an italic time and a link named Timetable. A
+web address beginning with `https://` or `http://` also works on its own.
+Companion preserves single line breaks and treats HTML as text.
+
+Companion formats each note up to 32,768 UTF-16 code units. A longer note stays
+in plain text, as does a note that the parser cannot render or that reaches its
+nesting limit. This keeps a large paste from delaying the timeline while the
+parser works. The limit applies separately to each note and never cuts it short.
+
+An image such as `![Landing stage](https://example.org/pier.jpg)` refers to an
+[external file](companion-data.md#external-services). The GPX contains just the
+description and address.
+
 ## Ride settings and missing data
 
 Companion reads settings, notes, saved surface matches and waypoint details in

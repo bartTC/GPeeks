@@ -9,6 +9,7 @@ filename. The menu closes before the next dialog takes focus.
   import { dismissOutside } from './dismissOutside.ts';
   import { openMenu } from './openMenu.ts';
   import AlarmIcon from './AlarmIcon.svelte';
+  import Note from './Note.svelte';
 
   let {
     onalarm,
@@ -162,7 +163,7 @@ filename. The menu closes before the next dialog takes focus.
     </header>
     <div class="sheet">
       <strong>{ride.currentRide?.filename}</strong>
-      <p>{ride.currentRide?.notes}</p>
+      <div class="ride-note"><Note text={ride.currentRide?.notes ?? ''} /></div>
     </div>
   </dialog>
 {/if}
@@ -206,11 +207,10 @@ filename. The menu closes before the next dialog takes focus.
     padding-top: 18px;
     overflow-wrap: anywhere;
   }
-  #ride-notes p {
+  .ride-note {
     margin-top: 12px;
     color: var(--ink);
     font-size: var(--text-lg);
     line-height: 1.48;
-    white-space: pre-wrap;
   }
 </style>

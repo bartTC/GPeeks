@@ -355,6 +355,31 @@ extension AllTests {
             #expect(try load("files/settings.gpx").notes == "")
         }
 
+        @Test func markdownNotesSurvivePreviewAndSave() throws {
+            let source = Self.url("waypoints/markdown-notes.gpx")
+            let track = try GPXLoader.load(url: source)
+            #expect(track.notes.hasPrefix("# Ferry crossing\n**Last boat** at *18:30*."))
+            #expect(track.notes.hasSuffix("![GPeeks icon](https://gpeeks.app/apple-touch-icon.png)"))
+            let preview = NoteMarkdown.preview(track.notes)
+            let guide = try #require(preview.range(of: "Companion guide"))
+            #expect(preview[guide].link?.absoluteString == "https://gpeeks.app/docs/companion/")
+            let notes = track.waypoints.compactMap(\.note)
+            try #require(notes.count == 4)
+            let well = notes[0]
+            #expect(NoteMarkdown.plain(well) == "Refill · Map")
+            #expect(notes[1].contains("| Bike | €2 |\n\n> Keep the ticket for the return crossing."))
+            let landing = NoteMarkdown.preview(notes[2])
+            #expect(String(landing.characters).contains("**Bring** [paper](ticket.pdf)"))
+            #expect(landing.runs.allSatisfy { $0.link?.isFileURL != true && $0.imageURL == nil })
+            #expect(NoteMarkdown.plain(notes[3]).contains("Waiting for the return time…"))
+            #expect(String(NoteMarkdown.preview(notes[3]).characters).contains("東京 · مرحبا"))
+            let copy = try Fixture.file("")
+            try GPXWriter.write(track.waypoints, notes: track.notes, source: source, to: copy)
+            let saved = try GPXLoader.load(url: copy)
+            #expect(saved.notes == track.notes)
+            #expect(saved.waypoints.compactMap(\.note) == notes)
+        }
+
         @Test func settingsInAFile() throws {
             let settings = try #require(try load("files/settings.gpx").settings)
             #expect(settings.start == GPXWriter.date(from: "2027-07-23T06:00:00+02:00"))

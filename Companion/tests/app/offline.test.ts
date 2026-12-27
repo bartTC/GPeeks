@@ -293,6 +293,14 @@ test('offline restart in a new webkit process', async () => {
       '(async () => window.rideTest.app.currentRide.notes)()'
     );
     expect(notes).toContain('Tyres 40 mm');
+    await cold.locator('#timeline').click();
+    await cold.getByRole('button', { name: 'Ride notes' }).click();
+    const list = cold.locator('#ride-notes ul');
+    await expect(list).toBeVisible();
+    await expect(list.locator('li')).toHaveText([
+      'lights charged',
+      'spare tube'
+    ]);
   } finally {
     await second.close();
   }

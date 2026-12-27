@@ -442,7 +442,7 @@ struct SidePanel: View {
                             Label(warning, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                         }
                         if let stop = model.listStop(of: waypoint) { Text(stop).foregroundStyle(Color.blue) }
-                        if let note = waypoint.note, !note.isEmpty { Text(note).lineLimit(3) }
+                        if let note = waypoint.note.map(NoteMarkdown.plain), !note.isEmpty { Text(note).lineLimit(3) }
                     }
                     .monospacedDigit()
                     .opacity(waypoint.hidden ? 0.45 : 1)

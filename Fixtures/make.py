@@ -380,6 +380,76 @@ simple("waypoints", "route-notes.gpx", "10 km with a start time, a well and a ch
        "in the window of what the device shows, their row says that no device shows them.",
        LINE, wpt(*along(2000), "Well", "Water", own='kind="water"') + wpt(*along(7000), "CP1", "Generic", own='kind="checkpoint"'),
        SETTINGS.replace("    </extensions>\n", f"      <gpeeks:notes {OWN}>{esc(NOTES)}</gpeeks:notes>\n    </extensions>\n"))
+FERRY_TITLE = "Ferry ride · Markdown demo"
+FERRY_ABOUT = "10 km with Markdown in the route notes and four waypoint notes, including an unfinished draft."
+FERRY_NOTES = """# Ferry crossing
+**Last boat** at *18:30*. Bring cash.
+[Open the route map](https://www.openstreetmap.org/#map=11/54.27/13.09)
+
+## Before the start
+- Charge both lights
+- Pack a spare tube
+  - Check the **valve** and *pressure*
+  - Bring `2 × 16 g` cartridges
+
+### Boarding
+1. Follow the [pier signs][pier].
+2. Show the ticket.
+   > Bikes use the **lower deck**.
+   > > Walk down the ramp.
+
+~~South gate~~ **North gate** · 🚲 · Café & 水
+
+[pier]: https://www.openstreetmap.org/#map=16/54.2885/13.09
+
+[Companion guide](https://gpeeks.app/docs/companion/)
+
+![GPeeks icon](https://gpeeks.app/apple-touch-icon.png)"""
+FERRY_TICKET = """**Meet at the gate**
+Bring the *printed* ticket.
+Booking code: `FERRY-42`
+
+| Ticket | Price |
+| --- | ---: |
+| Rider | €4 |
+| Bike | €2 |
+
+> Keep the ticket for the return crossing.
+
+https://gpeeks.app/"""
+FERRY_LANDING = r"""#### Return crossing
+- [x] Keep the ticket
+- [ ] Check the [weather](https://example.org/weather?wind=1&rain=1)
+
+---
+
+```text
+Deck <2> & gate A
+**Bring** [paper](ticket.pdf)
+```
+
+Literal \*stars\*, <b>sign</b> and a [local file](file:///ticket.pdf).
+
+[![Landing stage](https://example.org/pier.jpg)](https://example.org/landing)"""
+FERRY_DRAFT = """###### Draft · 東京 · مرحبا
+*Check the **last boat** and [call the port](tel:+12025550123)*
+
+Unfinished **notice and [map](https://
+![Missing picture]() · [No destination]() · [Unknown][missing]
+
+```
+Waiting for the return time…"""
+add("waypoints", "markdown-notes.gpx", FERRY_ABOUT,
+    "Compare the preview on the Mac with Companion. Check the route links and packing list, the plain text preview "
+    "“Refill · Map” at the well and the ticket prices at the ferry. Check the literal code at the landing and the "
+    "unfinished draft at the café. Only Companion loads the route image, after a tap.",
+    gpx(FERRY_TITLE, FERRY_ABOUT, track(LINE, FERRY_TITLE),
+        wpt(*along(2000), "Well", "Water", own='kind="water"',
+            desc="**Refill** · [Map](https://www.openstreetmap.org/#map=16/54.2435/13.09)")
+        + wpt(*along(7000), "Ferry checkpoint", "Generic", own='kind="checkpoint"', desc=FERRY_TICKET)
+        + wpt(*along(8000), "Landing", "Generic", own='kind="ferry"', desc=FERRY_LANDING)
+        + wpt(*along(9000), "Café", "Food", own='kind="food"', desc=FERRY_DRAFT),
+        SETTINGS.replace("    </extensions>\n", f"      <gpeeks:notes {OWN}>{esc(FERRY_NOTES)}</gpeeks:notes>\n    </extensions>\n")))
 simple("waypoints", "odd-values.gpx", "Waypoints whose own values make no sense: an unknown kind, a negative stop, a cut-off that is no date, no name.",
        "Each is read as far as it makes sense; nothing crashes.", LINE,
        wpt(*along(1000), "Unknown kind", "Water", own='kind="spaceport"') + wpt(*along(2000), "Negative stop", "Food", own='kind="food" stop="-30"')

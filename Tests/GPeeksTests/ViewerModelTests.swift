@@ -148,6 +148,44 @@ extension AllTests {
             #expect(short.width < 200)
         }
 
+        @Test func calloutSizesMarkdownByItsVisibleLabel() throws {
+            let model = try opened()
+            var waypoint = try #require(model.waypoints.first)
+            func size(_ note: String) -> NSSize {
+                waypoint.note = note
+                return NSHostingView(rootView: WaypointCallout(model: model, waypoint: waypoint)).fittingSize
+            }
+            #expect(
+                size("**Refill** · [Map](https://www.openstreetmap.org/#map=16/54.2435/13.09)") == size("Refill · Map"))
+        }
+
+        @Test func onlyDeviceSelectionChangesTheExportTarget() throws {
+            let model = try opened()
+            let suite = UUID().uuidString
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            defaults.set("plain", forKey: WaypointTarget.key)
+            model.previewDevice(nil, defaults: defaults)
+            #expect(model.showsCompanionNotes)
+            #expect(defaults.string(forKey: WaypointTarget.key) == "plain")
+            model.previewDevice(.karoo, defaults: defaults)
+            #expect(!model.showsCompanionNotes)
+            #expect(defaults.string(forKey: WaypointTarget.key) == "karoo")
+            model.previewDevice(nil, defaults: defaults)
+            #expect(defaults.string(forKey: WaypointTarget.key) == "karoo")
+        }
+
+        @Test func deviceNameUsesThePreviewTarget() throws {
+            let model = try opened()
+            var waypoint = try #require(model.waypoints.first)
+            waypoint.stop = 900
+            func name(_ target: WaypointTarget) -> String {
+                DeviceFate(waypoint, target: target, export: .shown, zone: model.timeZone).name
+            }
+            #expect(name(.plain) == waypoint.name)
+            #expect(name(.karoo).hasPrefix(waypoint.name + " · "))
+        }
+
         private func onDisk(_ model: ViewerModel) throws -> GPXTrack {
             try GPXLoader.load(url: try #require(model.fileURL))
         }

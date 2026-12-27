@@ -388,6 +388,15 @@ final class ViewerModel: ObservableObject {
     /// The window that tells what the device shows of each waypoint (DeviceTable). A panel:
     /// it does not become the main window, so the menus go on acting on the file's window.
     private var deviceWindow: NSPanel?
+    @Published private(set) var showsCompanionNotes = false
+
+    /// Companion reads the original notes regardless of the GPX export target.
+    func previewDevice(_ target: WaypointTarget?, defaults: UserDefaults = .standard) {
+        showsCompanionNotes = target == nil
+        if let target, defaults.string(forKey: WaypointTarget.key) != target.rawValue {
+            defaults.set(target.rawValue, forKey: WaypointTarget.key)
+        }
+    }
 
     /// Opens that window, or brings it to the front.
     func showDeviceTable() {
@@ -397,13 +406,14 @@ final class ViewerModel: ObservableObject {
             return
         }
         // High enough for the waypoints there are, within reason.
-        let height = min(560, max(240, CGFloat(waypoints.count) * 29 + 175))
+        let height = min(560, max(460, CGFloat(waypoints.count) * 29 + 210))
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 860, height: height),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.isFloatingPanel = false
+        panel.title = L("On the Device")
         panel.contentView = NSHostingView(rootView: DeviceTable().environmentObject(self))
         // Over the middle of the file's window.
         if let frame = window?.frame {
@@ -412,13 +422,7 @@ final class ViewerModel: ObservableObject {
             panel.center()
         }
         deviceWindow = panel
-        titleDeviceWindow()
         panel.makeKeyAndOrderFront(nil)
-    }
-
-    private func titleDeviceWindow() {
-        // The device the file is written for, which the table is about.
-        deviceWindow?.title = WaypointTarget.current.title + " Check"
     }
 
     private func closeDeviceWindow() {
@@ -1049,7 +1053,6 @@ final class ViewerModel: ObservableObject {
         noteRecent(url)
         noteStamp()
         resetHistory()
-        titleDeviceWindow()
         writeForDevice()
     }
 
@@ -2976,7 +2979,6 @@ final class ViewerModel: ObservableObject {
         }
 
         if units != Units.current { units = Units.current }
-        titleDeviceWindow()
 
         if ClimbSettings.current(onFoot: fileSettings.sport.onFoot) != climbSettings {
             detectClimbs()

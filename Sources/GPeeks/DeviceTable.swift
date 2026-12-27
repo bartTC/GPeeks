@@ -29,7 +29,7 @@ struct DeviceFate {
     var inFile: String?
 
     init(_ waypoint: Waypoint, target: WaypointTarget, export: WaypointExport, zone: TimeZone) {
-        name = waypoint.name + (GPXWriter.label(for: waypoint, in: zone) ?? "")
+        name = waypoint.name + (GPXWriter.label(for: waypoint, in: zone, target: target) ?? "")
         guard export.includes(waypoint) else {
             outcome = .notWritten
             type = nil
@@ -85,10 +85,7 @@ extension WaypointTarget {
     }
 }
 
-/// The waypoints as a table, in a window of its own opened from the toolbar: what the file says about each for
-/// the device chosen in the settings, and whether and how the device shows it. The notes on
-/// the route, where it has any, are its first row: no device shows them. About the
-/// file, not about the ride, so it has no place among profile and stages.
+/// A device selection changes the GPX target. Companion only previews the notes.
 struct DeviceTable: View {
     @EnvironmentObject private var model: ViewerModel
     @AppStorage(WaypointTarget.key) private var targetName = WaypointTarget.karoo.rawValue
@@ -100,10 +97,31 @@ struct DeviceTable: View {
     private static let positionWidth: CGFloat = 84, typeWidth: CGFloat = 150, statusWidth: CGFloat = 250
 
     var body: some View {
-        table
-            .padding(.horizontal, 8)
-            .padding(.vertical, 12)
-            .frame(minWidth: 760, maxWidth: .infinity, minHeight: 200, maxHeight: .infinity)
+        VStack(spacing: 12) {
+            Picker(
+                "On the Device",
+                selection: Binding(
+                    get: { model.showsCompanionNotes ? nil : target },
+                    set: { model.previewDevice($0) })
+            ) {
+                Text(WaypointTarget.karoo.title).tag(WaypointTarget?.some(.karoo))
+                if target == .plain {
+                    Text(target.title).tag(WaypointTarget?.some(.plain))
+                }
+                Text(verbatim: "Companion").tag(WaypointTarget?.none)
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .fixedSize()
+            if model.showsCompanionNotes {
+                CompanionNotes()
+            } else {
+                table
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 12)
+        .frame(minWidth: 760, maxWidth: .infinity, minHeight: 240, maxHeight: .infinity)
     }
 
     @ViewBuilder private var table: some View {
@@ -179,7 +197,7 @@ struct DeviceTable: View {
                 Image(systemName: icon(.notWritten))
                     .foregroundStyle(color(.notWritten))
                     .frame(width: 18)
-                Text("Not on the device: only in GPeeks")
+                Text("Not shown on the GPS device")
             }
             .frame(width: Self.statusWidth, alignment: .leading)
         }
@@ -274,5 +292,68 @@ struct DeviceTable: View {
         // Hidden here, and still written for the device (WaypointExport.all).
         if hidden { text += " " + L("(hidden here)") }
         return text
+    }
+}
+
+private struct CompanionNotes: View {
+    @EnvironmentObject private var model: ViewerModel
+
+    var body: some View {
+        let waypoints = model.waypoints.filter {
+            guard let note = $0.note else { return false }
+            return !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        if !model.hasNotes && waypoints.isEmpty {
+            ContentUnavailableView("No notes", systemImage: "note.text")
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 20) {
+                    if model.hasNotes {
+                        note(model.notes)
+                    }
+                    ForEach(waypoints) { waypoint in
+                        note(waypoint.note ?? "", at: waypoint)
+                    }
+                }
+                .padding(.vertical, 8)
+                .frame(maxWidth: 620, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .textSelection(.disabled)
+            }
+        }
+    }
+
+    private func note(_ source: String, at waypoint: Waypoint? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: waypoint?.kind.systemImage ?? "note.text")
+                    .foregroundStyle(waypoint?.kind.color ?? .secondary)
+                    .frame(width: 20)
+                Text(waypoint?.name ?? L("Route notes"))
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                if let waypoint {
+                    if waypoint.hidden { Text("(hidden here)").foregroundStyle(.secondary) }
+                    Spacer()
+                    Text(waypoint.distance.map { Format.km($0) } ?? L("off the track"))
+                        .monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 4)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(NoteMarkdown.preview(source))
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("Note")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.tertiary)
+                    .fixedSize()
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        }
     }
 }

@@ -49,7 +49,7 @@ struct WaypointCallout: View {
                     + Text(cutoff.reserve.isEmpty ? "" : "  " + cutoff.reserve).foregroundColor(cutoff.color))
                     .monospacedDigit()
             }
-            if let note = waypoint.note, !note.isEmpty {
+            if let note = waypoint.note.map(NoteMarkdown.plain), !note.isEmpty {
                 if Self.wraps(note) {
                     Text(note).foregroundStyle(.secondary).lineLimit(4)
                         .frame(width: Self.textWidth, alignment: .leading)

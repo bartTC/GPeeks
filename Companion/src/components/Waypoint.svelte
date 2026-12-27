@@ -6,6 +6,7 @@ and margin, with its planned break on the right.
 <script lang="ts">
   import Break from './Break.svelte';
   import { waypointPath } from '../lib/map-symbols.ts';
+  import { notePreview } from '../lib/notes.ts';
   import { timeline, type WaypointRow } from '../state/timeline.svelte.ts';
 
   let { row }: { row: WaypointRow } = $props();
@@ -14,6 +15,7 @@ and margin, with its planned break on the right.
   const upcoming = $derived(row.index > timeline.index);
   const passed = $derived(row.index < timeline.index);
   let clipped = $state(false);
+  const preview = $derived(row.note && notePreview(row.note));
 
   /** Wrapping depends on the available width, not the length of the note. */
   function watchNote(text: HTMLElement) {
@@ -118,10 +120,10 @@ and margin, with its planned break on the right.
     </div>
     {#if row.stop}<Break {row} {passed} compact={upcoming} />{/if}
   </div>
-  {#if row.note}
+  {#if preview}
     <div class="note-preview">
-      <div class="note" {@attach watchNote}>{row.note}</div>
-      {#if clipped}
+      <div class="note" {@attach watchNote}>{preview.text}</div>
+      {#if clipped || preview.interactive}
         <button
           type="button"
           class="read-note"
@@ -399,6 +401,7 @@ and margin, with its planned break on the right.
     inset: 50% 0 auto;
     transform: translateY(-50%);
     height: 100%;
+    min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: flex-end;

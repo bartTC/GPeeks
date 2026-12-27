@@ -196,8 +196,8 @@ time passes at a standstill.
 Keep a waypoint recognisable between the Mac, the phone map and the list. Use
 the same motif for the same kind of stop, even when its surrounding shape
 changes. Place a flag beside a cut-off and a clock beside an alarm. A chevron on
-a clipped note promises more text. Omit it when the whole note fits. Keep
-decorative symbols out of the reading order.
+a note indicates more text or a link or image in the full note. Keep decorative
+symbols out of the reading order.
 
 ### Numbers and units
 
@@ -520,9 +520,16 @@ Align it with the name and leave the timeline as the only vertical line. At the
 active waypoint use the same size as the name in a lighter weight and a soft
 blue. Use `--text-xl` for both the active preview and the full note in waypoint
 details. Other timeline previews use `--text-base` in the muted text colour.
-Show up to two lines. When the text is cut off, put a chevron on the right and
-let a tap anywhere on the preview open the waypoint details. Keep vertical
-swipes available for scrolling.
+Show up to two lines of plain text. Use link labels and image descriptions in
+the preview. If the text is cut off or the note has a link or an image to open,
+put a chevron on the right and let a tap anywhere on the preview open waypoint
+details. Keep vertical swipes available for scrolling.
+
+Use the same Markdown styles for ride notes and waypoint details. Set headings
+in bold at the note's text size. Preserve single line breaks and underline links
+in blue. Let wide tables scroll within the note. Show the description and host
+of each image before loading it. Load only the chosen image on a tap, keep its
+aspect ratio and limit its width to the text column.
 
 #### Arrival times and cut-offs
 

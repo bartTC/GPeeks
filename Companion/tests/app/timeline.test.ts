@@ -1500,6 +1500,180 @@ test('timeline and details follow ride replacement without reload', async () => 
   await expect(page.locator('#ride-timeline')).toBeVisible();
 });
 
+test('ride notes format Markdown and only load a picture after a tap', async () => {
+  const { page } = t;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  const requests: string[] = [];
+  await page.route('https://images.example/**', async (route) => {
+    requests.push(route.request().url());
+    if (requests.length === 1) return route.abort();
+    await route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300"><rect width="900" height="300" fill="green"/></svg>'
+    });
+  });
+  const notes = `# Ferry
+**Last boat** at *18:30*
+[Timetable](https://ferry.example/boats)
+
+![Pier](https://images.example/pier)
+
+###### Packing
+- Tickets
+- <no> cash
+
+<img src="https://images.example/hidden">
+[Unsafe](javascript:alert(1))`;
+  const xml = midway(false).replace(
+    '<wpt ',
+    `<metadata><extensions><g:notes xmlns:g="urn:gpeeks:gpx:1"><![CDATA[${notes}]]></g:notes></extensions></metadata><wpt `
+  );
+  await page.goto(t.url);
+  await page.setInputFiles('#file', {
+    name: 'ferry.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(xml)
+  });
+  await openTimelineWithoutTimes(page);
+  await page.getByRole('button', { name: 'Ride notes' }).tap();
+  const sheet = page.locator('#ride-notes');
+  const link = sheet.getByRole('link', { name: 'Timetable' });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href', 'https://ferry.example/boats');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(sheet.getByRole('link', { name: 'Unsafe' })).toHaveCount(0);
+  await expect(sheet.locator('em')).toHaveText('18:30');
+  await expect(sheet.locator('p strong')).toHaveText('Last boat');
+  await expect(sheet.locator('li')).toHaveText(['Tickets', '<no> cash']);
+  for (const name of ['Ferry', 'Packing']) {
+    const heading = sheet.getByRole('heading', { name });
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveCSS('font-size', '20px');
+    expect(
+      await heading.evaluate((el) => Number(getComputedStyle(el).fontWeight))
+    ).toBeGreaterThanOrEqual(600);
+  }
+  await expect(sheet.locator('img')).toHaveCount(0);
+  expect(requests).toEqual([]);
+  await sheet.getByRole('button', { name: /images\.example/ }).tap();
+  const retry = sheet.getByRole('button', { name: /Retry image/ });
+  await expect(retry).toBeVisible();
+  await retry.tap();
+  const picture = sheet.getByRole('img', { name: 'Pier' });
+  await expect(picture).toBeVisible();
+  expect(requests).toEqual([
+    'https://images.example/pier',
+    'https://images.example/pier'
+  ]);
+  expect(
+    await picture.evaluate(
+      (img) => img.clientWidth <= img.parentElement!.clientWidth
+    )
+  ).toBe(true);
+  expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true
+  );
+  expect(await page.evaluate('rideTest.app.currentRide.notes')).toBe(notes);
+  await sheet.getByRole('button', { name: 'Close notes' }).tap();
+  await expect(sheet).toBeHidden();
+});
+
+test('Markdown notes show links and ferry prices in detail and plain text on the timeline', async () => {
+  const { page } = t;
+  await page.emulateMedia({ colorScheme: 'light' });
+  await t.openRide('waypoints/markdown-notes.gpx');
+  await page.locator('#timeline').tap();
+  await page.getByRole('button', { name: 'Ride notes' }).tap();
+  const sheet = page.locator('#ride-notes');
+  await expect(
+    sheet.getByRole('heading', { name: 'Ferry crossing' })
+  ).toBeVisible();
+  await expect(sheet.locator('ul ul strong')).toBeVisible();
+  await expect(sheet.locator('ul ul strong')).toHaveText('valve');
+  await expect(sheet.locator('blockquote blockquote')).toBeVisible();
+  await expect(sheet.locator('blockquote blockquote')).toHaveText(
+    'Walk down the ramp.'
+  );
+  await expect(sheet.getByRole('link', { name: 'pier signs' })).toHaveAttribute(
+    'href',
+    'https://www.openstreetmap.org/#map=16/54.2885/13.09'
+  );
+  await expect(
+    sheet.getByRole('link', { name: 'Companion guide' })
+  ).toHaveAttribute('href', 'https://gpeeks.app/docs/companion/');
+  await expect(
+    sheet.getByRole('button', { name: /GPeeks icon/ })
+  ).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close notes' }).tap();
+  const target = page.locator('#leg-focus .target');
+  await expect(target.locator('.note')).toBeVisible();
+  await expect(target.locator('.note')).toHaveText('Refill · Map');
+  await expect(target.locator('a')).toHaveCount(0);
+  await target.getByRole('button', { name: 'Read note for Well' }).tap();
+  const note = page.locator('#point-note');
+  await expect(note.locator('strong')).toBeVisible();
+  await expect(note.locator('strong')).toHaveText('Refill');
+  const link = note.getByRole('link', { name: 'Map' });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute(
+    'href',
+    'https://www.openstreetmap.org/#map=16/54.2435/13.09'
+  );
+  await expect(link).toHaveAttribute('target', '_blank');
+  // The sheet slides into view. WebKit rounds its transformed bounds to
+  // fractional pixels, while the link's layout height stays constant.
+  await expect(link).toHaveCSS('min-height', '44px');
+  expect(await link.evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(
+    44
+  );
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('button', { name: 'Read note for Ferry checkpoint' })
+    .tap();
+  await expect(note.getByRole('table')).toBeVisible();
+  await expect(note.locator('td')).toHaveText(['Rider', '€4', 'Bike', '€2']);
+  await expect(note.locator('code')).toBeVisible();
+  await expect(note.locator('code')).toHaveText('FERRY-42');
+  await expect(note.locator('blockquote')).toBeVisible();
+  await expect(note.locator('blockquote')).toHaveText(
+    'Keep the ticket for the return crossing.'
+  );
+});
+
+test('literal code and unfinished Markdown leave the timeline usable', async () => {
+  const { page } = t;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await t.openRide('waypoints/markdown-notes.gpx');
+  await page.locator('#timeline').tap();
+  const note = page.locator('#point-note');
+  await page.getByRole('button', { name: 'Read note for Landing' }).tap();
+  await expect(note.locator('pre code')).toBeVisible();
+  await expect(note.locator('pre code')).toContainText(
+    '**Bring** [paper](ticket.pdf)'
+  );
+  await expect(note.getByRole('link', { name: 'local file' })).toHaveCount(0);
+  await expect(note.locator('img, button, b')).toHaveCount(0);
+  await expect(note.getByRole('link', { name: 'Landing stage' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(note).toBeHidden();
+  await page.getByRole('button', { name: 'Read note for Café' }).tap();
+  await expect(note).toBeVisible();
+  await expect(note).toContainText('東京 · مرحبا');
+  await expect(note).toContainText('Missing picture');
+  await expect(note.locator('pre code')).toBeVisible();
+  await expect(note.locator('pre code')).toHaveText(
+    'Waiting for the return time…'
+  );
+  await expect(note.locator('img, button')).toHaveCount(0);
+  expect(await note.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true
+  );
+  await page.keyboard.press('Escape');
+  await expect(note).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Ride notes' })).toBeVisible();
+});
+
 test('timeline notes plan and manual speed', async () => {
   const page = t.page;
   await t.openRide('waypoints/route-notes.gpx');

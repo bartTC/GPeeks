@@ -53,7 +53,7 @@
             "toolbar insert <identifier> <index>  (as dragging an item in does; NSToolbarSpaceItem and NSToolbarFlexibleSpaceItem are the spaces)",
             "toolbar remove <index>",
             "shortcuts [all]  (menu entries with a key, or all entries including those without a key)",
-            "device  (opens the window that says what the device shows)",
+            "device [karoo|companion]  (opens the waypoint or notes preview)",
             "sport <cycling|hiking|running>  (sets what the route is for, as the tab Route of the side panel does)",
             "windows  (the numbers of the windows there are to see, the file's first, and where that is on the screen)",
             "mask <screen.png> <window.png> <out.png>  (the picture of the screen, cut to the shape of the window)",
@@ -348,7 +348,15 @@
             case "supply":
                 guard try word(1) == "panel" else { throw Problem(text: "unknown: \(line)") }
                 try model.showSupplyPanel = try word(2) == "on"
-            case "device": try model.showDeviceTable()
+            case "device":
+                if words.count > 1 {
+                    switch try word(1) {
+                    case "karoo": try model.previewDevice(.karoo)
+                    case "companion": try model.previewDevice(nil)
+                    default: throw Problem(text: "unknown: \(line)")
+                    }
+                }
+                try model.showDeviceTable()
             case "sport":
                 guard let sport = Sport(rawValue: try word(1)) else {
                     throw Problem(text: "sports: \(Sport.allCases.map(\.rawValue).joined(separator: " "))")

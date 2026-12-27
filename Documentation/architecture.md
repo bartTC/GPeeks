@@ -254,10 +254,13 @@ save.
 
 : The words by which the kind of a waypoint from another program is guessed.
 
-`DeviceTable.swift`
+`DeviceTable.swift`, `NoteMarkdown.swift`
 
-: What becomes of each waypoint, and of the notes on the route, on the device
-the file is written for.
+: How the GPS device interprets waypoints, and a native preview of route and
+waypoint notes for Companion. Foundation parses Markdown for the preview and
+plain text excerpts. The Mac and Companion display notes longer than 32,768
+UTF-16 code units as plain text to limit synchronous parsing. The GPX writer
+keeps the original text.
 
 `RideModel.swift`, `TimeEstimate.swift`
 

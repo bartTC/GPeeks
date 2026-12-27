@@ -9,6 +9,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
   import { bottomSheet } from './bottomSheet.ts';
   import { dismissOutside } from './dismissOutside.ts';
   import BreakPicker from './BreakPicker.svelte';
+  import Note from './Note.svelte';
   import { alarmClock } from '#ride-runtime';
   import AlarmIcon from './AlarmIcon.svelte';
   import type AlarmPicker from './AlarmPicker.svelte';
@@ -129,7 +130,9 @@ taps and Escape local to the open menu, including when the timeline is modal.
     </button>
   </header>
   <div class="sheet">
-    <p id="point-note" hidden={!point.note}>{point.note}</p>
+    <div id="point-note" hidden={!point.note}>
+      {#if point.note}<Note text={point.note} />{/if}
+    </div>
     <div id="point-data">
       {#if interval}
         <dl class="interval">
@@ -287,7 +290,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
     font-size: var(--text-xl);
     line-height: 1.4;
     text-wrap: pretty;
-    white-space: pre-wrap;
   }
   #point-data {
     container-type: inline-size;

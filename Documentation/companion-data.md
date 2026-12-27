@@ -83,6 +83,12 @@ segments. External waypoint links work independently of the Apple Maps setting.
 The background map and MapKit script are outside the offline cache. Companion
 downloads no elevation tiles or OpenStreetMap extracts for the forecast.
 
+Opening a ride or reading its [notes](companion.md#ride-and-waypoint-notes) does
+not download images. Following a web link or requesting an HTTPS image contacts
+the host in the note. That host receives the IP address and the requested path
+and query, which may identify a particular route. Companion sends no referrer
+and keeps external images out of its offline cache.
+
 ## Code reference
 
 In `Companion/src/`, `lib/storage.ts` manages the database,

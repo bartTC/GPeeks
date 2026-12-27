@@ -7,6 +7,9 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-27] Added a Companion preview of Markdown notes in On the Device and
+  plain text previews in waypoint tooltips and the waypoint list.
+
 ### [1.1] - 2026-12-27
 
 GPeeks now saves surface data in your GPX files, so you get the same time
@@ -99,6 +102,9 @@ plan is saved in the GPX file itself.
 - English and German.
 
 ## Companion
+
+- [2026-12-27] Added Markdown to ride and waypoint notes, with tappable links
+  and images that load on request.
 
 - [2026-12-27] Moved the position arrow slightly to the right of the timeline
   when you go off track.
