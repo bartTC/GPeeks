@@ -431,10 +431,14 @@ complete -C 'just other-pro'
     @unittest.skipUnless(shutil.which("zsh"), "Zsh is not installed")
     def test_zsh_completion(self):
         script = self.menu("zsh", command="completions")
+        # A group-writable directory on fpath normally triggers an interactive prompt.
+        extra = self.base / "site-functions"
+        extra.mkdir()
+        extra.chmod(0o775)
         result = subprocess.run(
             ["zsh", "-f"],
             cwd=self.base,
-            input="autoload -Uz compinit; compinit -D\n"
+            input='fpath+=("$PWD/site-functions")\nautoload -Uz compinit; compinit -i -D\n'
             + script
             + r"""
 _describe() { print -rl -- "${(@P)2}" }
@@ -451,9 +455,10 @@ ${_comps[just]}
 """,
             text=True,
             capture_output=True,
-            check=True,
+            check=False,
             timeout=15,
         )
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         self.assert_root_completions(result.stdout, ":")
         self.assertIn("live:Run unit and browser tests", result.stdout)
