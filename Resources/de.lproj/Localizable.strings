@@ -325,6 +325,7 @@
 "Add one with a right click on the map or on the profile." = "Füge einen mit einem Rechtsklick auf die Karte oder das Profil hinzu.";
 "Position" = "Position";
 "Export for Device" = "Für Gerät exportieren";
+"Export for Device…" = "Für Gerät exportieren …";
 "Choose the GPS device of the route, check what it gets and export a copy" = "GPS-Gerät der Route wählen, prüfen, was es bekommt, und eine Kopie exportieren";
 "GPeeks writes" = "GPeeks schreibt";
 "On the device" = "Auf dem Gerät";

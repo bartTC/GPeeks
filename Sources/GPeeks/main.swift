@@ -222,8 +222,10 @@ struct FileCommands: Commands {
             }
             .disabled(focused?.track == nil || focused?.fileURL == nil)
             Divider()
-            // The route as a text for the phone: to Notes and the like, or as a file. To copy it
-            // is in the Edit menu. The share button of the toolbar is for the GPX file.
+            Button("Export for Device…") { ViewerModel.front?.showDeviceTable() }
+                .disabled(focused?.track == nil)
+            Divider()
+            // The route plan as text. Export for Device shares the route files.
             Button("New Note with Route Plan") { ViewerModel.front?.makeNoteOfRoutePlan() }
                 .disabled(focused?.track == nil)
             Button("Share Route Plan…") { ViewerModel.front?.shareRoutePlan() }
