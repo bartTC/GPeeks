@@ -11,11 +11,9 @@ interface Props {
 	anchor?: string;
 	title: string;
 	picture: Frame | Comparison;
-	// Some screenshots already include the native window shadow.
-	shadow?: boolean;
 }
 
-const { id, title, picture, shadow = true } = Astro.props;
+const { id, title, picture } = Astro.props;
 // The widths a browser picks from, by how wide the picture is shown and how dense the screen is:
 // 1200 for a phone across its width (up to 440 px at 3x), 1480 for 730 px on a Retina screen
 // (1460); without them both would get the next larger one, 1440 and 2160.
@@ -33,7 +31,7 @@ const sizes =
 		) : (
 			<div class="relative">
 				<Image
-					class:list={['w-full cursor-zoom-in', shadow && 'screenshot-shadow']}
+					class="screenshot-shadow w-full cursor-zoom-in"
 					src={picture.image}
 					alt={picture.alt}
 					widths={widths}

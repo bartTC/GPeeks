@@ -17,6 +17,7 @@ import WaypointMenu from '../components/WaypointMenu.astro';
 import {
 	analysis,
 	daylight,
+	deviceExports,
 	fileFeatures,
 	pictures,
 	sports,
@@ -114,27 +115,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		</Feature>
 		<Feature
 			id="device"
-			shadow={false}
-			title="Will your stops show up?"
-			picture={pictures.deviceCheck}
+			title="Export for Device"
+			picture={{ frames: deviceExports }}
 		>
 			<p>
-				Some bike computers skip waypoints if they don’t recognise the type. In{' '}
-				<strong>Settings › Waypoints</strong>, set “Waypoint symbols for” to
-				Hammerhead Karoo or Plain names.
+				Some bike computers skip waypoints with unfamiliar symbols or shorten
+				long names. <strong>Export for Device</strong> in the toolbar compares
+				the stops in the plan with what GPeeks writes and flags changes to
+				expect on import.
 			</p>
 			<p>
-				Open <strong>On the Device</strong> in the toolbar to check which
-				waypoints the GPX file will include and what names and types they’ll
-				have.
+				GPeeks remembers the device for each route. The{' '}
+				<strong>Companion</strong> button opens a preview of the route beside
+				the table.
 			</p>
-			<p>
-				Here, seven green ticks show that the Karoo recognises all seven food
-				stops. A shop would also appear as <strong>Food</strong>. GPeeks flags
-				that change in yellow.
-			</p>
-			<TextLink href={`${base}/docs/hammerhead-karoo/#types-and-symbols`}>How
-				Karoo waypoint symbols work</TextLink>
+			<TextLink href={`${base}/docs/hammerhead-karoo/#types-and-symbols`}>Karoo
+				waypoint symbols</TextLink>
 		</Feature>
 	</FeatureChapter>
 

@@ -9,7 +9,8 @@ Each picture starts GPeeksTest.app (`just mac build test`) with fresh settings i
 language of scenes.txt (English). The script sends the scene commands listed by
 `just mac ui commands` and waits for loading to finish before taking the picture.
 The pictures are Screenshots/<language>/<scene>.png.
-End a scene with "picture profile" to use the app's PNG export of the profile instead.
+End a scene with "picture profile" for a PNG of the profile or "picture device" for the
+Export for Device window alone.
 
 A picture is taken from the screen, so that it shows what a user sees: the colours of an active
 app, the glass of a popover. For that GPeeksTest.app comes to the front and takes the keyboard
@@ -144,9 +145,10 @@ def take(scene, commands, language, region, common, *, preview=False):
     file = next((line[1] for line in commands if isinstance(line, tuple)), common["file"])
     commands = [line for line in commands if not isinstance(line, tuple)]
     export_profile = commands[-1:] == ["picture profile"]
-    if export_profile:
+    device_panel = commands[-1:] == ["picture device"]
+    if export_profile or device_panel:
         commands.pop()
-        export_profile = not preview
+        export_profile = export_profile and not preview
     if not file or not file.exists():
         raise RuntimeError(f"{scene}: no file at {file}")
     started = subprocess.run([UITEST, "start", str(file), language, region], capture_output=True, text=True)
@@ -184,7 +186,13 @@ def take(scene, commands, language, region, common, *, preview=False):
             leave_open = True
             return
         time.sleep(0.5)
-        shot = subprocess.run([UITEST, "screen", str(out)], capture_output=True, text=True)
+        capture = ["screen", str(out)]
+        if device_panel:
+            windows = tell("windows")["numbers"].split()
+            if len(windows) != 2:
+                raise RuntimeError(f"{scene}: expected the route and its export window")
+            capture = ["shot", str(out), windows[1]]
+        shot = subprocess.run([UITEST, *capture], capture_output=True, text=True)
         if shot.returncode != 0 or not out.exists():
             raise RuntimeError(f"{scene}: no picture: {shot.stderr.strip()}")
     finally:

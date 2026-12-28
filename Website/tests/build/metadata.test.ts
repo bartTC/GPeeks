@@ -400,11 +400,17 @@ test('only the two Companion pages configure the optional Apple basemap', () => 
 	}
 });
 
-test('inline links in the privacy policy stay separated from adjacent words', () => {
-	const $ = load(read('dist/legal-notice/index.html'));
-	for (const link of $('#privacy p a').toArray()) {
-		const next = link.nextSibling;
-		if (next?.type === 'text')
-			expect(next.data, $(link).text()).not.toMatch(/^[a-zA-Z]/);
-	}
-});
+test.each([
+	['legal-notice', '#privacy p a'],
+	['features', '.feature-copy p strong'],
+])(
+	'inline text on /%s/ stays separated from the following word',
+	(page, selector) => {
+		const $ = load(read(`dist/${page}/index.html`));
+		for (const element of $(selector).toArray()) {
+			const next = element.nextSibling;
+			if (next?.type === 'text')
+				expect(next.data, $(element).text()).not.toMatch(/^[a-zA-Z]/);
+		}
+	},
+);

@@ -20,6 +20,28 @@ def ui(*args):
 
 
 class PreviewTests(unittest.TestCase):
+    def test_device_picture_captures_only_the_export_panel(self):
+        take = runpy.run_path(str(ROOT / "Tools/screenshots"))["take"]
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "en/export.png"
+            commands = []
+
+            def respond(args, **kwargs):
+                command = [str(value) for value in args[1:]]
+                commands.append(command)
+                if command[0] == "shot":
+                    out.touch()
+                answer = {"ok": True, "window": {"visible": True}, "numbers": "11 24"}
+                return subprocess.CompletedProcess(args, 0, stdout=json.dumps(answer), stderr="")
+
+            common = {"file": TRACK, "size": None, "settle": 0}
+            with patch.dict(take.__globals__, FOLDER=Path(folder), stop=lambda: None), patch("time.sleep"), patch(
+                "subprocess.run", side_effect=respond
+            ):
+                take("export", ["device karoo", "picture device"], "en", "en_IE", common)
+            self.assertIn(["device", "karoo"], commands)
+            self.assertEqual(commands[-1], ["shot", str(out), "24"])
+
     def test_manual_picture_leaves_the_english_window_open(self):
         # Exercise the script as in a fresh checkout, without any local screenshot routes.
         folder = tempfile.TemporaryDirectory()

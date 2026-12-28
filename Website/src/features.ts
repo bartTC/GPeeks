@@ -1,6 +1,9 @@
 import type { Frame, TwoViewFrame } from './components/PictureSteps.astro';
 import waypoints from '../../Screenshots/en/waypoints.png';
-import deviceCheck from '../../Screenshots/en/on-the-device.png';
+import generic from '../../Screenshots/en/export-generic.png';
+import karoo from '../../Screenshots/en/export-karoo.png';
+import edge from '../../Screenshots/en/export-edge.png';
+import companion from '../../Screenshots/en/export-companion.png';
 import cutOffs from '../../Screenshots/en/cut-offs.png';
 import noStop from '../../Screenshots/en/no-stop.png';
 import stop from '../../Screenshots/en/stop.png';
@@ -28,19 +31,47 @@ import cycling from '../../Screenshots/en/sport-cycling.png';
 import hiking from '../../Screenshots/en/sport-hiking.png';
 import running from '../../Screenshots/en/sport-running.png';
 
+const karooExport = {
+	image: karoo,
+	label: 'Karoo',
+	alt: 'Hammerhead Karoo export with “by Sat 09:00” after Neustrelitz and “Stop 30 min” after Röbel.',
+	text: 'The Hammerhead Karoo profile adds cut-offs and breaks to waypoint names. Röbel becomes “Röbel · Stop 30 min”.',
+} satisfies Frame;
+
+export const deviceExports: Frame[] = [
+	{
+		image: generic,
+		label: 'Generic',
+		alt: 'Generic GPX export with five waypoints. Neustrelitz and Alt Schönau are checkpoints, both written as Control.',
+		text: 'The generic GPX keeps the original names. Both checkpoints use the type “Control”.',
+	},
+	karooExport,
+	{
+		image: edge,
+		label: 'Garmin',
+		alt: 'Garmin Edge export with the GPX and FIT files ready to save.',
+		text: 'Garmin Connect supports cut-offs natively but limits waypoint names to 15 characters.',
+	},
+	{
+		image: companion,
+		label: 'Companion',
+		alt: 'Companion timeline beside the five stops in the Generic export.',
+		text: 'The preview shows how the route will look in Companion.',
+	},
+];
+
 export const pictures = {
 	waypoints: {
 		image: waypoints,
 		label: 'Waypoints',
 		alt: 'The first three rest stops on the MSR map and all seven in the waypoint list and above the elevation profile.',
-		text: 'The orange markers are food stops. When you send the GPX file to your bike computer, those stops go with it as waypoints.',
+		text: 'The orange markers show the seven food stops on the MSR route. GPeeks saves each stop as a waypoint in the GPX file.',
 	} satisfies Frame,
-	deviceCheck: {
-		image: deviceCheck,
-		label: 'Waypoint check',
-		alt: 'Hammerhead Karoo Check in GPeeks with a green tick next to each of the seven MSR rest stops.',
-		text: 'Preview how your waypoints might appear on your bike computer. Here, all seven stops pass the check.',
-	} satisfies Frame,
+	deviceExport: {
+		...karooExport,
+		label: 'Export for Device',
+		text: 'In this five-stop example, the Karoo profile adds cut-offs and breaks to waypoint names. Röbel becomes “Röbel · Stop 30 min”.',
+	},
 	cutOffs: {
 		image: cutOffs,
 		alt: 'The waypoint list shows seven minutes left at Nossentiner Hütte and a missed cut-off at Alt Schönau.',
@@ -250,7 +281,7 @@ export const fileFeatures = [
 	{
 		id: 'gpx',
 		label: 'Keep one GPX file',
-		text: 'Save by hand or automatically. GPeeks keeps track data such as power and heart rate from other apps. Share the file from the toolbar to give someone else the route and your plan.',
+		text: 'GPeeks saves the plan in the GPX file and keeps track data such as power and heart rate from other apps. Export for Device can share a copy of the route and plan.',
 		link: {
 			href: `${base}/docs/reading-and-writing-gpx/`,
 			label: 'How saving a GPX file works',

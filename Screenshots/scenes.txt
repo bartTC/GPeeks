@@ -12,6 +12,7 @@
 # Then the scenes: `scene <name>`, and below it what the app is told, one command a line.
 # The commands are those of `just mac ui commands`; `wait <seconds>` waits.
 # A final `picture profile` exports the elevation profile instead of capturing the window.
+# A final `picture device` captures the Export for Device window alone.
 # `route <tool> <json>` calls a tool with the open route. In update_waypoints
 # give the waypoint's unique name as "match" in place of its temporary id.
 #
@@ -83,6 +84,28 @@ set sidePanelTab waypoints
 set showKmMarkers false
 wait 1
 map center 53.32500 13.11000 10.440
+
+scene export-generic
+file Lakes.gpx
+device generic
+picture device
+
+scene export-karoo
+file Lakes.gpx
+device karoo
+picture device
+
+scene export-edge
+file Lakes.gpx
+device garmin
+picture device
+
+scene export-companion
+file Lakes.gpx
+window size 1200 560
+device generic
+device companion on
+picture device
 
 scene cut-offs
 window size 1080 810

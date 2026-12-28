@@ -305,6 +305,37 @@ test('the route changes when the agent starts explaining the edits', async ({
 
 for (const width of [1280, 390]) {
 	test(
+		'export previews keep the selected picture in the lightbox at ' +
+			width +
+			' px',
+		async ({ page }) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.goto('/features/#device');
+			const panel = page.locator('#device');
+			const buttons = panel.getByRole('group', { name: 'Export for Device' });
+			const image = panel.locator('img[data-zoom]:not([inert])');
+			const previews = new Set<string>();
+			const size = await box(image);
+			for (const name of ['Generic', 'Karoo', 'Garmin', 'Companion']) {
+				const button = buttons.getByRole('button', { name });
+				await button.click();
+				await expect(button).toHaveAttribute('aria-pressed', 'true');
+				await expect(image).toHaveAttribute('alt', new RegExp(name));
+				const current = await box(image);
+				expect(current.width).toBe(size.width);
+				expect(current.height).toBe(size.height);
+				previews.add((await image.getAttribute('src'))!);
+			}
+			expect(previews.size).toBe(4);
+			await image.click();
+			await expect(page.getByRole('dialog').getByRole('img')).toHaveAttribute(
+				'alt',
+				(await image.getAttribute('alt'))!,
+			);
+		},
+	);
+
+	test(
 		'home page view and device switches preserve the layout at ' +
 			width +
 			' px',
@@ -316,7 +347,7 @@ for (const width of [1280, 390]) {
 				name: 'Waypoints',
 				exact: true,
 			});
-			const check = views.getByRole('button', { name: 'Waypoint check' });
+			const check = views.getByRole('button', { name: 'Export for Device' });
 			const route = page.locator('main .window-stack img[data-zoom]');
 			const overlay = page.locator('main [data-zoom-overlay]');
 			const captions = page.locator('main .grid.text-center > p');

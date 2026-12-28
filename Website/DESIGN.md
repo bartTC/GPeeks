@@ -278,8 +278,8 @@ Navigation and whole-row links have their own selection and hover treatments.
 - Use `screenshot-shadow` on the hero, feature pictures, comparisons and
   gallery. The two drop shadows follow the window outline and can extend beyond
   the grid. Give the app beside the bike computers the deeper `window-stack`
-  shadow. The waypoint check already has a window shadow, so pass
-  `shadow={false}` on Features.
+  shadow. Centre the export window over the map at 88% of the map width. Give it
+  its own `screenshot-shadow` in both the page and the lightbox.
 - Supply dimensions and responsive image sizes. Describe the visible result in
   the alt text, including the difference between steps. Keep explanatory copy
   and links below a comparison. Make app windows and real device screens
@@ -853,10 +853,9 @@ from the app to the device. Hide it when the two pictures stack.
   GitHub issues. Fit the grey background to the invitation with 24 px corners
   and 32 px vertical padding, increasing to 48 px on desktop. Keep the tabs in
   place and reserve the space for the hidden screen choices.
-- On the left, start with “Waypoints”. Explain that the food stops travel with
-  the route as waypoints in the GPX file. “Waypoint check” opens the preview
-  over the same map. Describe the result for this example. Align the two pills
-  and keep their choices independent.
+- On the left, start with “Waypoints”. “Export for Device” opens the Karoo
+  preview over the map. Show how a break appears in a waypoint name. Align the
+  two pills and keep their choices independent.
 
 #### Device
 
@@ -944,14 +943,14 @@ Keep the full timing comparisons and the assistant conversation on Features.
 Place the chapter bar directly after the title band. Keep the anchors below for
 chapter navigation and links shared directly to an example.
 
-| Chapter         | Target           | What the reader can try or see                                                                                 |
-| --------------- | ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| The Basics      | `#analysis`      | Browse the map, profile, climbs, surface, gradient and section measurements.                                   |
-| Time estimates  | `#time-estimate` | Switch between cycling, hiking and running. Show the inputs and resulting time with each picture.              |
-| Waypoints       | `#waypoints`     | Add a stop at `#waypoint-editor`, find water in Iceland at `#supply` and preview names and types at `#device`. |
-| Time management | `#day-and-night` | Compare three starts on a hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`.  |
-| MCP             | `#mcp`           | Watch an assistant add feed stations and a break to an open plan.                                              |
-| GPX files       | `#files`         | See what stays in the file and how to replace, reverse, correct or share the track and plan.                   |
+| Chapter         | Target           | What the reader can try or see                                                                                                                                     |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The Basics      | `#analysis`      | Browse the map, profile, climbs, surface, gradient and section measurements.                                                                                       |
+| Time estimates  | `#time-estimate` | Switch between cycling, hiking and running. Show the inputs and resulting time with each picture.                                                                  |
+| Waypoints       | `#waypoints`     | Add a stop at `#waypoint-editor`, find water in Iceland at `#supply` and compare the Generic, Karoo, Garmin and Companion views of Export for Device at `#device`. |
+| Time management | `#day-and-night` | Compare three starts on a hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`.                                                      |
+| MCP             | `#mcp`           | Watch an assistant add feed stations and a break to an open plan.                                                                                                  |
+| GPX files       | `#files`         | See what stays in the file and how to replace, reverse, correct or share the track and plan.                                                                       |
 
 Keep chapter names in the navigation. Start each chapter with its heading and
 yellow highlight. Use [FeatureChapter](#featurechapter) from The Basics through
