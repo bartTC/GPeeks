@@ -315,7 +315,9 @@ ride(
 		const xml = load(sample, { xml: true });
 		const text = xml('metadata > extensions > gpeeks\\:notes').text();
 		expect(text).toBeTruthy();
-		await expect(rideNotes.locator('p')).toHaveText(text);
+		await expect(rideNotes.locator('.ride-note')).toHaveText(text, {
+			useInnerText: true,
+		});
 		await rideNotes.getByRole('button', { name: 'Close notes' }).click();
 	},
 );
