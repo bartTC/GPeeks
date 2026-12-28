@@ -7,6 +7,12 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+Introduces **Export for Device**. Before you save the route, you can check which
+stops might be skipped or renamed on import and preview your plan in Companion’s
+timeline. It exports an optimized copy for each bike computer. For Hammerhead
+Karoo, GPeeks adds breaks and cut-offs to waypoint names. For Garmin Edge, it
+also creates a optimized FIT course file.
+
 - [2026-12-28] Removed the Share button from the toolbar: Export for Device
   shares the route.
 
