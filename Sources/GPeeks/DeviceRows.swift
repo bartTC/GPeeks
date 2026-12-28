@@ -15,6 +15,7 @@ struct DeviceRow: Equatable {
         case nameMayBeCut(characters: Int)
         case nameLineBreak
         case descriptionMayBeCut(lines: Int, charactersPerLine: Int)
+        case noCoursePointNote
         /// The device puts the waypoint at the first pass of its place, so many metres along
         /// the track.
         case movedToFirstVisit(Double)
@@ -34,6 +35,9 @@ struct DeviceRow: Equatable {
 
     /// False for a hidden waypoint in a file that keeps its hidden waypoints from the device.
     let exported: Bool
+    /// What fits on the device. The GPX writer keeps the full name and description.
+    let name: String
+    let description: String?
     let timingText: String?
     /// The text of <sym> and <type>.
     let type: String
@@ -79,6 +83,8 @@ struct DeviceRow: Equatable {
                 nearest = points[hit.index].distance
             }
             let times = exported ? GPXWriter.timingText(for: waypoint, in: zone, profile: profile) : nil
+            var name = waypoint.name
+            var description = GPXWriter.description(note: waypoint.note, times: times)
             var notices: [Notice] = []
             for notice in profile.notices where exported {
                 switch notice {
@@ -87,16 +93,26 @@ struct DeviceRow: Equatable {
                     if let other = others.first { notices.append(.oneMarker(with: other.name)) }
                 case .pinText(let nameLimit, let lines, let width):
                     if waypoint.name.contains(where: \.isNewline) { notices.append(.nameLineBreak) }
-                    if waypoint.name.count > nameLimit { notices.append(.nameMayBeCut(characters: nameLimit)) }
-                    if let text = GPXWriter.description(note: waypoint.note, times: times),
-                        lineCount(text, charactersPerLine: width) > lines
-                    {
+                    if name.count > nameLimit {
+                        name = String(name.prefix(nameLimit)) + "…"
+                        notices.append(.nameMayBeCut(characters: nameLimit))
+                    }
+                    if let text = description, let cut = shortened(text, lines: lines, charactersPerLine: width) {
+                        description = cut
                         notices.append(.descriptionMayBeCut(lines: lines, charactersPerLine: width))
                     }
                 case .besideTrack(let missing):
                     if let beside, beside >= missing { notices.append(.notShown) }
                 case .nameCut(let length):
-                    if waypoint.name.count > length { notices.append(.nameCut(String(waypoint.name.prefix(length)))) }
+                    if name.count > length {
+                        name = String(name.prefix(length))
+                        notices.append(.nameCut(name))
+                    }
+                case .noCoursePointNote:
+                    if description?.contains(where: { !$0.isWhitespace }) == true {
+                        notices.append(.noCoursePointNote)
+                    }
+                    description = nil
                 case .laterVisitMoved:
                     if let first = firstVisit(of: waypoint, on: points) { notices.append(.movedToFirstVisit(first)) }
                 case .notesNotShown: break
@@ -109,19 +125,31 @@ struct DeviceRow: Equatable {
                     cutoff: FITCourse.cutoff(waypoint.cutoff, from: start), rest: FITCourse.rest(waypoint.stop))
             }
             let type = profile.gpxType(for: waypoint.kind)
+            let typeChanged =
+                course.map { $0.standIn || $0.type.title.lowercased() != waypoint.kind.rawValue }
+                ?? (type != DeviceProfile.generic.gpxType(for: waypoint.kind))
             rows[waypoint.id] = DeviceRow(
-                exported: exported,
-                timingText: times, type: type,
-                typeChanged: type != DeviceProfile.generic.gpxType(for: waypoint.kind), beside: beside,
+                exported: exported, name: name, description: description, timingText: times,
+                type: type, typeChanged: typeChanged, beside: beside,
                 nearest: nearest, course: course, notices: notices)
         }
         return rows
     }
 
-    private static func lineCount(_ text: String, charactersPerLine: Int) -> Int {
-        text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).reduce(0) { total, line in
-            total + max(1, (line.count + charactersPerLine - 1) / charactersPerLine)
+    /// A break after a full line starts the next line just once. A blank line also uses a line.
+    private static func shortened(_ text: String, lines: Int, charactersPerLine: Int) -> String? {
+        var line = 1
+        var column = 0
+        for index in text.indices {
+            let newline = text[index].isNewline
+            if newline || column == charactersPerLine {
+                if line == lines { return String(text[..<index]) + "…" }
+                line += 1
+                column = 0
+            }
+            if !newline { column += 1 }
         }
+        return nil
     }
 
     /// The track as seen from a waypoint, in metres east and north of it. Flat geometry is

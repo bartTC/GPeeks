@@ -327,8 +327,10 @@
 "Export for Device" = "Für Gerät exportieren";
 "Export for Device…" = "Für Gerät exportieren …";
 "Choose the GPS device of the route, check what it gets and export a copy" = "GPS-Gerät der Route wählen, prüfen, was es bekommt, und eine Kopie exportieren";
-"GPeeks writes" = "GPeeks schreibt";
-"On the device" = "Auf dem Gerät";
+"Waypoint on device" = "Wegpunkt auf dem Gerät";
+"Warning" = "Warnung";
+"Category → %@" = "Kategorie → %@";
+"Category · %@" = "Kategorie · %@";
 "Hidden" = "Ausgeblendet";
 "Hidden, not exported" = "Ausgeblendet, wird nicht exportiert";
 "%@ beside the track" = "%@ neben der Strecke";
@@ -338,7 +340,9 @@
 "No cut-off, the route has no start time" = "Kein Cut-off, die Route hat keine Startzeit";
 "No cut-off, it is before the start" = "Kein Cut-off, er liegt vor dem Start";
 "No cut-off, it is too long after the start" = "Kein Cut-off, er liegt zu lange nach dem Start";
-"Name cut to %@" = "Name gekürzt auf %@";
+"Name will be shortened to “%@”" = "Name wird gekürzt auf „%@“";
+"“%@”" = "„%@“";
+"Note omitted from the FIT course" = "Notiz wird nicht in die FIT-Strecke übernommen";
 "Shown on the way out at %@" = "Auf dem Hinweg angezeigt, bei %@";
 "Name may be cut off after about %d characters" = "Name evtl. nach ca. %d Zeichen gekürzt";
 "Name contains a line break" = "Name enthält einen Zeilenumbruch";

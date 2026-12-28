@@ -10,8 +10,10 @@ the [skill](#skill) for assistants.
 - [2026-12-28] Preserved original waypoint notes in the GPX extension, including
   empty notes, when a device needs a different description.
 - [2026-12-28] Moved Karoo cut-offs and stops from waypoint names to the start
-  of the description and added export warnings for names and notes that may be
-  cut off on the map.
+  of the description.
+- [2026-12-28] Added original waypoint notes and category labels to the export
+  preview, with warnings for shortened text and notes omitted from Garmin FIT
+  courses.
 
 ### [1.2] - 2026-12-28
 

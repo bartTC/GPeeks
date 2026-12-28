@@ -53,6 +53,56 @@ extension AllTests {
             #expect(host.fittingSize.width <= 860)
         }
 
+        @Test func garminWarnsOnlyForNotesOnExportedWaypoints() throws {
+            var (track, points) = try plan()
+            let id = points[0].id
+            func warnings(_ profile: DeviceProfile, _ export: WaypointExport = .shown) -> [DeviceRow.Notice]? {
+                rows(points, on: track, profile, export)[id]?.notices
+            }
+            points[0].note = "Refill here"
+            #expect(warnings(.garminEdge1050) == [.noCoursePointNote])
+            #expect(rows(points, on: track, .garminEdge1050)[id]?.description == nil)
+            #expect(rows(points, on: track, .generic)[id]?.description == "Refill here")
+            #expect(warnings(.hammerheadKaroo) == [])
+            #expect(warnings(.generic) == [])
+            points[0].hidden = true
+            #expect(warnings(.garminEdge1050) == [])
+            #expect(warnings(.garminEdge1050, .all) == [.noCoursePointNote])
+            points[0].hidden = false
+            points[0].note = " \n "
+            #expect(warnings(.garminEdge1050) == [])
+        }
+
+        @Test func karooPreviewCutsTheCombinedDescriptionAtTheLastVisibleLine() throws {
+            var (track, points) = try plan()
+            let id = points[0].id
+            func preview() -> String? {
+                rows(points, on: track, .hammerheadKaroo)[id]?.description
+            }
+            points[0].note = "Door on left\nBell 2\nUpstairs"
+            #expect(preview() == "Stop 15 min\nDoor on left\nBell 2…")
+            points[0].note = "Door on left\n\nUpstairs"
+            #expect(preview() == "Stop 15 min\nDoor on left\n…")
+            points[0].note = "1234567890123456789012345\nBell 2"
+            #expect(preview() == "Stop 15 min\n1234567890123456789012345\nBell 2")
+            points[0].note = "12345678901234567890123456\nBell 2"
+            #expect(preview() == "Stop 15 min\n12345678901234567890123456…")
+            points[0].note = String(repeating: "a", count: 49) + "🚵🏽‍♀️!"
+            #expect(preview() == "Stop 15 min\n" + String(repeating: "a", count: 49) + "🚵🏽‍♀️…")
+        }
+
+        @Test func changedTypeFollowsTheCategoryShownOnTheDevice() throws {
+            var (track, points) = try plan()
+            let id = points[0].id
+            for kind in [WaypointKind.ferry, .parking, .fuel, .shop, .camping, .water] {
+                points[0].kind = kind
+                #expect(rows(points, on: track, .garminEdge1050)[id]?.typeChanged == (kind != .water))
+                #expect(
+                    rows(points, on: track, .hammerheadKaroo)[id]?.typeChanged == (kind != .water && kind != .parking))
+                #expect(rows(points, on: track, .generic)[id]?.typeChanged == false)
+            }
+        }
+
         @Test func karooPinAllowsOneNameLineAndThreeDescriptionLines() throws {
             var (track, waypoints) = try plan()
             let id = waypoints[0].id
@@ -104,8 +154,11 @@ extension AllTests {
             waypoints[0].name = "Wide words here"
             waypoints[0].note = String(repeating: "i", count: 21)
             let id = waypoints[0].id
-            let warnings = rows(waypoints, on: track, profile)[id]?.notices
-            #expect(warnings == [.nameMayBeCut(characters: 10), .descriptionMayBeCut(lines: 2, charactersPerLine: 10)])
+            let row = try #require(rows(waypoints, on: track, profile)[id])
+            #expect(
+                row.notices == [.nameMayBeCut(characters: 10), .descriptionMayBeCut(lines: 2, charactersPerLine: 10)])
+            #expect(row.name == "Wide words…")
+            #expect(row.description == String(repeating: "i", count: 20) + "…")
         }
 
         @Test func newKarooPinKeepsTimesBeforeTheNoteAcrossSaves() throws {
@@ -366,8 +419,9 @@ extension AllTests {
         @Test func garminConnectCutsALongName() throws {
             let (track, waypoints) = try plan()
             let edge = rows(waypoints, on: track, .garminEdge1050)
-            #expect(edge[waypoints[0].id]?.notices == [])
+            #expect(edge[waypoints[0].id]?.notices == [.noCoursePointNote])
             #expect(edge[waypoints[1].id]?.notices == [.nameCut("CP1 Mountain Pa")])
+            #expect(edge[waypoints[1].id]?.name == "CP1 Mountain Pa")
             #expect(rows(waypoints, on: track, .hammerheadKaroo)[waypoints[1].id]?.notices == [])
         }
 
@@ -382,6 +436,7 @@ extension AllTests {
                     distance: Double(index) * 100)
             }
             var back = try plan().waypoints[0]
+            back.note = nil
             back.coordinate = points[17].coordinate
             back.distance = 1700
             var out = back

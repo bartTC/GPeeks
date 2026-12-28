@@ -151,9 +151,9 @@ struct DeviceTable: View {
                 HStack(spacing: 0) {
                     Text("Waypoint").frame(maxWidth: .infinity, alignment: .leading)
                     Text("Position").frame(width: Self.positionWidth, alignment: .trailing)
-                    Text("GPeeks writes").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 16)
+                    Text("Waypoint on device").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 16)
                     if target.isDevice {
-                        Text("On the device").frame(width: Self.noticeWidth, alignment: .leading)
+                        Text("Warning").frame(width: Self.noticeWidth, alignment: .leading)
                     }
                 }
                 .font(.callout.weight(.semibold))
@@ -217,8 +217,11 @@ struct DeviceTable: View {
                     .foregroundStyle(waypoint.kind.color)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(waypoint.name).fontWeight(.semibold).lineLimit(1)
+                    Text(verbatim: waypoint.name).fontWeight(.semibold)
                     Text(details(waypoint, fate)).font(.callout).foregroundStyle(.secondary)
+                    if let note = waypoint.note, !note.isEmpty {
+                        Text(verbatim: note).font(.callout)
+                    }
                 }
             }
             .opacity(fate.exported ? 1 : 0.45)
@@ -227,17 +230,18 @@ struct DeviceTable: View {
                 .foregroundStyle(fate.exported ? .primary : .tertiary)
                 .frame(width: Self.positionWidth, alignment: .trailing)
             written(waypoint, fate)
+                .padding(.trailing, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 16)
             if target.isDevice {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(fate.notices.enumerated()), id: \.offset) { notice(text($0.element)) }
+                    ForEach(Array(fate.notices.enumerated()), id: \.offset) { notice(text($0.element, row: fate)) }
                 }
                 .frame(width: Self.noticeWidth, alignment: .leading)
             }
         }
         .monospacedDigit()
-        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 7)
         .modifier(ExportLink(row: .waypoint(waypoint.id)))
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: waypoint) })
@@ -282,21 +286,25 @@ struct DeviceTable: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: waypoint.name).foregroundStyle(.secondary)
-                    if let times = fate.timingText {
-                        marked(Text(verbatim: times).font(.callout), true)
-                    }
-                    if target.timers == .inDescription, let note = waypoint.note {
-                        Text(verbatim: note).font(.callout).foregroundStyle(.secondary)
+                    Text(verbatim: fate.name).foregroundStyle(.secondary)
+                    if let description = fate.description {
+                        Text(descriptionText(description, times: fate.timingText)).font(.callout)
                     }
                     if let course = fate.course {
-                        Text(text(course)).font(.callout)
-                        if let cutoff = course.cutoff, let missing = text(cutoff) {
+                        if let rest = course.rest {
+                            Text(String(format: L("Stop %@"), Format.stop(rest))).font(.callout).foregroundStyle(
+                                .secondary)
+                        }
+                        if case .countdown(let seconds) = course.cutoff {
+                            tag(String(format: L("Countdown %@"), Format.duration(seconds)), changed: true)
+                        } else if let cutoff = course.cutoff, let missing = text(cutoff) {
                             Text(missing).font(.callout).foregroundStyle(CutoffState.late.color)
                         }
-                    } else {
-                        type(fate.type, changed: fate.typeChanged)
                     }
+                    let category = fate.course?.type.title ?? fate.type
+                    tag(
+                        String(format: fate.typeChanged ? L("Category → %@") : L("Category · %@"), category),
+                        changed: fate.typeChanged)
                 }
             }
         } else {
@@ -307,26 +315,23 @@ struct DeviceTable: View {
         }
     }
 
-    private func type(_ name: String, changed: Bool) -> some View {
-        marked(Text(name).font(.callout).foregroundStyle(changed ? .primary : .secondary), changed)
+    private func tag(_ label: String, changed: Bool) -> some View {
+        Text(label)
+            .font(.callout)
+            .foregroundStyle(changed ? .primary : .secondary)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .background(
+                changed ? Color.accentColor.opacity(0.2) : Color.primary.opacity(0.07),
+                in: RoundedRectangle(cornerRadius: 3))
     }
 
-    /// The type and the timers of a course point, with what differs from the plan set off. One
-    /// text, so that it breaks into a second line where it is long.
-    private func text(_ course: DeviceRow.Course) -> AttributedString {
-        func part(_ text: String, setOff: Bool = false) -> AttributedString {
-            var part = AttributedString(text)
-            if setOff {
-                part.backgroundColor = Color.accentColor.opacity(0.2)
-            } else {
-                part.foregroundColor = .secondary
-            }
-            return part
-        }
-        var text = part(course.type.title, setOff: course.standIn)
-        if let rest = course.rest { text += part(" · " + String(format: L("Stop %@"), Format.stop(rest))) }
-        if case .countdown(let seconds) = course.cutoff {
-            text += part(" · ") + part(String(format: L("Countdown %@"), Format.duration(seconds)), setOff: true)
+    private func descriptionText(_ description: String, times: String?) -> AttributedString {
+        var text = AttributedString(description)
+        text.foregroundColor = .secondary
+        if let times, let range = text.range(of: times, options: .anchored) {
+            text[range].foregroundColor = .primary
+            text[range].backgroundColor = Color.accentColor.opacity(0.2)
         }
         return text
     }
@@ -341,13 +346,6 @@ struct DeviceTable: View {
         }
     }
 
-    /// Sets off what GPeeks writes otherwise than the plan has it.
-    private func marked(_ text: some View, _ changed: Bool) -> some View {
-        text
-            .padding(.horizontal, changed ? 3 : 0)
-            .background(changed ? Color.accentColor.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 3))
-    }
-
     private func notice(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -357,15 +355,18 @@ struct DeviceTable: View {
         }
     }
 
-    private func text(_ notice: DeviceRow.Notice) -> String {
+    private func text(_ notice: DeviceRow.Notice, row: DeviceRow) -> String {
         switch notice {
         case .oneMarker(let other): return String(format: L("One marker together with %@"), other)
-        case .nameCut(let name): return String(format: L("Name cut to %@"), name)
+        case .nameCut(let name): return String(format: L("Name will be shortened to “%@”"), name)
         case .nameMayBeCut(let characters):
             return String(format: L("Name may be cut off after about %d characters"), characters)
+                + "\n" + String(format: L("“%@”"), row.name)
         case .nameLineBreak: return L("Name contains a line break")
         case .descriptionMayBeCut(let lines, let width):
             return String(format: L("Description may be cut off (%d lines of about %d characters)"), lines, width)
+                + "\n" + String(format: L("“%@”"), row.description ?? "")
+        case .noCoursePointNote: return L("Note omitted from the FIT course")
         case .movedToFirstVisit(let metres):
             return String(format: L("Shown on the way out at %@"), Format.km(metres))
         case .notShown: return L("Not shown on the device")

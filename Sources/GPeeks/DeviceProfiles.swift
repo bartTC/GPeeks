@@ -37,7 +37,9 @@ extension DeviceProfile {
     static let garminEdge1050 = DeviceProfile(
         id: "garmin_edge_1050", title: "Garmin Edge", shortName: "Edge", isDevice: true,
         gpxTypes: generic.gpxTypes, timers: .inCourse,
-        notices: [.nameCut(to: 15), .laterVisitMoved, .besideTrack(missingFrom: 40), .notesNotShown],
+        notices: [
+            .nameCut(to: 15), .laterVisitMoved, .besideTrack(missingFrom: 40), .notesNotShown, .noCoursePointNote,
+        ],
         fitTypes: [
             .food: .food, .water: .water, .shop: .store, .toilet: .toilet, .lodging: .lodging, .camping: .campsite,
             .checkpoint: .checkpoint, .summit: .summit, .danger: .danger, .ferry: .transport,
@@ -76,6 +78,8 @@ struct DeviceProfile: Identifiable, Hashable {
         case besideTrack(missingFrom: Double)
         /// The notes on the route are not shown.
         case notesNotShown
+        /// The FIT course has no field for a waypoint note.
+        case noCoursePointNote
         /// A name is cut to so many characters.
         case nameCut(to: Int)
         /// A waypoint at a later pass of a place is put at the first pass.
