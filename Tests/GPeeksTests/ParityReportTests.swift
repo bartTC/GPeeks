@@ -128,8 +128,16 @@ extension AllTests {
             let times = RouteTimes(
                 estimate: estimate, start: settings.start, waypoints: track.waypoints, darkSpans: [], sunEvents: [])
             let located = track.waypoints.filter { $0.distance != nil }
-            var margins = located.map { times.reserve(before: $0.cutoff, at: $0.distance)?.seconds }
-            margins.append(times.reserve(before: settings.cutoff, at: track.totalDistance)?.seconds)
+            // Companion retains a timing for each GPX pin, but all pins at the destination share
+            // the single deadline in the Mac app's Companion preview.
+            let finish = TimelineRow.rows(
+                of: located, length: track.totalDistance, finishCutoff: settings.cutoff
+            ).first?.cutoff
+            var margins = located.map { point in
+                let cutoff = point.distance == track.totalDistance ? finish : point.cutoff
+                return times.reserve(before: cutoff, at: point.distance)?.seconds
+            }
+            margins.append(times.reserve(before: finish, at: track.totalDistance)?.seconds)
             return Plan(
                 movingEvery50m: samples, moving: estimate.movingTime, elapsed: times.elapsed(at: track.totalDistance),
                 arrivals: located.compactMap { $0.distance.map(times.elapsed(at:)) }, margins: margins)
