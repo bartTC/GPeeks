@@ -1,6 +1,6 @@
 # Garmin Edge
 
-<div><small><em>Last verified on 27 December 2026</em></small></div>
+<div><small><em>Last verified on 28 December 2026</em></small></div>
 
 FIT is the preferred format for sending routes with
 [planned stops and cut-offs](#cut-offs-and-planned-stops) to the Edge 1050
@@ -88,18 +88,8 @@ standard field for distance along the track. The coordinates match both passes.
 
 ### Distance from the track
 
-Three waypoints sit side by side at km 10. After FIT import, Connect lists
-`Offset 0 m` and `Offset 10 m` at km 10.01. The FIT export places both on the
-track. `Offset 50 m` is missing from both the list and the export.
-
-| Waypoint      | Position in the FIT file | FIT exported from Connect |
-| ------------- | ------------------------ | ------------------------- |
-| `Offset 0 m`  | On the track             | On the track              |
-| `Offset 10 m` | 10 m east                | On the track              |
-| `Offset 50 m` | 50 m east                | Missing                   |
-
-`Offset 50 m` was also missing on GPX import. The exact distance limit is
-unknown.
+Garmin Connect imports a waypoint up to 39 m from the track and places it on the
+track. A waypoint 40 m or more from the track is not imported.
 
 ### Elevation
 
@@ -158,7 +148,7 @@ Connect shows `03:00` at `OUT` and keeps the separate `01:00:00` cut-off at
 ## Known issues
 
 - **GPX and FIT import.** Stops on the return leg can move to the outbound leg
-  and waypoints beside the track can disappear.
+  and waypoints 40 m or more from the track disappear.
 - **Clock times.** A cut-off reaches Connect as a countdown without a time of
   day, and a course has no planned start. After a late departure the countdown
   can end later than the cut-off.
