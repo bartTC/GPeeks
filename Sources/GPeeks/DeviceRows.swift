@@ -173,6 +173,13 @@ struct DeviceRow: Equatable {
     }
 }
 
+/// The two export panes list the same stops in opposite order. The finish can itself be
+/// a waypoint, so the two panes match on the waypoint's id, never on a row number.
+enum ExportRow: Hashable {
+    case notes
+    case waypoint(Int)
+}
+
 /// One row of the route as Companion's timeline shows it: the start, each waypoint that is
 /// shown and has a place along the track, and the finish. A hidden waypoint and one off the
 /// track are not on Companion's timeline either. A waypoint at the very end of the track is

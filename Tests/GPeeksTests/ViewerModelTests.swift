@@ -165,6 +165,8 @@ extension AllTests {
             let defaults = try #require(UserDefaults(suiteName: suite))
             defer { defaults.removePersistentDomain(forName: suite) }
             #expect(model.fileSettings.profile == .hammerheadKaroo)
+            #expect(!model.showsCompanion)
+            #expect(!model.hasUnsavedChanges)
             model.showCompanion(true)
             #expect(model.showsCompanion)
             #expect(model.fileSettings.profile == .hammerheadKaroo)
@@ -175,6 +177,7 @@ extension AllTests {
             #expect(model.fileSettings.profile == .generic)
             #expect(defaults.persistentDomain(forName: suite)?[DeviceProfile.key] as? String == "generic")
             model.showCompanion(false)
+            #expect(!model.showsCompanion)
             #expect(model.fileSettings.profile == .generic)
         }
 

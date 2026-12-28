@@ -53,7 +53,9 @@
             "toolbar insert <identifier> <index>  (as dragging an item in does; NSToolbarSpaceItem and NSToolbarFlexibleSpaceItem are the spaces)",
             "toolbar remove <index>",
             "shortcuts [all]  (menu entries with a key, or all entries including those without a key)",
-            "device [karoo|generic|garmin|companion]  (opens Export for Device, for that device or on its Companion tab)",
+            "device [karoo|generic|garmin]  (opens Export for Device)",
+            "device companion [on|off]  (shows or hides the Companion preview)",
+            "device click <x> <y>  (in Export for Device, from its top left)",
             "device hidden <on|off>  (whether hidden waypoints are written for the device too)",
             "device export <file.gpx>  (writes the copy for the device there, as Export… does after its file dialog)",
             "sport <cycling|hiking|running>  (sets what the route is for, as the tab Route of the side panel does)",
@@ -356,14 +358,17 @@
                     case "karoo": try model.chooseDevice(.hammerheadKaroo)
                     case "generic": try model.chooseDevice(.generic)
                     case "garmin": try model.chooseDevice(.garminEdge1050)
-                    case "companion": break
+                    case "companion": try model.showCompanion(words.count < 3 || words[2] == "on")
+                    case "click":
+                        guard let panel = try model.deviceWindow else { throw Problem(text: "no export window") }
+                        try post(.leftMouseDown, x: number(2), y: number(3), in: panel)
+                        try post(.leftMouseUp, x: number(2), y: number(3), in: panel)
                     case "hidden": try model.includeHidden(try word(2) == "on")
                     case "export":
                         let path = String(line.dropFirst("device export".count)).trimmingCharacters(in: .whitespaces)
                         try model.export(to: URL(fileURLWithPath: path))
                     default: throw Problem(text: "unknown: \(line)")
                     }
-                    try model.showCompanion(try word(1) == "companion")
                 }
                 try model.showDeviceTable()
             case "sport":
@@ -736,15 +741,19 @@
         // MARK: Mouse
 
         /// A place in the window, given from its top left corner, as AppKit wants it.
-        private static func place(x: Double, y: Double) throws -> (window: NSWindow, point: NSPoint) {
-            guard let window = try model.window else { throw Problem(text: "no window yet") }
+        private static func place(x: Double, y: Double, in target: NSWindow? = nil) throws -> (
+            window: NSWindow, point: NSPoint
+        ) {
+            guard let window = try target ?? model.window else { throw Problem(text: "no window yet") }
             return (window, NSPoint(x: x, y: window.frame.height - y))
         }
 
         /// Puts a mouse event into the app's own queue: the mouse itself stays where it is, and
         /// so does every other program.
-        private static func post(_ type: NSEvent.EventType, x: Double, y: Double, clicks: Int = 1) throws {
-            let (window, point) = try place(x: x, y: y)
+        private static func post(
+            _ type: NSEvent.EventType, x: Double, y: Double, clicks: Int = 1, in target: NSWindow? = nil
+        ) throws {
+            let (window, point) = try place(x: x, y: y, in: target)
             guard
                 let event = NSEvent.mouseEvent(
                     with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,

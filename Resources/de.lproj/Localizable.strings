@@ -20,7 +20,8 @@
 "Cut-off %@" = "Cut-off %@";
 "Start time %@" = "Startzeit %@";
 "Finish time %@" = "Zielzeit %@";
-"Device Waypoints" = "Geräte-Wegpunkte";
+"Companion" = "Companion";
+"Show or hide the Companion preview" = "Companion-Vorschau ein- oder ausblenden";
 "Companion Preview" = "Companion-Vorschau";
 "%@ buffer" = "%@ Puffer";
 "%@ late" = "%@ zu spät";
@@ -325,7 +326,6 @@
 "Position" = "Position";
 "Export for Device" = "Für Gerät exportieren";
 "Choose the GPS device of the route, check what it gets and export a copy" = "GPS-Gerät der Route wählen, prüfen, was es bekommt, und eine Kopie exportieren";
-"Export the route for this device:" = "Route für dieses Gerät exportieren:";
 "GPeeks writes" = "GPeeks schreibt";
 "On the device" = "Auf dem Gerät";
 "Hidden" = "Ausgeblendet";

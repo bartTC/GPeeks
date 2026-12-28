@@ -181,7 +181,7 @@ final class ViewerModel: ObservableObject {
         autosaveFailed = false
         editingWaypoint = nil
         editingEnd = nil
-        markedWaypoint = nil
+        markedRow = nil
         hoverIndex = nil
         hoveredClimb = nil
         hoveredStage = nil
@@ -346,7 +346,11 @@ final class ViewerModel: ObservableObject {
     /// The notes on the route as a whole: free text of the athlete's about the tour, shown
     /// in the side panel and in the route plan, and kept in the file in an element of GPeeks'
     /// own, which no device reads. Empty for none.
-    @Published private(set) var notes = ""
+    @Published private(set) var notes = "" {
+        didSet {
+            if markedRow == .notes, !hasNotes { markedRow = nil }
+        }
+    }
     /// The notes as the file has them: other ones are a change to save.
     private var savedNotes = ""
     /// Whether there are notes: a text of nothing but spaces and line breaks is none.
@@ -364,7 +368,7 @@ final class ViewerModel: ObservableObject {
     /// Id of the waypoint shown in the editor of the side panel.
     @Published var editingWaypoint: Int? {
         didSet {
-            if editingWaypoint != nil, markedWaypoint != nil { markedWaypoint = nil }
+            if editingWaypoint != nil, markedRow != nil { markedRow = nil }
             if editingWaypoint != nil, editingEnd != nil { editingEnd = nil }
             // The editor opens beside its row, so a folded row comes out first.
             if let editingWaypoint { unfoldOffTrack(for: editingWaypoint) }
@@ -380,18 +384,32 @@ final class ViewerModel: ObservableObject {
             if editingEnd != nil, editingWaypoint != nil { editingWaypoint = nil }
         }
     }
-    /// Id of a waypoint that is set off in the side panel, in the table of stages and on the
-    /// map without its editor being open: the one whose stage was clicked. Opening an editor ends it.
-    @Published var markedWaypoint: Int?
+    /// The export panes can also mark the ride notes. Only a waypoint has a marker
+    /// on the map and a matching stage and side panel entry.
+    @Published private var markedRow: ExportRow?
+    var markedWaypoint: Int? {
+        if case .waypoint(let id) = markedRow { return id }
+        return nil
+    }
     /// The waypoint that is set off: the one being edited, or else the marked one.
     var activeWaypoint: Int? { editingWaypoint ?? markedWaypoint }
     /// The window that chooses the device of the file, tells what is written for it and
     /// exports a copy (DeviceTable). A panel: it does not become the main window, so the menus
     /// go on acting on the file's window.
-    private var deviceWindow: NSPanel?
-    /// Whether that window shows the route as Companion does, in place of the waypoints as
-    /// they are written for the device. Companion reads the plan itself, whatever the device.
+    private(set) var deviceWindow: NSPanel?
+    let exportHover = ExportHover()
     @Published private(set) var showsCompanion = false
+    var activeExportRow: ExportRow? { editingWaypoint.map(ExportRow.waypoint) ?? markedRow }
+
+    func selectExportRow(_ row: ExportRow) {
+        switch row {
+        case .waypoint(let id): mark(waypoint: id)
+        case .notes:
+            editingWaypoint = nil
+            editingEnd = nil
+            markedRow = .notes
+        }
+    }
 
     func showCompanion(_ shown: Bool) {
         if showsCompanion != shown { showsCompanion = shown }
@@ -540,18 +558,27 @@ final class ViewerModel: ObservableObject {
             return
         }
         // High enough for the waypoints there are, within reason.
-        let height = min(720, max(520, CGFloat(waypoints.count) * 46 + 330))
+        let height = min(720, max(520, CGFloat(waypoints.count) * 46 + 250))
+        let width = 860 + (showsCompanion ? DeviceTable.previewWidth : 0)
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 860, height: height),
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.isFloatingPanel = false
         panel.title = L("Export for Device")
+        let accessory = NSTitlebarAccessoryViewController()
+        accessory.layoutAttribute = .right
+        let button = NSHostingView(rootView: CompanionToggle().environmentObject(self))
+        button.setFrameSize(button.fittingSize)
+        accessory.view = button
+        panel.addTitlebarAccessoryViewController(accessory)
         panel.contentView = NSHostingView(rootView: DeviceTable().environmentObject(self))
         // Over the middle of the file's window.
         if let frame = window?.frame {
-            panel.setFrameOrigin(NSPoint(x: frame.midX - 430, y: frame.midY - height / 2))
+            var rect = panel.frame
+            rect.origin = NSPoint(x: frame.midX - rect.width / 2, y: frame.midY - rect.height / 2)
+            panel.setFrame(panel.constrainFrameRect(rect, to: window?.screen), display: false)
         } else {
             panel.center()
         }
@@ -1171,7 +1198,7 @@ final class ViewerModel: ObservableObject {
         hasUnsavedChanges = false
         editingWaypoint = nil
         editingEnd = nil
-        markedWaypoint = nil
+        markedRow = nil
         fileURL = url
         saveURL = nil
         hoverIndex = nil
@@ -1791,7 +1818,7 @@ final class ViewerModel: ObservableObject {
         guard !readOnly else { return }
         waypoints.removeAll { $0.id == id }
         if editingWaypoint == id { editingWaypoint = nil }
-        if markedWaypoint == id { markedWaypoint = nil }
+        if markedWaypoint == id { markedRow = nil }
         record(L("Delete Waypoint"))
         waypointsChanged()
     }
@@ -1822,7 +1849,7 @@ final class ViewerModel: ObservableObject {
         guard !readOnly, !waypoints.isEmpty else { return }
         waypoints.removeAll()
         editingWaypoint = nil
-        markedWaypoint = nil
+        markedRow = nil
         record(L("Delete All Waypoints"))
         waypointsChanged()
     }
@@ -1988,7 +2015,7 @@ final class ViewerModel: ObservableObject {
         guard gone > 0 else { return }
         waypoints.removeAll { ids.contains($0.id) }
         if let id = editingWaypoint, ids.contains(id) { editingWaypoint = nil }
-        if let id = markedWaypoint, ids.contains(id) { markedWaypoint = nil }
+        if let id = markedWaypoint, ids.contains(id) { markedRow = nil }
         if let id = hoveredWaypoint, ids.contains(id) { clearHoveredWaypoint() }
         record(L(gone == 1 ? "Delete Waypoint" : "Delete Waypoints"))
         waypointsChanged()
@@ -2327,7 +2354,7 @@ final class ViewerModel: ObservableObject {
         lastChange = nil
         let ids = Set(waypoints.map(\.id))
         if let id = editingWaypoint, !ids.contains(id) { editingWaypoint = nil }
-        if let id = markedWaypoint, !ids.contains(id) { markedWaypoint = nil }
+        if let id = markedWaypoint, !ids.contains(id) { markedRow = nil }
         if let id = hoveredWaypoint, !ids.contains(id) { clearHoveredWaypoint() }
         waypointsChanged()
     }
@@ -2653,7 +2680,7 @@ final class ViewerModel: ObservableObject {
     func mark(waypoint id: Int) {
         if editingWaypoint != nil { editingWaypoint = nil }
         if editingEnd != nil { editingEnd = nil }
-        if markedWaypoint != id { markedWaypoint = id }
+        if markedWaypoint != id { markedRow = .waypoint(id) }
         unfoldOffTrack(for: id)
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: SidePanel.showKey) as? Bool ?? true else { return }
@@ -2690,7 +2717,7 @@ final class ViewerModel: ObservableObject {
         // In the list, the double click that asks for this began with a click, which opened the
         // editor: it closes again, and the waypoint stays set off.
         if editingWaypoint != nil { editingWaypoint = nil }
-        if markedWaypoint != waypoint.id { markedWaypoint = waypoint.id }
+        if markedWaypoint != waypoint.id { markedRow = .waypoint(waypoint.id) }
         revealInList("w\(waypoint.id)")
         guard let range = range(around: waypoint) else { return }
         setZoom(range)

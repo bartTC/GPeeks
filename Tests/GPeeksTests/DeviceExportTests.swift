@@ -479,6 +479,50 @@ extension AllTests {
             #expect(rows[0].cutoff == own)
         }
 
+        @Test func exportSelectionFollowsTheWaypointAcrossDevices() throws {
+            let model = try opened()
+            let suite = UUID().uuidString
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let well = try #require(model.waypoints.first { $0.name == "Well" })
+            model.showCompanion(true)
+            model.selectExportRow(.waypoint(well.id))
+            #expect(model.activeWaypoint == well.id)
+            #expect(model.editingWaypoint == nil)
+            #expect(!model.hasUnsavedChanges)
+            model.showCompanion(false)
+            model.chooseDevice(.garminEdge1050, defaults: defaults)
+            #expect(!model.showsCompanion)
+            model.showCompanion(true)
+            #expect(model.activeExportRow == .waypoint(well.id))
+            #expect(model.timeline.compactMap(\.waypoint).map(\.name) == ["CP1 Mountain Pass", "Well"])
+            #expect(model.deviceRows[well.id]?.course?.type == .water)
+        }
+
+        @Test func hoverInExportLeavesTheSelectionInPlace() throws {
+            let model = try opened()
+            let well = try #require(model.waypoints.first { $0.name == "Well" })
+            let pass = try #require(model.waypoints.first { $0.name == "CP1 Mountain Pass" })
+            model.setNotes("Bring a bottle")
+            model.selectExportRow(.waypoint(well.id))
+            model.exportHover.update(.waypoint(pass.id), inside: true)
+            #expect(model.exportHover.row == .waypoint(pass.id))
+            #expect(model.activeExportRow == .waypoint(well.id))
+            model.exportHover.update(.notes, inside: true)
+            model.exportHover.update(.waypoint(pass.id), inside: false)
+            #expect(model.exportHover.row == .notes)
+            model.exportHover.update(.notes, inside: false)
+            #expect(model.exportHover.row == nil)
+            model.selectExportRow(.notes)
+            #expect(model.activeExportRow == .notes)
+            #expect(model.activeWaypoint == nil)
+            model.mark(waypoint: pass.id)
+            #expect(model.activeExportRow == .waypoint(pass.id))
+            model.selectExportRow(.notes)
+            model.setNotes("")
+            #expect(model.activeExportRow == nil)
+        }
+
         /// The window reads both from the model, for the device and the hidden waypoints of the file.
         @Test func theModelGivesTheRowsOfItsFile() throws {
             let model = try opened()

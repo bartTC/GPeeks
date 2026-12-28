@@ -1,5 +1,27 @@
 import SwiftUI
 
+struct CompanionToggle: View {
+    @EnvironmentObject private var model: ViewerModel
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { model.showsCompanion }, set: model.showCompanion)) {
+            Label("Companion", systemImage: "sidebar.right")
+        }
+        .toggleStyle(.button)
+        .buttonStyle(.borderless)
+        .foregroundStyle(model.showsCompanion ? Color.accentColor : Color.primary)
+        .help("Show or hide the Companion preview")
+        .fixedSize()
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(
+            model.showsCompanion ? Color.accentColor.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 5)
+        )
+        .padding(.horizontal, 6)
+        .frame(height: 28)
+    }
+}
+
 /// Export for Device: the device the file is written for, what is written of each waypoint and
 /// what the device makes of it, and a copy of the file to take to the device.
 struct DeviceTable: View {
@@ -8,42 +30,38 @@ struct DeviceTable: View {
     private var target: DeviceProfile { model.fileSettings.profile }
     private var export: WaypointExport { model.fileSettings.export }
 
-    private static let positionWidth: CGFloat = 84, noticeWidth: CGFloat = 270
+    private static let positionWidth: CGFloat = 84, noticeWidth: CGFloat = 234
+    static let previewWidth: CGFloat = 328
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Export the route for this device:").font(.headline)
-            HStack(spacing: 10) {
-                ForEach(DeviceProfile.all) { card($0) }
-            }
-            Picker(
-                selection: Binding(get: { model.showsCompanion }, set: { model.showCompanion($0) })
-            ) {
-                Text("Device Waypoints").tag(false)
-                Text("Companion Preview").tag(true)
-            } label: {
-                EmptyView()
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .frame(maxWidth: .infinity)
-            if model.showsCompanion {
-                CompanionTimeline()
-            } else {
-                table
-                let notes = model.courseNotes
-                if !notes.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(notes, id: \.self) { footnote($0) }
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        ForEach(DeviceProfile.all) { card($0) }
+                    }
+                    table
+                    let notes = model.courseNotes
+                    if !notes.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(notes, id: \.self) { footnote($0) }
+                        }
                     }
                 }
+                .padding(16)
+                .frame(minWidth: 760, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                if model.showsCompanion {
+                    Divider()
+                    CompanionTimeline()
+                        .frame(width: Self.previewWidth)
+                }
             }
+            Divider()
             footer
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .frame(minWidth: 760, maxWidth: .infinity, minHeight: 420, maxHeight: .infinity)
+        .frame(minHeight: 420, maxHeight: .infinity)
     }
 
     private func card(_ profile: DeviceProfile) -> some View {
@@ -52,11 +70,13 @@ struct DeviceTable: View {
         return Button {
             model.chooseDevice(profile)
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: profile.cardSymbol)
                     .font(.title2)
                     .foregroundStyle(selected ? Color.accentColor : Color.secondary)
                 Text(profile.title).fontWeight(.semibold)
+                Spacer(minLength: 0)
+                if selected { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
@@ -137,7 +157,7 @@ struct DeviceTable: View {
                 .lineLimit(1)
                 .padding(.bottom, 4)
                 Divider()
-                ScrollView {
+                ExportList {
                     LazyVStack(spacing: 0) {
                         // First, as in the list of the side panel.
                         if model.hasNotes {
@@ -184,6 +204,7 @@ struct DeviceTable: View {
         }
         .lineLimit(1)
         .padding(.vertical, 7)
+        .modifier(ExportLink(row: .notes))
     }
 
     private func row(_ waypoint: Waypoint, _ fate: DeviceRow) -> some View {
@@ -215,10 +236,7 @@ struct DeviceTable: View {
         .monospacedDigit()
         .lineLimit(2)
         .padding(.vertical, 7)
-        .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : .clear)
-        .contentShape(Rectangle())
-        // As in the table of stages: a click sets the waypoint off everywhere, without its editor.
-        .onTapGesture { model.mark(waypoint: waypoint.id) }
+        .modifier(ExportLink(row: .waypoint(waypoint.id)))
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: waypoint) })
         .contextMenu {
             Button(L("Edit")) { model.edit(waypoint: waypoint.id) }
@@ -352,34 +370,106 @@ struct DeviceTable: View {
     }
 }
 
+/// A hover redraws the row backgrounds alone. Recomputing the device notices can
+/// involve searching the entire track for earlier visits to each waypoint.
+final class ExportHover: ObservableObject {
+    @Published private(set) var row: ExportRow?
+
+    func update(_ target: ExportRow, inside: Bool) {
+        if inside {
+            row = target
+        } else if row == target {
+            row = nil
+        }
+    }
+}
+
+private struct ExportLink: ViewModifier {
+    @EnvironmentObject private var model: ViewerModel
+    let row: ExportRow
+
+    func body(content: Content) -> some View {
+        let selected = model.activeExportRow == row
+        Button {
+            model.selectExportRow(row)
+        } label: {
+            content.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(ExportHighlight(hover: model.exportHover, row: row, selected: selected))
+        .onHover { model.exportHover.update(row, inside: $0) }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .id(row)
+    }
+}
+
+private struct ExportHighlight: View {
+    @ObservedObject var hover: ExportHover
+    let row: ExportRow
+    let selected: Bool
+
+    var body: some View {
+        if selected {
+            Color.accentColor.opacity(0.18)
+        } else if hover.row == row {
+            Color.primary.opacity(0.07)
+        }
+    }
+}
+
+private struct ExportList<Content: View>: View {
+    @EnvironmentObject private var model: ViewerModel
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView { content() }
+                .onChange(of: model.activeExportRow, initial: true) { _, row in
+                    // Without an anchor a row already in view stays where it is.
+                    if let row { scroll.scrollTo(row) }
+                }
+        }
+    }
+}
+
 private struct CompanionTimeline: View {
     @EnvironmentObject private var model: ViewerModel
 
     var body: some View {
         let rows = model.timeline
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if model.hasNotes {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Ride notes").font(.headline)
-                        note(model.notes)
-                    }
-                    .padding(16)
-                    Divider()
-                }
+        VStack(spacing: 0) {
+            Label("Companion Preview", systemImage: "iphone")
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            Divider()
+            ExportList {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(rows) { row in
-                        self.row(row, last: row.id == rows.last?.id)
+                    if model.hasNotes {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Ride notes").font(.headline)
+                            note(model.notes)
+                        }
+                        .padding(16)
+                        .modifier(ExportLink(row: .notes))
+                        Divider()
                     }
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(rows) { entry in
+                            let item = row(entry, last: entry.id == rows.last?.id)
+                            if let waypoint = entry.waypoint {
+                                item.modifier(ExportLink(row: .waypoint(waypoint.id)))
+                            } else {
+                                item
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 14)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 14)
+                .textSelection(.disabled)
             }
-            .frame(maxWidth: 440, alignment: .leading)
-            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.primary.opacity(0.1)))
-            .frame(maxWidth: .infinity)
-            .textSelection(.disabled)
+            .background(Color(nsColor: .textBackgroundColor))
         }
     }
 
@@ -395,7 +485,7 @@ private struct CompanionTimeline: View {
                     Rectangle()
                         .fill(Color.primary.opacity(0.15))
                         .frame(width: 3)
-                        .frame(minHeight: 40, maxHeight: .infinity)
+                        .frame(minHeight: 52, maxHeight: .infinity)
                         .overlay {
                             // How far it is down to the row below, beside the line between the two.
                             Text(Format.km(row.leg))
