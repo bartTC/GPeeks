@@ -123,10 +123,11 @@ in the [arrival calculation](companion-timing.md).
 ## Ride state
 
 A new import replaces the [saved ride](companion-data.md). Resuming that ride
-reapplies local changes to the average and planned stops. Neither operation
-writes back to the file. An [alarm request](companion-alarms.md) has no effect
-on the plan. The [known issues](known-issues.md) include differences from the
-Mac and limits of the device integrations.
+reapplies local changes to the average, planned stops, start time, cut-offs,
+waypoint names and types, and notes. The original GPX stays unchanged. Companion
+cannot export these changes. An [alarm request](companion-alarms.md) has no
+effect on the plan. The [known issues](known-issues.md) include differences from
+the Mac and limits of the device integrations.
 
 ## Code reference
 

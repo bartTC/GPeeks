@@ -10,7 +10,7 @@ separate.
 
 | Storage                                 | Contents                                                                                                | Lifetime                                       |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| IndexedDB, the browser's local database | GPX bytes, filename, ride identifier and session state                                                  | One ride per site and application path         |
+| IndexedDB, the browser's local database | GPX bytes, filename, ride identifier, local edits and session state                                     | One ride per site and application path         |
 | Browser local storage                   | Display units, Apple Maps preference, GPS limits, default alarm duration and shortcut test confirmation | Shared across rides on the same origin         |
 | Service worker cache                    | Versioned application files                                                                             | Replaced when a complete update becomes active |
 | Session memory                          | Parsed track, calculated times and distance samples used for daylight                                   | Rebuilt when the application restarts          |
@@ -22,6 +22,11 @@ missing moving average. A zero duration overrides a stop in the GPX. The GPX
 contains the coordinates of the planned route. Companion saves no history of raw
 GPS readings.
 
+Companion stores edits to the planned start, cut-offs, waypoint names and types,
+and ride and waypoint notes separately from the original GPX bytes. Each edit
+belongs to one import. A change takes effect after the local database confirms
+the write. An older copy in another tab cannot overwrite a more recent edit.
+
 The first unambiguous [on-track reading](companion-gps.md#off-track-positions)
 starts saved progress. Earlier off-track readings supply distances only.
 Ordinary progress is written at most once every 15 seconds. Arrival, departure,
@@ -30,19 +35,21 @@ a change of target, the finish and hiding the page also trigger a write. The
 
 ## Replacement, reset and recovery
 
-A replacement writes the file and session in one database transaction, even when
-the filename is unchanged. An invalid file or a failed write leaves the previous
-ride intact. Without a previous ride, a storage failure permits a session in
-memory only. The original file stays unchanged in all cases.
+A replacement clears the edits and writes the file and session in one database
+transaction, even when the filename is unchanged. An invalid file or a failed
+write leaves the previous ride intact. Without a previous ride, a storage
+failure permits a session in memory only. The original file stays unchanged in
+all cases.
 
 The [compatibility check](companion.md#file-compatibility) works offline. If the
 installed copy cannot read a saved plan, the GPX bytes and ride progress remain
 in the database for a later version to reopen.
 
-A reset keeps the file and break changes, applies the manual average from
-distance zero and clears progress. The dates of the planned start and cut-offs
-stay fixed. Both replacement and reset assign a new ride identifier. A page
-still open on the previous identifier cannot overwrite the new progress.
+A reset keeps the file, local edits and planned breaks, applies the manual
+average from distance zero and clears progress. The dates of the planned start
+and cut-offs stay fixed. Both replacement and reset assign a new ride
+identifier. A page still open on the previous identifier cannot overwrite the
+new progress.
 
 On restart Companion reads the [GPX](companion.md) again and applies the saved
 edits before restoring the last position. The saved time distinguishes that

@@ -219,6 +219,13 @@ export function applyLimits(next: Limits) {
   recheck?.();
 }
 
+/** Refresh labels and forecasts without recording another GPS fix. */
+export function propertiesChanged() {
+  positionEvents.dispatchEvent(new Event('propertieschange'));
+  if (currentPosition && gpsUI.position) display(currentPosition.state);
+  else notify();
+}
+
 /** Update the forecast and persist a break with the position it was edited at. */
 export function editBreak(point: Waypoint, seconds: number) {
   const gps = currentPosition;

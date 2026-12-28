@@ -4,6 +4,10 @@ The timeline scrolls behind the two actions. Only the notes sheet shows the
 filename. The menu closes before the next dialog takes focus.
 -->
 <script lang="ts">
+  import EditNotice from './EditNotice.svelte';
+  import EditButton from './EditButton.svelte';
+  import PropertyEditor from './PropertyEditor.svelte';
+  import { tick } from 'svelte';
   import { ride } from '../state/ride.svelte.ts';
   import { bottomSheet } from './bottomSheet.ts';
   import { dismissOutside } from './dismissOutside.ts';
@@ -19,10 +23,48 @@ filename. The menu closes before the next dialog takes focus.
   const notesTitle = $derived(
     (ride.currentSession?.activity ?? 'Ride') + ' notes'
   );
-  const hasNotes = $derived(!!ride.currentRide?.notes.trim());
+  const hasNotes = $derived(!!ride.notes.trim());
+  let notice: EditNotice;
   let notes = $state<HTMLDialogElement>();
   let menu: HTMLDialogElement;
+  let editing = $state(false);
+  let showing = $state(false);
+  async function showNotes(edit = false) {
+    editing = edit;
+    if (notes?.open) return;
+    showing = true;
+    await tick();
+    notes?.showModal();
+    notes?.focus({ preventScroll: true });
+  }
+  async function closeEditor() {
+    if (!hasNotes) return notes?.close();
+    editing = false;
+    await tick();
+    if (notes) {
+      notes.scrollTop = 0;
+      notes
+        .querySelector<HTMLButtonElement>('.edit-properties')
+        ?.focus({ preventScroll: true });
+    }
+  }
 </script>
+
+{#snippet noteIcon()}
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <rect x="4" y="3" rx="3" width="16" height="18" />
+    <path d="M8 8h8M8 12h8m-8 4h4" />
+  </svg>
+{/snippet}
 
 <nav class="capsule floating-actions" aria-label="Timeline actions">
   {#if hasNotes}
@@ -31,25 +73,9 @@ filename. The menu closes before the next dialog takes focus.
       aria-label={notesTitle}
       title={notesTitle}
       aria-haspopup="dialog"
-      onclick={() => {
-        if (!notes) return;
-        notes.showModal();
-        notes.scrollTop = 0;
-      }}
+      onclick={() => showNotes()}
     >
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <rect x="4" y="3" rx="3" width="16" height="18" />
-        <path d="M8 8h8M8 12h8m-8 4h4" />
-      </svg>
+      {@render noteIcon()}
     </button>
   {:else}
     <button
@@ -101,6 +127,18 @@ filename. The menu closes before the next dialog takes focus.
       <AlarmIcon size={22} />
       Alarm
     </button>
+  {:else}
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onclick={() => {
+        menu.close();
+        void notice.begin();
+      }}
+    >
+      {@render noteIcon()}
+      Add {notesTitle.toLowerCase()}
+    </button>
   {/if}
   <button
     type="button"
@@ -149,22 +187,35 @@ filename. The menu closes before the next dialog takes focus.
   </button>
 </dialog>
 
-{#if hasNotes}
+<EditNotice bind:this={notice} open={() => showNotes(true)} />
+{#if hasNotes || showing}
   <dialog
     id="ride-notes"
     bind:this={notes}
     {@attach bottomSheet}
     class="map-sheet"
-    aria-labelledby="notes-heading"
+    aria-labelledby={editing ? 'editor-title' : 'notes-heading'}
+    onclose={() => {
+      showing = false;
+      editing = false;
+    }}
   >
-    <header>
+    <header hidden={editing}>
       <h2 id="notes-heading">{notesTitle}</h2>
+      <EditButton
+        label={'Edit ' + notesTitle.toLowerCase()}
+        open={() => notice.begin()}
+      />
       <button class="round" aria-label="Close notes" data-dismiss>✕</button>
     </header>
-    <div class="sheet">
-      <strong>{ride.currentRide?.filename}</strong>
-      <div class="ride-note"><Note text={ride.currentRide?.notes ?? ''} /></div>
-    </div>
+    {#if editing}
+      <PropertyEditor close={closeEditor} />
+    {:else}
+      <div class="sheet">
+        <strong>{ride.currentRide?.filename}</strong>
+        <div class="ride-note"><Note text={ride.notes} /></div>
+      </div>
+    {/if}
   </dialog>
 {/if}
 
@@ -202,6 +253,9 @@ filename. The menu closes before the next dialog takes focus.
     button:hover {
       background: color-mix(in srgb, var(--blue) 10%, transparent);
     }
+  }
+  #notes-heading {
+    margin-right: auto;
   }
   #ride-notes .sheet {
     padding-top: 18px;

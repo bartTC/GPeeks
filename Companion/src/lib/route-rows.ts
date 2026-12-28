@@ -15,22 +15,13 @@ export function routeStart(ride: Ride): Target {
 }
 
 /**
- * The timeline and waypoint list share the start, visible points and finish.
- *
- * Off-route waypoints have no place on a distance axis. They remain in the
- * map list. Preserve distinct GPX waypoints at the same track position. A
- * waypoint at the very end of the track becomes the finish row, with its
- * name and details but the route's cut-off first. Keep the GPX destination
- * for its forecast and editable details.
+ * Match TimelineRow.rows in DeviceRows.swift. The last visible GPX pin at the
+ * finish gives it a name and a fallback time. There is only one arrival.
  */
-export function routeRows(ride: Ride) {
-  const points = ride.waypoints.filter(
-    (p): p is Target => !p.hidden && p.distance !== null
-  );
-  const start = routeStart(ride);
-  const last = points.at(-1);
-  const destination =
-    last?.distance === ride.totalDistance ? points.pop() : null;
+export function routeFinish(ride: Ride) {
+  const last = ride.waypoints.findLast((p) => !p.hidden && p.distance !== null);
+  const destination = last?.distance === ride.totalDistance ? last : null;
+  const cutoff = ride.settings?.cutoff ?? destination?.cutoff;
   const finish: Target = {
     ...ride.points.at(-1)!,
     hidden: false,
@@ -38,16 +29,35 @@ export function routeRows(ride: Ride) {
     name: 'Finish',
     kind: 'finish',
     ...destination,
-    cutoff: ride.settings?.cutoff ?? destination?.cutoff,
+    distance: ride.totalDistance,
+    cutoff,
+    unreadableCutoff: cutoff
+      ? null
+      : (ride.settings?.unreadableCutoff ?? destination?.unreadableCutoff),
     id: 'finish'
   };
+  return { finish, destination };
+}
+
+/**
+ * The timeline and waypoint list share the start, visible points and finish.
+ *
+ * Off-route waypoints have no place on a distance axis. They remain in the
+ * map list. Preserve distinct GPX waypoints at the same intermediate distance.
+ */
+export function routeRows(ride: Ride) {
+  const points = ride.waypoints.filter(
+    (p): p is Target =>
+      !p.hidden && p.distance !== null && p.distance < ride.totalDistance
+  );
+  const start = routeStart(ride);
+  const { finish } = routeFinish(ride);
   return [start, ...points, finish].map((point, index, list) => {
     const metres = index ? point.distance - list[index - 1].distance : 0;
     return {
       point,
       metres,
-      id: point.id,
-      destination: point === finish ? destination : null
+      id: point.id
     };
   });
 }

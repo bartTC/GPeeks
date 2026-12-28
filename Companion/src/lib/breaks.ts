@@ -1,7 +1,7 @@
 /** Compare the current and proposed arrivals beyond a break being edited. */
 import type { Ride, Waypoint } from './types.ts';
 import type { Forecast, Timing } from './forecast.ts';
-import { timingById } from './route-rows.ts';
+import { routeFinish, timingById } from './route-rows.ts';
 import { duration, signedMargin } from './time.ts';
 
 /** A stage end, deadline or finish shown in the break preview. */
@@ -9,25 +9,15 @@ type CutoffPoint = Pick<Waypoint, 'id' | 'name' | 'cutoff' | 'distance'>;
 
 /** Stage ends and deadlines, plus the destination even without a deadline. */
 export function upcomingPoints(ride: Ride, after: number) {
-  const visible = ride.waypoints.filter(
-    (p) => !p.hidden && p.distance !== null && p.distance > after
+  const points: CutoffPoint[] = ride.waypoints.filter(
+    (p) =>
+      !p.hidden &&
+      p.distance !== null &&
+      p.distance > after &&
+      p.distance < ride.totalDistance &&
+      (p.endsStage || p.cutoff)
   );
-  const last = visible.at(-1);
-  const cutoff = ride.settings?.cutoff;
-  // Preserve a separate destination deadline if it differs from the route's.
-  const destination =
-    last?.distance === ride.totalDistance &&
-    (!cutoff || last.cutoff === cutoff);
-  const points: CutoffPoint[] = visible.filter(
-    (p) => p.endsStage || p.cutoff || (destination && p === last)
-  );
-  if (!destination)
-    points.push({
-      id: 'finish',
-      name: 'Finish',
-      cutoff,
-      distance: ride.totalDistance
-    });
+  points.push(routeFinish(ride).finish);
   return points;
 }
 

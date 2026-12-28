@@ -55,9 +55,13 @@ function dashboardInsets(w: number, h: number, aspect: number) {
 }
 
 /** A button with the kind's symbol that opens a waypoint's details. */
-function marker(pin: MapPin, select: Select) {
+function marker(
+  pin: MapPin,
+  select: Select,
+  button = document.createElement('button')
+) {
   const { point } = pin;
-  const button = document.createElement('button');
+  button.removeAttribute('aria-description');
   button.setAttribute('aria-label', point.name);
   button.setAttribute('aria-haspopup', 'dialog');
   if (point.id === 'start') button.classList.add('start-pin');
@@ -68,7 +72,7 @@ function marker(pin: MapPin, select: Select) {
     .filter(Boolean)
     .join(', ');
   if (description) button.setAttribute('aria-description', description);
-  button.append(mapSymbol(pin));
+  button.replaceChildren(mapSymbol(pin));
   button.onclick = () => select(point);
   return button;
 }
@@ -241,6 +245,9 @@ function drawPreview(
   return {
     fit,
     updateLocation,
+    updatePins() {
+      pins.forEach(({ node }, index) => marker(points[index], select, node));
+    },
     destroy() {
       observer.disconnect();
       preview.onscroll = null;
@@ -304,7 +311,7 @@ function drawApple(
     .map(
       (segment) => new kit.PolylineOverlay(segment.map(coordinate), { style })
     );
-  const pins = points.map((label) => {
+  function annotation(label: MapPin) {
     const p = label.point;
     const pin = new kit.Annotation(coordinate(p), () => mapSymbol(label), {
       title: p.name,
@@ -322,7 +329,8 @@ function drawApple(
       if (view.open) select(p);
     });
     return pin;
-  });
+  }
+  let pins = points.map(annotation);
   apple.hidden = false;
   const map = new kit.Map(apple, {
     showsUserLocation: false,
@@ -402,6 +410,11 @@ function drawApple(
     },
     fit,
     updateLocation,
+    updatePins() {
+      map.removeAnnotations(pins);
+      pins = points.map(annotation);
+      map.addAnnotations(pins);
+    },
     destroy() {
       typeSelect.onchange = null;
       observer.disconnect();
@@ -453,6 +466,14 @@ export function setRideMap(
       renderer()?.fit('resume');
     } else renderer()?.updateLocation();
   }
+  function updatePins() {
+    mapPins(ride, visible).forEach((pin, index) => {
+      points[index] = pin;
+    });
+    localMap.updatePins();
+    onlineMap?.updatePins();
+  }
+  positionEvents.addEventListener('propertieschange', updatePins);
   positionEvents.addEventListener('change', refresh);
   function syncMapView() {
     preview.inert = !view.open;
@@ -531,6 +552,7 @@ export function setRideMap(
     window.removeEventListener('offline', fallback);
     localMap.destroy();
     removeApple();
+    positionEvents.removeEventListener('propertieschange', updatePins);
     positionEvents.removeEventListener('change', refresh);
     locate.onclick = find('#fit-route').onclick = null;
   };

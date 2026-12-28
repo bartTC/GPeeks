@@ -4,11 +4,15 @@ Waypoint details from the map, list or timeline. A second modal keeps outside
 taps and Escape local to the open menu, including when the timeline is modal.
 -->
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onMount, untrack, tick } from 'svelte';
   import { openMenu } from './openMenu.ts';
   import { bottomSheet } from './bottomSheet.ts';
   import { dismissOutside } from './dismissOutside.ts';
   import BreakPicker from './BreakPicker.svelte';
+  import EditNotice from './EditNotice.svelte';
+  import EditButton from './EditButton.svelte';
+  import PropertyEditor from './PropertyEditor.svelte';
+  import { routeFinish } from '../lib/route-rows.ts';
   import Note from './Note.svelte';
   import { alarmClock } from '#ride-runtime';
   import AlarmIcon from './AlarmIcon.svelte';
@@ -39,8 +43,22 @@ taps and Escape local to the open menu, including when the timeline is modal.
   );
   const interval = $derived(data.interval);
   let detail: HTMLDialogElement;
+  let notice: EditNotice;
+  let editProperties = $state(false);
+  async function closeEditor() {
+    if (point.id === 'finish')
+      Object.assign(point, routeFinish(session.ride).finish);
+    data = pointDetails(session, point);
+    editProperties = false;
+    await tick();
+    detail.scrollTop = 0;
+    detail
+      .querySelector<HTMLButtonElement>('.edit-properties')
+      ?.focus({ preventScroll: true });
+  }
+
   let maps: HTMLDialogElement;
-  let editing = $state(false);
+  let editingBreak = $state(false);
   let now = $state(alarmClock.now());
   // Clock takes only HH:mm. Never offer an alarm on a different day.
   const alarmTime = $derived.by(() => {
@@ -62,7 +80,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
       now = alarmClock.now();
       data = pointDetails(session, point);
       if (!data.editable) {
-        editing = false;
+        editingBreak = false;
         removed = 0;
       }
     }
@@ -103,15 +121,17 @@ taps and Escape local to the open menu, including when the timeline is modal.
   {@attach bottomSheet}
   onclose={() => (selected.current = null)}
   class="map-sheet detail-sheet"
-  aria-labelledby="point-title"
+  aria-labelledby={editProperties ? 'editor-title' : 'point-title'}
 >
-  <header>
+  <EditNotice bind:this={notice} open={() => (editProperties = true)} />
+  <header hidden={editProperties}>
     <div>
       <div id="point-kind">{data.kind}</div>
-      <h2 id="point-title" class={{ 'long-name': point.name.length > 50 }}>{
-        point.name
+      <h2 id="point-title" class={{ 'long-name': data.name.length > 50 }}>{
+        data.name
       }</h2>
     </div>
+    <EditButton label={'Edit ' + data.name} open={() => notice.begin()} />
     <button
       class="round maps"
       type="button"
@@ -129,106 +149,112 @@ taps and Escape local to the open menu, including when the timeline is modal.
       </svg>
     </button>
   </header>
-  <div class="sheet">
-    <div id="point-note" hidden={!point.note}>
-      {#if point.note}<Note text={point.note} />{/if}
-    </div>
-    <div id="point-data">
-      {#if interval}
-        <dl class="interval">
-          <div>
-            <dt>{interval.from.key}</dt>
-            <dd
-              ><b>{interval.from.value}</b>
-              <span class="day">{interval.from.day}</span></dd
-            >
-          </div>
-          <div class={['gap', interval.state]}>
-            <dt>{interval.label}</dt>
-            <dd><b>{interval.span}</b></dd>
-          </div>
-          <div>
-            <dt>{interval.to.key}</dt>
-            <dd
-              ><b>{interval.to.value}</b>
-              <span class="day">{interval.to.day}</span></dd
-            >
-          </div>
-        </dl>
-      {/if}
-      {#if data.fields.length}
-        <dl class="fields">
-          {#each data.fields as row}
+  {#if editProperties}
+    <PropertyEditor {point} arrival={data.arrival} close={closeEditor} />
+  {:else}
+    <div class="sheet">
+      <div id="point-note" hidden={!data.note}>
+        {#if data.note}<Note text={data.note} />{/if}
+      </div>
+      <div id="point-data">
+        {#if interval}
+          <dl class="interval">
             <div>
-              <dt>{row.key}</dt>
-              <dd>
-                {#if row.day}<span class="day">{row.day}</span>
-                  <b>{row.value}</b>
-                {:else}{row.value}{/if}
-              </dd>
+              <dt>{interval.from.key}</dt>
+              <dd
+                ><b>{interval.from.value}</b>
+                <span class="day">{interval.from.day}</span></dd
+              >
             </div>
-          {/each}
-        </dl>
-      {/if}
-    </div>
-    {#if data.editable}
-      <div class={['break-row', { planned: !!data.stop, split: !!alarmTime }]}>
-        <button
-          class="break-field"
-          type="button"
-          aria-haspopup="dialog"
-          onclick={() => (editing = true)}
-        >
-          <span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 6v6l4 2" />
-            </svg>
-            Planned break
-          </span>
-          <span class="break-action capsule">
-            {data.stop ? shortDuration(data.stop) : 'Add break'}
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={data.stop ? 'm5 9 7 7 7-7' : 'M5 12h14M12 5v14'} />
-            </svg>
-          </span>
-        </button>
-        {#if alarmTime}
-          <button
-            class="waypoint-alarm capsule"
-            type="button"
-            aria-label={'Set alarm for break · ' + data.leave}
-            aria-haspopup="dialog"
-            onclick={openBreakAlarm}
-          >
-            <AlarmIcon size={22} />
-          </button>
+            <div class={['gap', interval.state]}>
+              <dt>{interval.label}</dt>
+              <dd><b>{interval.span}</b></dd>
+            </div>
+            <div>
+              <dt>{interval.to.key}</dt>
+              <dd
+                ><b>{interval.to.value}</b>
+                <span class="day">{interval.to.day}</span></dd
+              >
+            </div>
+          </dl>
+        {/if}
+        {#if data.fields.length}
+          <dl class="fields">
+            {#each data.fields as row}
+              <div>
+                <dt>{row.key}</dt>
+                <dd>
+                  {#if row.day}<span class="day">{row.day}</span>
+                    <b>{row.value}</b>
+                  {:else}{row.value}{/if}
+                </dd>
+              </div>
+            {/each}
+          </dl>
         {/if}
       </div>
-      {#if data.leave}
-        <div class="leave">Planned Departure: <b>{data.leave}</b></div>
-      {/if}
-      {#if data.stop && data.departure != null && !alarmTime}
-        <div class="alarm-request">{
-          Math.round(data.departure / 60) * 60000 <= now.getTime()
-            ? 'Departure time has passed'
-            : 'Alarm available within 24 hours of departure'
-        }</div>
-      {/if}
-      {#if request}
-        <div class="alarm-request" role="status"
-          >Alarm requested · {request}</div
+      {#if data.editable}
+        <div
+          class={['break-row', { planned: !!data.stop, split: !!alarmTime }]}
         >
+          <button
+            class="break-field"
+            type="button"
+            aria-haspopup="dialog"
+            onclick={() => (editingBreak = true)}
+          >
+            <span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v6l4 2" />
+              </svg>
+              Planned break
+            </span>
+            <span class="break-action capsule">
+              {data.stop ? shortDuration(data.stop) : 'Add break'}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={data.stop ? 'm5 9 7 7 7-7' : 'M5 12h14M12 5v14'} />
+              </svg>
+            </span>
+          </button>
+          {#if alarmTime}
+            <button
+              class="waypoint-alarm capsule"
+              type="button"
+              aria-label={'Set alarm for break · ' + data.leave}
+              aria-haspopup="dialog"
+              onclick={openBreakAlarm}
+            >
+              <AlarmIcon size={22} />
+            </button>
+          {/if}
+        </div>
+        {#if data.leave}
+          <div class="leave">Planned Departure: <b>{data.leave}</b></div>
+        {/if}
+        {#if data.stop && data.departure != null && !alarmTime}
+          <div class="alarm-request">{
+            Math.round(data.departure / 60) * 60000 <= now.getTime()
+              ? 'Departure time has passed'
+              : 'Alarm available within 24 hours of departure'
+          }</div>
+        {/if}
+        {#if request}
+          <div class="alarm-request" role="status"
+            >Alarm requested · {request}</div
+          >
+        {/if}
+        {#if removed}
+          <div class="undo" role="status"
+            >Break removed<button onclick={() => apply(removed)}
+              >Undo</button
+            ></div
+          >
+        {/if}
       {/if}
-      {#if removed}
-        <div class="undo" role="status"
-          >Break removed<button onclick={() => apply(removed)}
-            >Undo</button
-          ></div
-        >
-      {/if}
-    {/if}
-  </div>
+    </div>
+  {/if}
 </dialog>
 
 <dialog
@@ -268,8 +294,8 @@ taps and Escape local to the open menu, including when the timeline is modal.
   )}
 </dialog>
 
-{#if editing}
-  <BreakPicker {point} onapply={apply} onclose={() => (editing = false)} />
+{#if editingBreak}
+  <BreakPicker {point} onapply={apply} onclose={() => (editingBreak = false)} />
 {/if}
 
 <style>

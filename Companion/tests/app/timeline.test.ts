@@ -932,6 +932,7 @@ test('the page scrolls behind the bars and clears Start, Finish and the actions'
   expect((await more.boundingBox())!.y).toBe(initial.y);
   await more.tap();
   await expect(menu.getByRole('button')).toHaveText([
+    'Add ride notes',
     'Map',
     'Back to dashboard'
   ]);

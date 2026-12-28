@@ -58,6 +58,8 @@ const symbols: [string, string[]][] = [
     ]
   ]
 ];
+/** All waypoint types supported by the GPX reader, in picker order. */
+export const waypointKinds = [...symbols.map(([kind]) => kind).sort(), 'other'];
 const warnings = [
   'caution',
   'danger',

@@ -8,7 +8,7 @@
  * place the rider by distance along the leg. The view follows the rider
  * unless they have scrolled away.
  */
-import { routeRows, timingById } from '../lib/route-rows.ts';
+import { routeFinish, routeRows, timingById } from '../lib/route-rows.ts';
 import {
   remainingMinutes,
   type RideSession,
@@ -79,7 +79,7 @@ export function openTimeline(
   const rows = routeRows(ride).map((item) =>
     Object.assign(new LayoutRow(), item)
   );
-  const start = ride.settings?.start;
+  let start = ride.settings?.start;
   let formatTime: ReturnType<typeof timelineClock>;
   const time = (seconds: number) => formatTime(seconds);
   let original = session.plan;
@@ -171,13 +171,12 @@ export function openTimeline(
     }
     const future = timingById(forecast);
     for (const [i, item] of rows.entries()) {
-      const { point, id, destination } = item;
+      const { point, id } = item;
       const row = trip.rows[i];
       const passed = i < index && !atStart;
       const target = i === index;
-      const key = destination && !ride.settings?.cutoff ? destination.id : id;
-      const predicted = future.get(key);
-      const timing = (item.timing = predicted ?? plan.get(key));
+      const predicted = future.get(id);
+      const timing = (item.timing = predicted ?? plan.get(id));
       const label = target
         ? state.status === 'finished'
           ? 'Arrived'
@@ -255,11 +254,7 @@ export function openTimeline(
       forecast?.critical &&
       forecast.critical.margin < 1200
     ) {
-      const critical = rows.find(
-        (item) =>
-          item.id === forecast.critical!.id ||
-          item.destination?.id === forecast.critical!.id
-      );
+      const critical = rows.find((item) => item.id === forecast.critical!.id);
       if (critical)
         message =
           critical.point.name + ' · ' + margin(forecast.critical.margin);
@@ -713,6 +708,19 @@ export function openTimeline(
       schedulePosition();
   });
   document.addEventListener('visibilitychange', schedule);
+  function updateProperties() {
+    start = ride.settings?.start;
+    Object.assign(rows.at(-1)!.point, routeFinish(ride).finish);
+    rows.forEach(({ point }, i) => {
+      Object.assign(trip.rows[i], {
+        name: point.name,
+        kind: point.kind,
+        note: point.note ?? '',
+        invalidCutoff: !point.cutoff && !!point.unreadableCutoff
+      });
+    });
+  }
+  positionEvents.addEventListener('propertieschange', updateProperties);
   positionEvents.addEventListener('change', schedulePosition);
   return {
     // The full-screen map uses the same document scroll position to reach
@@ -744,26 +752,18 @@ export function openTimeline(
     },
     alarm: () => openAlarm(session),
     speed(mode: 'prompt' | 'edit' = 'edit') {
-      const last = rows.at(-1)!;
       speedPicker.open(session.speed, {
         prompt: mode === 'prompt',
         sport: session.ride.settings?.sport,
         project(value) {
           const forecast = currentPosition!.forecastOrPlan(value);
           if (!forecast) return null;
-          // A GPX waypoint at the end supplies the finish cut-off when
-          // the route has none. It never gets a second row in the preview.
-          const destination = last.destination?.id;
-          const finish =
-            destination != null && !ride.settings?.cutoff
-              ? forecast.waypoints.find((row) => row.id === destination)
-              : null;
           const { next } = forecast;
           return {
-            finish: finish ?? forecast.finish,
+            finish: forecast.finish,
             breaks: forecast.finish.stops + forecast.wait,
             next:
-              next.id === 'finish' || next.id === destination
+              next.id === 'finish'
                 ? null
                 : {
                     name: rows.find((row) => row.id === next.id)!.point.name,
@@ -795,6 +795,7 @@ export function openTimeline(
       clip.disconnect();
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', schedule);
+      positionEvents.removeEventListener('propertieschange', updateProperties);
       positionEvents.removeEventListener('change', schedulePosition);
       trip.daylight = null;
       trip.rows = [];

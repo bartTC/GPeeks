@@ -126,6 +126,11 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-28] Added local editing of start times, cut-offs, waypoint names and
+  types, and ride and waypoint notes.
+- [2026-12-28] Fixed conflicting time margins when a GPX waypoint at the finish
+  has an earlier cut-off than the finish time.
+
 - [2026-12-27] Added restoring of waypoint names and route titles that a device
   or another program has cut.
 

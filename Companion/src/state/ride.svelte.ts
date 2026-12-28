@@ -11,11 +11,14 @@ import {
   loadRide,
   replaceRide,
   restartRide,
+  storeEdits,
   updateRide
 } from '../lib/storage.ts';
 import { GPXCompatibilityError, readGPX } from '../lib/gpx.ts';
+import { routeFinish } from '../lib/route-rows.ts';
 import { RideSession } from '../lib/forecast.ts';
-import { setActiveRide } from './location.svelte.ts';
+import { RideProperties, readEdits, type RideEdits } from '../lib/edits.ts';
+import { propertiesChanged, setActiveRide } from './location.svelte.ts';
 import { settings } from './settings.svelte.ts';
 
 /** The reactive state of the open ride, and the notice shown on the dashboard. */
@@ -26,10 +29,25 @@ class ActiveRide {
     return this.currentSession?.ride ?? null;
   }
 
-  visibleWaypoints = $derived(
-    this.currentRide?.waypoints.filter((p) => !p.hidden) ?? []
-  );
+  visibleWaypoints = $derived.by(() => {
+    const route = this.currentRide;
+    if (!route) return [];
+    const { destination } = routeFinish(route);
+    return route.waypoints.filter(
+      (p) =>
+        !p.hidden && (p.distance !== route.totalDistance || p === destination)
+    );
+  });
 
+  edits = $state.raw<RideEdits>({});
+  get notes() {
+    return this.edits.notes ?? this.currentRide?.notes ?? '';
+  }
+  get start() {
+    return this.edits.start !== undefined
+      ? this.edits.start
+      : this.currentRide?.settings?.start;
+  }
   message = $state('');
   saved = $state(false);
   private timer?: number;
@@ -47,7 +65,58 @@ class ActiveRide {
 export const ride = new ActiveRide();
 
 let activeId: string | null;
+let replaced = false;
 let speedPromptShown = false;
+let properties: RideProperties;
+let editVersion = 0;
+let editNoticeShown = false;
+
+/** The simulator and a first import without storage can only keep edits in memory. */
+export function localEditsAvailable() {
+  return !__DEMO__ && activeId !== null;
+}
+
+/** One explanation for both editors, including after a reset of the same ride. */
+export function needsEditNotice() {
+  return !editNoticeShown;
+}
+
+/** Remember consent only after the rider continues. */
+export function acceptEditNotice() {
+  editNoticeShown = true;
+  void saveChanges(activeId, { editNoticeShown });
+}
+
+/** Publish a whole edit only after the storage transaction has committed. */
+export async function applyEdits(session: RideSession, edits: RideEdits) {
+  const stale = 'This ride changed in another window. Reload before editing.';
+  if (replaced || session !== ride.currentSession) return stale;
+  const id = activeId;
+  if (!__DEMO__ && id) {
+    try {
+      if (
+        !(await storeEdits(id, editVersion, edits)) ||
+        id !== activeId ||
+        ride.currentSession !== session
+      )
+        return stale;
+    } catch {
+      return 'Could not save your changes. Check device storage and try again.';
+    }
+    editVersion++;
+  }
+  const routeChanged =
+    edits.start !== ride.edits.start ||
+    edits.cutoff !== ride.edits.cutoff ||
+    edits.waypoints !== ride.edits.waypoints;
+  properties.apply(edits);
+  ride.edits = edits;
+  if (routeChanged) {
+    session.plan = session.previewPlan();
+    propertiesChanged();
+  }
+  return '';
+}
 
 /** Offer a missing average once for this import, including across reloads. */
 export function takeSpeedPrompt() {
@@ -97,6 +166,7 @@ async function saveChanges(id: string | null, changes: SavedRide) {
   if (__DEMO__ || !id || id !== activeId) return;
   try {
     if (!(await updateRide(id, changes)) && id === activeId) {
+      replaced = true;
       activeId = null;
       ride.notice(
         'This ride was replaced in another window. Changes here will not be saved.'
@@ -114,8 +184,24 @@ async function saveChanges(id: string | null, changes: SavedRide) {
  * `id` is the id of the saved copy, null for a ride that is not saved.
  * Progress is saved only while that id still owns the stored ride.
  */
-function activate(session: RideSession, id: string | null, saved?: SavedRide) {
+function activate(
+  session: RideSession,
+  id: string | null,
+  saved?: SavedRide,
+  stored?: { version: number; values: RideEdits }
+) {
+  if (session.ride !== ride.currentRide) {
+    properties = new RideProperties(session.ride);
+    editVersion = stored?.version ?? 0;
+    ride.edits = readEdits(session.ride, stored?.values);
+    if (stored) {
+      properties.apply(ride.edits);
+      session.plan = session.previewPlan();
+    }
+  }
+  editNoticeShown = !!saved?.editNoticeShown || editVersion > 0;
   ride.currentSession = session;
+  replaced = false;
   activeId = id;
   ride.notice('');
   speedPromptShown = saved?.speedPromptShown === true;
@@ -133,6 +219,7 @@ function activate(session: RideSession, id: string | null, saved?: SavedRide) {
 export async function resetRide() {
   const current = ride.currentSession;
   if (!current) return 'No ride is open.';
+  if (replaced) return 'The saved ride changed. Reload before resetting it.';
   const next = new RideSession(current.ride, current.breaks);
   const manual = current.speedChanges.at(-1);
   if (manual) next.applySpeed(manual.speed, { distance: 0, now: clock.now() });
@@ -140,12 +227,13 @@ export async function resetRide() {
     breaks: next.breaks,
     speed: next.speedChanges.at(-1),
     speedPromptShown,
+    editNoticeShown,
     awaitingStart: true
   };
   let id = activeId;
   if (!__DEMO__ && id) {
     try {
-      id = await restartRide(id, saved);
+      id = await restartRide(id, saved, editVersion);
     } catch {
       return 'Could not reset the ride. Check device storage and try again.';
     }
@@ -163,7 +251,7 @@ export async function resetRide() {
  */
 async function restore() {
   try {
-    const { file, session } = await loadRide();
+    const { file, session, edits } = await loadRide();
     if (!file) return;
     if (!file.id || !file.name || !(file.bytes instanceof ArrayBuffer))
       throw new Error('Invalid copy');
@@ -178,7 +266,12 @@ async function restore() {
         /* A bad speed must not hide a valid GPX. */
       }
     }
-    activate(restored, file.id, saved ?? {});
+    activate(
+      restored,
+      file.id,
+      saved ?? {},
+      edits?.id === file.id ? edits : undefined
+    );
   } catch (error) {
     ride.notice(
       error instanceof GPXCompatibilityError

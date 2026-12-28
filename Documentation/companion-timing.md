@@ -98,6 +98,11 @@ Exactly 20 minutes is outside the warning range. The smallest upcoming margin
 among visible waypoints and the finish determines the critical cut-off. A
 generous finish margin can coexist with a missed intermediate cut-off.
 
+The finish counts once. Companion uses the finish time in the GPX settings. If
+it is missing, Companion uses the cut-off of the last visible waypoint at the
+final distance. Editing or clearing this time changes the same finish margin in
+the timeline, warnings and previews.
+
 For example, a 30-minute stop at 18:15 gives a departure of 18:45. A later
 arrival moves from 20:40 to 21:10. Against a 20:50 cut-off, the margin falls
 from +10 to −20 minutes.

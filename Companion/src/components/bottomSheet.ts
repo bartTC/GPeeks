@@ -30,7 +30,6 @@ type Drag = {
 /** Handle header drags, the close button and backdrop taps for this dialog. */
 export function bottomSheet(dialog: HTMLDialogElement) {
   dialog.style.setProperty('--sheet-duration', sheetDuration + 'ms');
-  const header = dialog.querySelector('header')!;
   const outside = dismissOutside(dialog, dismiss);
   const controller = new AbortController();
   const options = { signal: controller.signal };
@@ -136,8 +135,12 @@ export function bottomSheet(dialog: HTMLDialogElement) {
 
   function start(e: PointerEvent) {
     if (!e.isPrimary || e.button !== 0 || drag || closing) return;
+    // The properties editor replaces the reading header inside the same sheet.
+    const target = e.target as Element;
+    const header = target.closest('header');
+    if (!header || target.closest('dialog') !== dialog) return;
     if (
-      (e.target as Element).closest(
+      target.closest(
         'button, a, input, select, textarea, label, [role="button"]'
       )
     )
@@ -193,14 +196,14 @@ export function bottomSheet(dialog: HTMLDialogElement) {
     settle(close, speed);
   }
 
-  header
-    .querySelector('[data-dismiss]')!
+  dialog
+    .querySelector('header [data-dismiss]')!
     .addEventListener('click', dismiss, options);
-  header.addEventListener('pointerdown', start, options);
-  header.addEventListener('pointermove', track, options);
-  header.addEventListener('pointerup', release, options);
-  header.addEventListener('pointercancel', cancel, options);
-  header.addEventListener('lostpointercapture', cancel, options);
+  dialog.addEventListener('pointerdown', start, options);
+  dialog.addEventListener('pointermove', track, options);
+  dialog.addEventListener('pointerup', release, options);
+  dialog.addEventListener('pointercancel', cancel, options);
+  dialog.addEventListener('lostpointercapture', cancel, options);
   dialog.addEventListener('close', reset, options);
   return () => {
     controller.abort();

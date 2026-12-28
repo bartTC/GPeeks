@@ -3,7 +3,7 @@
 // current ride state. Each entry is the light colour, the dark colour and an
 // SVG path in a 24-unit square.
 import type { Ride, Waypoint } from './types.ts';
-import { routeStart } from './route-rows.ts';
+import { routeFinish, routeStart } from './route-rows.ts';
 import { offsetMinutes } from './time.ts';
 
 const symbols: Record<string, [string, string, string]> = {
@@ -99,6 +99,7 @@ function waypointGlyph(kind: string) {
 
 /** Build both maps' labels in riding order, keeping the original editable waypoints. */
 export function mapPins(ride: Ride, points: Waypoint[]) {
+  const { finish, destination } = routeFinish(ride);
   let number = 0,
     from = 0;
   return [...points, routeStart(ride)].map((point) => {
@@ -114,9 +115,10 @@ export function mapPins(ride: Ride, points: Waypoint[]) {
       from = point.distance;
     }
     let deadline = '';
-    if (point.cutoff) {
-      const offset = offsetMinutes(ride.settings?.start || point.cutoff);
-      const local = new Date(Date.parse(point.cutoff) + offset * 60000);
+    const cutoff = point === destination ? finish.cutoff : point.cutoff;
+    if (cutoff) {
+      const offset = offsetMinutes(ride.settings?.start || cutoff);
+      const local = new Date(Date.parse(cutoff) + offset * 60000);
       const day = local.toLocaleDateString('en-GB', {
         weekday: 'short',
         timeZone: 'UTC'

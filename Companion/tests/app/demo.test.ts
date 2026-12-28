@@ -59,6 +59,17 @@ test('demo uses no device location or saved ride', async () => {
     'aria-disabled',
     'true'
   );
+  await demo.keyboard.press('Escape');
+  await demo.locator('.target .waypoint-pin').tap();
+  await demo.locator('#map-detail .edit-properties').tap();
+  const notice = demo.locator('#edit-notice');
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('Changes are temporary');
+  await notice.getByText('Continue').tap();
+  await demo.locator('.property-editor input[type=text]').fill('Demo stop');
+  await demo.locator('.property-editor .capsule').tap();
+  await expect(demo.locator('#point-title')).toBeVisible();
+  await expect(demo.locator('#point-title')).toHaveText('Demo stop');
   expect(await demo.evaluate('touched')).toEqual([]);
   expect(
     await page.evaluate("localStorage.getItem('gpeeks-companion:appearance')")

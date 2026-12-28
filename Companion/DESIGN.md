@@ -437,11 +437,11 @@ clear of the bars at their respective scroll limits. Float one split capsule at
 the top right, below the safe area and any GPS banner. When the ride has notes,
 the left button opens **Ride notes** with the full filename. The ellipsis opens
 **Alarm**, **Map** and **Back to dashboard** in that order. For missing, empty
-or whitespace-only notes, move **Alarm** to the left button and keep **Map** and
-**Back to dashboard** under the ellipsis. Keep **Settings** on the dashboard.
-Give each half a 48 px target and leave the rest of the width free to scroll.
-Keep the finish title clear of the capsule and the active waypoint visible when
-returning to the rider.
+or whitespace-only notes, move **Alarm** to the left button and put **Add ride
+notes** before **Map** and **Back to dashboard** under the ellipsis. Keep
+**Settings** on the dashboard. Give each half a 48 px target and leave the rest
+of the width free to scroll. Keep the finish title clear of the capsule and the
+active waypoint visible when returning to the rider.
 
 If the ride fits on screen, share the spare height evenly between legs. Keep the
 finish at the top and the start just above the bottom safe area. Centre the
@@ -749,6 +749,26 @@ editable duration once set. Offer **Undo** in details after removal. Split the
 blue capsule when the planned departure can be set in Clock. Separate the
 duration and alarm icon with a thin vertical line. Give the icon at least 44 ×
 44 px. Centre **Planned Departure** and its time beneath the striped row.
+
+#### Editing details
+
+Keep the pencil beside the map button in waypoint details and beside Close in
+ride notes. The first edit of an import explains where changes live. Leave the
+sheet in reading mode if the rider cancels the explanation from the pencil.
+**Add ride notes** goes straight to the editor after the same explanation.
+Return to the timeline when closing an empty note. Keep the filename above ride
+notes and edit Markdown as plain text.
+
+Edit the planned time at Start and a single cut-off at Finish. A GPX waypoint at
+the end supplies the finish name, type and note. Show its cut-off only when the
+file has no finish time. Clearing the time leaves the finish without a cut-off
+until the rider sets one or restores the imported values. Show dates alongside
+times so the rider can set a deadline on a later day. Keep estimates read-only.
+
+Keep the draft in the same sheet until **Apply**. **Cancel** returns to the
+previous values. A failed write keeps the draft open for another attempt.
+**Reset point** and **Reset notes** restore the imported values for that sheet.
+Planned breaks keep their own editor.
 
 ### Speed editor
 

@@ -4,6 +4,7 @@ Read-only settings behind the forecast, with the current average and the
 defaults applied to missing GPX values.
 -->
 <script lang="ts">
+  import { routeFinish } from '../lib/route-rows.ts';
   import { defaults } from '../lib/cycling.ts';
   import { footDefaults, onFoot } from '../lib/foot.ts';
   import type { RideSession } from '../lib/forecast.ts';
@@ -13,6 +14,7 @@ defaults applied to missing GPX values.
   let { session }: { session: RideSession } = $props();
   const units = $derived(settings.units);
   const plan = $derived(session.ride.settings);
+  const finish = $derived(routeFinish(session.ride).finish);
   const sport = $derived(plan?.sport);
   const measure = $derived(sport === 'running' ? 'pace' : 'speed');
   function clock(stamp?: string | null, unreadable?: string | null) {
@@ -87,7 +89,7 @@ defaults applied to missing GPX values.
       {@render field('Planned start', clock(plan.start, plan.unreadableStart))}
       {@render field(
         'Finish cut-off',
-        clock(plan.cutoff, plan.unreadableCutoff)
+        clock(finish.cutoff, finish.unreadableCutoff)
       )}
     {/if}
   </dl>

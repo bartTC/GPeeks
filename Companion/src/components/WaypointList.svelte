@@ -7,6 +7,7 @@ route. The list stays open underneath the editable waypoint details.
   import { onMount } from 'svelte';
   import { createSubscriber } from 'svelte/reactivity';
   import type { RideSession } from '../lib/forecast.ts';
+  import { ride as activeRide } from '../state/ride.svelte.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { routeRows } from '../lib/route-rows.ts';
   import { shortDuration, timelineClock } from '../lib/time.ts';
@@ -20,7 +21,7 @@ route. The list stays open underneath the editable waypoint details.
     $props();
   let list: HTMLDialogElement;
   const ride = $derived(session.ride);
-  const route = $derived(routeRows(ride).reverse());
+
   // The session mutates stops in place while the details sheet covers the list.
   const watchBreaks = createSubscriber((update) => {
     positionEvents.addEventListener('breakchange', update);
@@ -33,7 +34,7 @@ route. The list stays open underneath the editable waypoint details.
   const outside = $derived(
     ride.waypoints.filter((p) => !p.hidden && p.distance === null)
   );
-  const start = $derived(ride.settings?.start);
+  const start = $derived(activeRide.start);
   const rideClock = $derived(
     start && timelineClock(start, Date.parse(start) / 1000)
   );
@@ -77,52 +78,54 @@ route. The list stays open underneath the editable waypoint details.
     </button>
   </header>
   <div id="map-list" class="sheet">
-    <ol class="stop-list">
-      {#each route as { point, destination }, index (point.id)}
-        {const stop = $derived(plannedBreak(point))}
-        <li class={{ planned: !!stop }}>
-          {#if stop}
-            <div class="break-total">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3.5 2" />
-              </svg>
-              Planned break <b>{shortDuration(stop)}</b>
-            </div>
-          {/if}
-          <StopRow
-            name={point.name}
-            first={index === 0}
-            value={settings.units.fromStart(point.distance)}
-            cutoff={deadline(point.cutoff)}
-            onselect={() => showDetails(session, destination ?? point)}
-          />
-        </li>
-      {/each}
-    </ol>
-    {#if outside.length}
-      <h3>Off track</h3>
-      <ul>
-        {#each outside as point (point.id)}
-          <li>
+    {#key activeRide.edits}
+      <ol class="stop-list">
+        {#each routeRows(ride).reverse() as { point }, index (point.id)}
+          {const stop = $derived(plannedBreak(point))}
+          <li class={{ planned: !!stop }}>
+            {#if stop}
+              <div class="break-total">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3.5 2" />
+                </svg>
+                Planned break <b>{shortDuration(stop)}</b>
+              </div>
+            {/if}
             <StopRow
               name={point.name}
+              first={index === 0}
+              value={settings.units.fromStart(point.distance)}
               cutoff={deadline(point.cutoff)}
               onselect={() => showDetails(session, point)}
             />
           </li>
         {/each}
-      </ul>
-    {/if}
+      </ol>
+      {#if outside.length}
+        <h3>Off track</h3>
+        <ul>
+          {#each outside as point (point.id)}
+            <li>
+              <StopRow
+                name={point.name}
+                cutoff={deadline(point.cutoff)}
+                onselect={() => showDetails(session, point)}
+              />
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {/key}
   </div>
 </dialog>
 

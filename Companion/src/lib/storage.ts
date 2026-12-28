@@ -3,11 +3,11 @@
  * launch, offline too.
  *
  * The database name includes the installation path, so two installations on
- * one origin keep their own rides. The GPX bytes and the small progress
- * record are separate entries, so a location fix never rewrites a
- * multi-megabyte file. Both carry the same random id; a new file gets a new
- * one, which is how a tab notices that another tab has replaced its ride.
+ * one origin keep their own rides. The GPX, edits and progress share an id
+ * but have separate entries so a location fix never rewrites the track or
+ * long notes. A new import gets a fresh id to reject writes from older tabs.
  */
+import type { RideEdits } from './edits.ts';
 import type { Snapshot } from './position.ts';
 import type { SpeedChange } from './forecast.ts';
 
@@ -19,6 +19,7 @@ export interface SavedRide {
   speed?: SpeedChange;
   /** Once per import, even if the rider continued without times. */
   speedPromptShown?: boolean;
+  editNoticeShown?: boolean;
   breaks?: Record<number, number>;
   progress?: Snapshot | null;
   liveLocation?: boolean;
@@ -86,15 +87,21 @@ async function transaction<T>(
   });
 }
 
-/** The saved file and progress record; either may be missing. */
+/** Read one consistent snapshot, including rides saved before edits were supported. */
 export function loadRide(): Promise<{
   file?: { id: string; name: string; bytes: ArrayBuffer };
   session?: SavedRide & { id: string };
+  edits?: { id: string; version: number; values: RideEdits };
 }> {
   return transaction('readonly', (store) => {
     const file = store.get('file');
     const session = store.get('session');
-    return () => ({ file: file.result, session: session.result });
+    const edits = store.get('edits');
+    return () => ({
+      file: file.result,
+      session: session.result,
+      edits: edits.result
+    });
   });
 }
 
@@ -107,6 +114,7 @@ export function replaceRide(name: string, bytes: ArrayBuffer) {
   return transaction('readwrite', (store) => {
     store.put({ id, name, bytes }, 'file');
     store.put({ id }, 'session');
+    store.delete('edits');
     return () => id;
   });
 }
@@ -114,17 +122,41 @@ export function replaceRide(name: string, bytes: ArrayBuffer) {
 const newId = () => crypto.getRandomValues(new Uint32Array(4)).join('-');
 
 /** Give the same GPX a new id so old tabs cannot write back the previous finish. */
-export function restartRide(previousId: string, saved: SavedRide) {
+export function restartRide(
+  previousId: string,
+  saved: SavedRide,
+  version: number
+) {
   return transaction('readwrite', (store) => {
     const file = store.get('file');
+    const edits = store.get('edits');
     let id: string | null = null;
-    file.onsuccess = () => {
-      if (file.result?.id !== previousId) return;
+    edits.onsuccess = () => {
+      const latest = edits.result?.id === previousId ? edits.result.version : 0;
+      if (file.result?.id !== previousId || latest !== version) return;
       id = newId();
       store.put({ ...file.result, id }, 'file');
       store.put({ ...saved, id }, 'session');
+      if (edits.result?.id === previousId)
+        store.put({ ...edits.result, id }, 'edits');
     };
     return () => id;
+  });
+}
+
+/** Keep long notes out of GPS writes. Reject stale editors even on the same import. */
+export function storeEdits(id: string, version: number, values: RideEdits) {
+  return transaction('readwrite', (store) => {
+    const current = store.get('session');
+    const edits = store.get('edits');
+    let written = false;
+    edits.onsuccess = () => {
+      const latest = edits.result?.id === id ? edits.result.version : 0;
+      if (current.result?.id !== id || latest !== version) return;
+      store.put({ id, version: version + 1, values }, 'edits');
+      written = true;
+    };
+    return () => written;
   });
 }
 

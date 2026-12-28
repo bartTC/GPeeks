@@ -60,8 +60,8 @@ nothing happens when the rider cancels or the reset fails.
   </header>
   <div class="sheet">
     <p id="reset-explanation">
-      Clear your progress and return to the start. Your GPX, planned breaks and
-      average {sport === 'running' ? 'pace' : 'speed'} stay the same.
+      Clear your progress and return to the start. Your GPX, edits, planned
+      breaks and average {sport === 'running' ? 'pace' : 'speed'} stay the same.
     </p>
     {#if !demo}
       <p

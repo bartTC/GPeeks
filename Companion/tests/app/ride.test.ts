@@ -226,7 +226,13 @@ test('live stops and midnight', async () => {
           { id: 2, distance: 10000, stop: 300, hidden: true },
           { id: 3, distance: 15000, cutoff: '2027-07-24T00:10:00Z' },
           { id: 4, distance: 15000, stop: 600, cutoff: '2027-07-24T00:05:00Z' },
-          { id: 5, distance: 30000, stop: 7200 },
+          // The route closes at 01:00. An earlier time on its finish pin cannot trigger a second warning.
+          {
+            id: 5,
+            distance: 30000,
+            stop: 7200,
+            cutoff: '2027-07-24T00:01:00Z'
+          },
           { id: 6, distance: null, stop: 7200 }
         ]
       };

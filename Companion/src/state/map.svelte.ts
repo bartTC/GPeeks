@@ -3,7 +3,7 @@ import type { RideSession, Timing } from '../lib/forecast.ts';
 import type { Waypoint } from '../lib/types.ts';
 import { currentPosition } from './location.svelte.ts';
 import { duration, offsetMinutes, shortDuration } from '../lib/time.ts';
-import { routeRows } from '../lib/route-rows.ts';
+import { routeFinish } from '../lib/route-rows.ts';
 import { settings } from './settings.svelte.ts';
 import { clock as rideClock } from '#ride-runtime';
 
@@ -42,6 +42,13 @@ export function showDetails(
   point: Waypoint,
   timelineTime?: Timing
 ) {
+  if (
+    point.distance === session.ride.totalDistance &&
+    typeof point.id === 'number'
+  ) {
+    const { finish, destination } = routeFinish(session.ride);
+    if (point === destination) point = finish;
+  }
   selected.current = { session, point, timelineTime };
 }
 
@@ -98,7 +105,7 @@ export function clock(
  */
 function routePlan({ ride, plan }: RideSession) {
   const finish = plan?.finish;
-  const cutoff = routeRows(ride).at(-1)!.point.cutoff;
+  const cutoff = routeFinish(ride).finish.cutoff;
   const start = ride.settings?.start;
   const zone = start || cutoff;
   const fields: DetailField[] = [];
@@ -147,16 +154,17 @@ export function pointDetails(
   const { distance, name, kind, cutoff, stop } = point;
   const state = currentPosition?.state;
   const forecast = currentPosition?.forecastOrPlan();
+  const timingId = point.id;
   const predicted =
-    point.id === 'finish'
+    timingId === 'finish'
       ? forecast?.finish
-      : forecast?.waypoints.find((row) => row.id === point.id);
+      : forecast?.waypoints.find((row) => row.id === timingId);
   const time =
     timelineTime ??
     predicted ??
-    (point.id === 'finish'
+    (timingId === 'finish'
       ? plan?.finish
-      : plan?.waypoints.find((row) => row.id === point.id));
+      : plan?.waypoints.find((row) => row.id === timingId));
   const actual = state?.distance != null && !!predicted;
   const zone = ride.settings?.start || cutoff;
   const rough = actual && forecast?.approximate ? '≈ ' : '';
@@ -230,6 +238,9 @@ export function pointDetails(
     else position = settings.units.distanceText(here - distance) + ' ago';
   }
   return {
+    name,
+    arrival: time?.arrival,
+    note: point.note,
     kind: atStart ? label : label + ' · ' + position,
     interval,
     fields,

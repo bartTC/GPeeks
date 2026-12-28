@@ -277,6 +277,16 @@ test('offline restart in a new webkit process', async () => {
     await expect(page.locator('#storage')).toContainText(
       'Route available offline'
     );
+    await page.locator('#timeline').click();
+    await page.getByRole('button', { name: 'Ride notes' }).click();
+    await page.locator('#ride-notes .edit-properties').click();
+    await page.locator('#edit-notice').getByText('Continue').click();
+    const text = page.locator('#ride-notes textarea');
+    await text.fill((await text.inputValue()) + '\n\n**Pack a jacket**');
+    await page.locator('.property-editor .capsule').click();
+    await expect(page.locator('#ride-notes .ride-note')).toContainText(
+      'Pack a jacket'
+    );
   } finally {
     await first.close();
   }
@@ -295,6 +305,9 @@ test('offline restart in a new webkit process', async () => {
     expect(notes).toContain('Tyres 40 mm');
     await cold.locator('#timeline').click();
     await cold.getByRole('button', { name: 'Ride notes' }).click();
+    const note = cold.locator('#ride-notes .ride-note');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('Pack a jacket');
     const list = cold.locator('#ride-notes ul');
     await expect(list).toBeVisible();
     await expect(list.locator('li')).toHaveText([

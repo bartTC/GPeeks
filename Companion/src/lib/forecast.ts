@@ -8,6 +8,7 @@
  * positions metres along the track.
  */
 import type { Ride, PointID, Waypoint } from './types.ts';
+import { routeFinish } from './route-rows.ts';
 import { timeEstimate } from './estimate.ts';
 
 /** Total break duration being tried on the wheels, in seconds. */
@@ -155,6 +156,7 @@ function projection(
   planning: boolean
 ): Forecast {
   const finished = distance === ride.totalDistance;
+  const { finish: end } = routeFinish(ride);
   const wait =
     finished || departure == null || now == null
       ? 0
@@ -193,7 +195,10 @@ function projection(
       stop = (leave ?? arrival) - arrival;
     }
     pending += stop;
-    const cutoff = timestamp(target.cutoff);
+    // Retain a timing for each GPX pin for file comparisons. Only the single
+    // finish participates in warnings and navigation at the last distance.
+    const atEnd = target.distance === ride.totalDistance;
+    const cutoff = timestamp(atEnd ? end.cutoff : target.cutoff);
     const margin =
       cutoff === null || arrival === null ? null : cutoff - arrival;
     const state =
@@ -219,6 +224,7 @@ function projection(
     if (
       margin !== null &&
       !target.hidden &&
+      (!atEnd || target.id === 'finish') &&
       (!critical || margin < critical.margin)
     )
       critical = { ...row, margin };
@@ -254,12 +260,14 @@ function projection(
     id: 'finish',
     hidden: false,
     distance: ride.totalDistance,
-    cutoff: ride.settings?.cutoff
+    cutoff: end.cutoff
   });
   const next =
     waypoints.find(
       (row) =>
-        !row.hidden && (row.distance > distance || row.id === pendingTarget)
+        !row.hidden &&
+        row.distance < ride.totalDistance &&
+        (row.distance > distance || row.id === pendingTarget)
     ) ?? finish;
   return {
     waypoints,

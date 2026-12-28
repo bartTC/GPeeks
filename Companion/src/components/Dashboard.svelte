@@ -40,7 +40,7 @@ are the version line, which reloads into an update, and the privacy link.
   const data = $derived(ride.currentRide);
   const distance = $derived(settings.units.dashboard(data?.totalDistance ?? 0));
   const activity = $derived(ride.currentSession?.activity);
-  const start = $derived(data?.settings?.start);
+  const start = $derived(ride.start);
   const compact = new MediaQuery('(max-width: 26.5rem)');
   // Use the date and clock in the plan's own offset, even when travelling.
   const date = $derived(
