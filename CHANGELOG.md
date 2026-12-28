@@ -7,6 +7,8 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+### [1.2] - 2026-12-28
+
 Introduces **Export for Device**. Before you save the route, you can check which
 stops might be skipped or renamed on import and preview your plan in Companion’s
 timeline. It exports an optimized copy for each bike computer. For Hammerhead
@@ -223,4 +225,5 @@ plan is saved in the GPX file itself.
 
 [1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0
 [1.1]: https://github.com/bartTC/GPeeks/compare/v1.0...v1.1
-[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.1...HEAD
+[1.2]: https://github.com/bartTC/GPeeks/compare/v1.1...v1.2
+[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.2...HEAD
