@@ -71,7 +71,7 @@ choices that matter to people using the apps.
   `FileSettings` and are saved in the GPX file itself.
 - **Reading and writing GPX.** `GPXLoader` (`GPX.swift`) reads with `XMLParser`
   and keeps only what GPeeks uses; it then works out distances, stretches and
-  climbs. `GPXWriter` (`Waypoints.swift`) builds no document: it takes the text
+  climbs. `GPXWriter` (`GPXWriter.swift`) builds no document: it takes the text
   of the file on disk and replaces only the `<wpt>` elements and GPeeks' own
   elements (`gpeeks:waypoint`, `gpeeks:settings`, `gpeeks:hidden`,
   `gpeeks:notes`, `gpeeks:title`, `gpeeks:surface` with its `gpeeks:span`

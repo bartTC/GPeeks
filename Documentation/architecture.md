@@ -48,7 +48,7 @@ implementation.
    `DocumentSaveJob` worker. Edits during a write remain dirty; explicit saving
    and file/window transitions join the worker before changing the document.
    Explicit saves remain synchronous so discard decisions can depend on their
-   result. `GPXWriter.write` (`Waypoints.swift`) takes the text of the file on
+   result. `GPXWriter.write` (`GPXWriter.swift`) takes the text of the file on
    disk and replaces only what GPeeks owns.
    [Reading and writing the GPX file](reading-and-writing-gpx.md) has the whole
    of it.
@@ -248,8 +248,11 @@ save.
 
 `Waypoints.swift`
 
-: `WaypointKind`, `FileSettings`, the files the share menu hands on, and
-`GPXWriter`.
+: `WaypointKind`, `FileSettings` and the files the share menu hands on.
+
+`GPXWriter.swift`
+
+: Writes the waypoints and the settings into the GPX file.
 
 `DeviceProfiles.swift`
 

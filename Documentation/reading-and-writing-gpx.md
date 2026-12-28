@@ -120,7 +120,7 @@ one added in the app. The writer needs it to find the waypoint's text again.
 
 ## Writing
 
-`GPXWriter.write` in `Sources/GPeeks/Waypoints.swift` takes the waypoints,
+`GPXWriter.write` in `Sources/GPeeks/GPXWriter.swift` takes the waypoints,
 optionally the settings, the notes on the route, the heights, a name for the
 track and whether the track is to be turned round, a source file and a target
 file. The source is the file on disk, the target is the same file or a copy.
