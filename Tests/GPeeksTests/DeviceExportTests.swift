@@ -1,6 +1,7 @@
 import AppKit
 import CoreLocation
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import GPeeks
@@ -42,6 +43,14 @@ extension AllTests {
         ) -> [Int: DeviceRow] {
             DeviceRow.rows(
                 for: waypoints, on: track.points, profile: profile, export: export, zone: berlin, start: start)
+        }
+
+        @Test func genericExportFitsCompanionAtTheDefaultWindowWidth() throws {
+            let model = try opened()
+            model.fileSettings.profile = .generic
+            model.showCompanion(true)
+            let host = NSHostingView(rootView: DeviceTable().environmentObject(model))
+            #expect(host.fittingSize.width <= 860)
         }
 
         /// The Karoo has no type for a checkpoint and shows nothing of a waypoint but its name:

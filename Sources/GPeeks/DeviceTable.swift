@@ -49,11 +49,14 @@ struct DeviceTable: View {
                     }
                 }
                 .padding(16)
-                .frame(minWidth: 760, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                // Generic has no device notices, leaving room for the preview at the initial window width.
+                .frame(
+                    minWidth: model.showsCompanion && !target.isDevice ? 580 : 760,
+                    maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 if model.showsCompanion {
                     Divider()
                     CompanionTimeline()
-                        .frame(width: Self.previewWidth)
+                        .frame(width: target.isDevice ? Self.previewWidth : 260)
                 }
             }
             Divider()
