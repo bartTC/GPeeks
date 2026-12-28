@@ -340,6 +340,9 @@
 "No cut-off, it is too long after the start" = "Kein Cut-off, er liegt zu lange nach dem Start";
 "Name cut to %@" = "Name gekürzt auf %@";
 "Shown on the way out at %@" = "Auf dem Hinweg angezeigt, bei %@";
+"Name may be cut off after about %d characters" = "Name evtl. nach ca. %d Zeichen gekürzt";
+"Name contains a line break" = "Name enthält einen Zeilenumbruch";
+"Description may be cut off (%d lines of about %d characters)" = "Beschreibung evtl. gekürzt (%d Zeilen à ca. %d Zeichen)";
 "Not shown on the device" = "Wird auf dem Gerät nicht angezeigt";
 "No cut-off at the finish, the route has no start time." = "Kein Cut-off am Ziel, die Route hat keine Startzeit.";
 "No cut-off at the finish, it is before the start." = "Kein Cut-off am Ziel, er liegt vor dem Start.";

@@ -132,7 +132,10 @@ extension AllTests {
                 return try String(contentsOf: target, encoding: .utf8)
             }
             let karoo = try saved(waypoints, .hammerheadKaroo, from: source, as: "karoo.gpx")
-            #expect(karoo.contains("<name>Well · Stop 15 min</name>"))
+            #expect(karoo.contains("<name>Well</name>"))
+            #expect(karoo.contains("<desc>Stop 15 min\nBehind the church</desc>"))
+            #expect(karoo.contains(#"desc="Behind the church""#))
+            #expect(!karoo.contains("label="))
             #expect(karoo.contains("<sym>Generic</sym>\n    <type>Generic</type>"))
 
             let reopened = try GPXLoader.load(url: folder.appendingPathComponent("karoo.gpx")).waypoints

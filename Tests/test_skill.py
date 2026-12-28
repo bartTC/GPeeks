@@ -252,6 +252,7 @@ class ScriptTests(unittest.TestCase):
                     "kind": "food",
                     "km": 1,
                     "stop": 75,
+                    "note": "Bread & milk\nAt the pier",
                     "cutoff": "2027-07-24T12:00:00+02:00",
                     "stage": False,
                 }
@@ -263,8 +264,9 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(root[0].tag, "{http://www.topografix.com/GPX/1/1}metadata")
         (point,) = root.findall("wpt", NS)
         self.assertEqual((float(point.get("lat")), float(point.get("lon"))), (0, 0.01))
-        label = " · by Sat 12:00 · Stop 1:15 h"
-        self.assertEqual(point.findtext("name", namespaces=NS), "Tea & cake" + label)
+        prefix = "by Sat 12:00 · Stop 1:15 h"
+        self.assertEqual(point.findtext("name", namespaces=NS), "Tea & cake")
+        self.assertEqual(point.findtext("desc", namespaces=NS), prefix + "\nBread & milk\nAt the pier")
         self.assertEqual(point.findtext("sym", namespaces=NS), "Food")
         self.assertEqual(
             point.find("extensions/g:waypoint", NS).attrib,
@@ -274,7 +276,7 @@ class ScriptTests(unittest.TestCase):
                 "cutoff": "2027-07-24T12:00:00+02:00",
                 "stop": "75",
                 "stage": "false",
-                "label": label,
+                "desc": "Bread & milk\nAt the pier",
                 "distance": "1111.95",
             },
         )
@@ -329,7 +331,7 @@ class ScriptTests(unittest.TestCase):
         note = 'Gate "A"\n<bridge> & café'
         self.add(
             [
-                {"name": "Shop", "lat": 0.001, "lon": 0.012, "kind": "shop", "stop": 5},
+                {"name": "Shop", "lat": 0.001, "lon": 0.012, "kind": "shop", "stop": 5, "note": note},
                 {"name": "Private", "km": 0, "hidden": True, "note": note},
             ],
             "--profile",
@@ -340,6 +342,8 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual((float(point.get("lat")), float(point.get("lon"))), (0.001, 0.012))
         self.assertEqual(point.findtext("name", namespaces=NS), "Shop")
         self.assertEqual(point.findtext("sym", namespaces=NS), "Convenience Store")
+        self.assertEqual(point.find("extensions/g:waypoint", NS).get("desc"), note)
+        self.assertEqual(point.findtext("desc", namespaces=NS), note)
         (hidden,) = root.findall(META + "g:hidden", NS)
         self.assertEqual((hidden.get("name"), hidden.get("desc")), ("Private", note))
 
@@ -361,7 +365,10 @@ class ScriptTests(unittest.TestCase):
         points = {point.find("extensions/g:waypoint", NS).get("name"): point for point in root.findall("wpt", NS)}
         self.assertEqual(points["Shop"].findtext("name", namespaces=NS), "Shop")
         self.assertEqual(points["Shop"].findtext("sym", namespaces=NS), "Convenience Store")
-        self.assertEqual(points["Kiosk"].findtext("name", namespaces=NS), "Kiosk · Stop 5 min")
+        self.assertEqual(points["Kiosk"].findtext("name", namespaces=NS), "Kiosk")
+        self.assertEqual(points["Kiosk"].findtext("desc", namespaces=NS), "Stop 5 min")
+        for point in points.values():
+            self.assertEqual(point.find("extensions/g:waypoint", NS).get("desc"), "")
         self.assertEqual(points["Kiosk"].findtext("sym", namespaces=NS), "Food")
 
     def test_a_device_of_a_later_version_gets_plain_names(self):

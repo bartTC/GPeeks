@@ -3,7 +3,7 @@ import Foundation
 
 /// What GPeeks writes of a waypoint for the device of the file, and what the device was seen
 /// to make of it. The first is worked out by the code that writes the file
-/// (DeviceProfile, GPXWriter.label), so that the window and the file cannot disagree. The
+/// (DeviceProfile, GPXWriter.timingText), so that the window and the file cannot disagree. The
 /// second is the profile's list of notices, each checked against the waypoint.
 struct DeviceRow: Equatable {
     /// A finding about the device that holds for this waypoint.
@@ -12,6 +12,9 @@ struct DeviceRow: Equatable {
         case oneMarker(with: String)
         /// The device shows this much of the name.
         case nameCut(String)
+        case nameMayBeCut(characters: Int)
+        case nameLineBreak
+        case descriptionMayBeCut(lines: Int, charactersPerLine: Int)
         /// The device puts the waypoint at the first pass of its place, so many metres along
         /// the track.
         case movedToFirstVisit(Double)
@@ -31,8 +34,7 @@ struct DeviceRow: Equatable {
 
     /// False for a hidden waypoint in a file that keeps its hidden waypoints from the device.
     let exported: Bool
-    /// What the profile adds behind the name; nil where it adds nothing.
-    let label: String?
+    let timingText: String?
     /// The text of <sym> and <type>.
     let type: String
     /// Whether the type is another than the plain name of the kind: the device's own word for
@@ -76,12 +78,21 @@ struct DeviceRow: Equatable {
                 beside = hit.metres
                 nearest = points[hit.index].distance
             }
+            let times = exported ? GPXWriter.timingText(for: waypoint, in: zone, profile: profile) : nil
             var notices: [Notice] = []
             for notice in profile.notices where exported {
                 switch notice {
                 case .oneMarkerForOnePlace:
                     let others = visitors[Place(waypoint.coordinate), default: []].filter { $0.id != waypoint.id }
                     if let other = others.first { notices.append(.oneMarker(with: other.name)) }
+                case .pinText(let nameLimit, let lines, let width):
+                    if waypoint.name.contains(where: \.isNewline) { notices.append(.nameLineBreak) }
+                    if waypoint.name.count > nameLimit { notices.append(.nameMayBeCut(characters: nameLimit)) }
+                    if let text = GPXWriter.description(note: waypoint.note, times: times),
+                        lineCount(text, charactersPerLine: width) > lines
+                    {
+                        notices.append(.descriptionMayBeCut(lines: lines, charactersPerLine: width))
+                    }
                 case .besideTrack(let missing):
                     if let beside, beside >= missing { notices.append(.notShown) }
                 case .nameCut(let length):
@@ -100,11 +111,17 @@ struct DeviceRow: Equatable {
             let type = profile.gpxType(for: waypoint.kind)
             rows[waypoint.id] = DeviceRow(
                 exported: exported,
-                label: exported ? GPXWriter.label(for: waypoint, in: zone, profile: profile) : nil, type: type,
+                timingText: times, type: type,
                 typeChanged: type != DeviceProfile.generic.gpxType(for: waypoint.kind), beside: beside,
                 nearest: nearest, course: course, notices: notices)
         }
         return rows
+    }
+
+    private static func lineCount(_ text: String, charactersPerLine: Int) -> Int {
+        text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).reduce(0) { total, line in
+            total + max(1, (line.count + charactersPerLine - 1) / charactersPerLine)
+        }
     }
 
     /// The track as seen from a waypoint, in metres east and north of it. Flat geometry is

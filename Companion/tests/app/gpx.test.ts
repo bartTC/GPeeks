@@ -151,6 +151,22 @@ test('cut names are restored and changed ones stay', async () => {
   ]);
 });
 
+test('the original waypoint note takes precedence over the device description', async () => {
+  const ride = await t.openRide('waypoints/karoo-descriptions.gpx');
+  expect(ride.waypoints.map((w: any) => w.note)).toEqual([
+    'Tea & cake\nAt the pier',
+    '  Gate "A"\nBack door  ',
+    null,
+    'Stop 10 min',
+    'Bring a jacket'
+  ]);
+  expect(ride.waypoints[0]).toMatchObject({
+    name: 'Harbour',
+    stop: 900,
+    cutoff: '2027-07-24T12:00:00+02:00'
+  });
+});
+
 test('GPX XML boundaries', async () => {
   const ride = await t.openRide('files/xml-route-names.gpx');
   expect(ride.name).toBe('Example </name> text');

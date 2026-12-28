@@ -35,7 +35,7 @@ const karooExport = {
 	image: karoo,
 	label: 'Karoo',
 	alt: 'Hammerhead Karoo export with “by Sat 09:00” after Neustrelitz and “Stop 30 min” after Röbel.',
-	text: 'The Hammerhead Karoo profile adds cut-offs and breaks to waypoint names. Röbel becomes “Röbel · Stop 30 min”.',
+	text: 'Open a pin on the Karoo map to see a cut-off or a planned stop, such as the 30-minute break in Röbel.',
 } satisfies Frame;
 
 export const deviceExports: Frame[] = [
@@ -70,7 +70,7 @@ export const pictures = {
 	deviceExport: {
 		...karooExport,
 		label: 'Export for Device',
-		text: 'In this five-stop example, the Karoo profile adds cut-offs and breaks to waypoint names. Röbel becomes “Röbel · Stop 30 min”.',
+		text: 'The Karoo profile shows what each of the five stops will look like on the device, including the 30-minute break in Röbel.',
 	},
 	cutOffs: {
 		image: cutOffs,

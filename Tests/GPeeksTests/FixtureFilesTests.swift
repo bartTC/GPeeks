@@ -210,6 +210,16 @@ extension AllTests {
             #expect(waypoints.filter { !$0.hidden }.map(\.source) == [0, 1, 2])
         }
 
+        @Test func karooDescriptionKeepsTheRidersNote() throws {
+            let points = try load("waypoints/karoo-descriptions.gpx").waypoints
+            #expect(
+                points.map(\.note) == [
+                    "Tea & cake\nAt the pier", "  Gate \"A\"\nBack door  ", nil, "Stop 10 min", "Bring a jacket",
+                ])
+            #expect(points[0].stop == 900)
+            #expect(points[0].cutoff == GPXWriter.date(from: "2027-07-24T12:00:00+02:00"))
+        }
+
         @Test func names() throws {
             let names = try load("waypoints/names.gpx").waypoints.map(\.name)
             #expect(

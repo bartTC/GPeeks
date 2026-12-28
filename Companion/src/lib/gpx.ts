@@ -242,7 +242,7 @@ function stopSeconds(value: string | null | undefined) {
  *
  * A `<wpt>` has its details in child elements and in a `gpeeks:waypoint`
  * extension; a hidden waypoint has all of them as attributes. The label
- * GPeeks appends to the name for a device (such as "by Sat 12:00") is taken
+ * older files append to the name for a device (such as "by Sat 12:00") is taken
  * off again, and a name that was cut is restored. Stop and cut-off come from
  * the extension, or else from the "Cut-off …; Stop … min" comment GPeeks writes
  * for other programs. The kind is the saved kind, else what the file's `sym`
@@ -289,7 +289,8 @@ function waypoint(node: Element, hidden: boolean): Waypoint | null {
     label,
     symbol: get('sym') ?? hints[0] ?? null,
     fileTypes: hints,
-    note: field('desc')?.trim() || null,
+    // An explicitly empty note keeps device-only times out of the rider's notes.
+    note: (get('desc') ?? field('desc')?.trim()) || null,
     hidden: hidden || get('hidden') === 'true',
     stageEnd,
     endsStage: endsStage(kind, stageEnd),

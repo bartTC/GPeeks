@@ -119,8 +119,8 @@ choices that matter to people using the apps.
   the rule below.
 - **Waypoints for a device.** `WaypointMapping` guesses the kind of a waypoint
   from another program. A `DeviceProfile` (`DeviceProfiles.swift`) is everything
-  about one device: the types it takes, whether cut-off and stop go behind the
-  name, and the notices, a list kept by hand of what its service was seen to do
+  about one device: the types it takes, where cut-offs and stops go, and notices
+  about what the device or its service was seen to do
   (`Documentation/hammerhead-karoo.md`). The profile is a setting of the route.
   `DeviceTable` is the Export for Device window: `DeviceRow`
   (`DeviceRows.swift`) works out what is written from the same code that writes

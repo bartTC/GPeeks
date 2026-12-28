@@ -118,6 +118,7 @@
   "waypoints/finish-cutoff.gpx": {"points": 1001, "km": 100.0, "waypoints": 5},
   "waypoints/from-other-programs.gpx": {"points": 101, "km": 10.0, "waypoints": 16, "kinds": ["checkpoint", "water", "summit", "other", "shop", "lodging", "danger", "checkpoint", "toilet", "fuel", "ferry", "other", "lodging", "food", "transport", "other"]},
   "waypoints/hidden.gpx": {"points": 101, "km": 10.0, "waypoints": 6, "waypointKm": [1, 2.5, 4, 5.5, 7, 8.5]},
+  "waypoints/karoo-descriptions.gpx": {"points": 101, "km": 10.0, "waypoints": 5, "waypointKm": [1, 2, 3, 4, 5], "kinds": ["food", "water", "other", "food", "summit"]},
   "waypoints/many-500.gpx": {"points": 1001, "km": 100.0, "waypoints": 500},
   "waypoints/markdown-notes.gpx": {"points": 101, "km": 10.0, "waypoints": 4, "waypointKm": [2, 7, 8, 9], "kinds": ["water", "checkpoint", "ferry", "food"], "ascent": 400, "descent": 150},
   "waypoints/names.gpx": {"points": 101, "km": 10.0, "waypoints": 12},

@@ -597,6 +597,11 @@ enum GPXLoader {
         return visits
     }
 
+    private static func waypointNote(_ item: ParserDelegate.RawWaypoint) -> String? {
+        let note = item.own?["desc"] ?? item.note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return note?.isEmpty == false ? note : nil
+    }
+
     /// Finds each waypoint's place along the track.
     fileprivate static func waypoints(_ raw: [ParserDelegate.RawWaypoint], along points: [TrackPoint]) -> [Waypoint] {
         let located = raw.map { item in
@@ -615,7 +620,6 @@ enum GPXLoader {
             .map { index, entry in
                 let name = OriginalName.restored(
                     entry.0.name, stored: entry.0.own?["name"], label: entry.0.own?["label"])
-                let note = entry.0.note?.trimmingCharacters(in: .whitespacesAndNewlines)
                 let cutoff =
                     entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:))
                     ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:))
@@ -628,7 +632,7 @@ enum GPXLoader {
                     cutoff: cutoff,
                     stop: entry.0.own?["stop"].flatMap(Double.init).flatMap { $0 > 0 && $0.isFinite ? $0 * 60 : nil }
                         ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
-                    elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
+                    elevation: entry.0.elevation, note: waypointNote(entry.0),
                     source: entry.0.index, originalXML: entry.0.originalXML, hidden: entry.0.own?["hidden"] == "true",
                     stageEnd: entry.0.own?["stage"].flatMap { $0 == "true" ? true : $0 == "false" ? false : nil },
                     unreadableCutoff: cutoff == nil ? FileSettings.unreadable(entry.0.own?["cutoff"]) : nil)

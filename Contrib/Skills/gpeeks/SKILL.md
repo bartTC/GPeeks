@@ -96,7 +96,7 @@ to editing the XML by hand.
 
    `note`
 
-   : free text, goes to `<desc>`
+   : the original note, stored in the `desc` attribute of `gpeeks:waypoint`
 
    `hidden`
 
@@ -119,7 +119,7 @@ to editing the XML by hand.
    python3 -I <this directory>/add_waypoints.py route.gpx waypoints.json
    # --out FILE writes a copy and leaves route.gpx alone.
    # It writes for the device the file names, for the Karoo where it names none,
-   # with the Karoo's labels in English. --profile generic writes plain names.
+   # with the times in English before the note. --profile generic omits this line.
    ```
 
 3. Read its output: each waypoint with the kilometre it landed on. A waypoint
@@ -191,14 +191,15 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
 ```xml
 <wpt lat="47.265400" lon="11.392800">
   <ele>574.0</ele>
-  <name>CP1 Innsbruck · by Sat 12:00 · Stop 30 min</name>
+  <name>CP1 Innsbruck</name>
   <cmt>Cut-off 2027-07-24T12:00:00+02:00; Stop 30 min</cmt>
-  <desc>stamp at the bar</desc>
+  <desc>by Sat 12:00 · Stop 30 min
+stamp at the bar</desc>
   <sym>Generic</sym>
   <type>Generic</type>
   <extensions>
     <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint" name="CP1 Innsbruck"
-        cutoff="2027-07-24T12:00:00+02:00" stop="30" label=" · by Sat 12:00 · Stop 30 min"/>
+        cutoff="2027-07-24T12:00:00+02:00" stop="30" desc="stamp at the bar"/>
   </extensions>
 </wpt>
 ```
@@ -218,14 +219,15 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
   - `stage`: `"true"` or `"false"`: whether a stage ends at the waypoint in
     GPeeks' table of stages. Left out when the kind decides: `checkpoint`,
     `food` and `lodging` end a stage, the other kinds do not. Devices ignore it.
-  - `label`: exactly what was appended to `<name>`, including the leading " · ".
-    GPeeks removes it from the name on opening. Without `label`, the name is
-    taken as it stands.
+  - `desc`: always write the original note, without device-specific text. Write
+    `desc=""` for an empty note. Read `<desc>` only if the attribute is absent.
+    An empty attribute keeps the note empty.
+  - `label`: older files store the suffix added to the name. Remove it on
+    reading only if the name ends with it.
   - `sym`: the original symbol of a waypoint that came from another program.
-- The name suffix exists because the Karoo shows nothing of an imported waypoint
-  but its name. Cut-off first ("by Sat 12:00"), then the stop ("Stop 4:00 h",
-  "Stop 30 min"; from an hour on as h:mm). For a device other than the Karoo
-  there is no suffix and no `label`.
+- For the Karoo, the first line of `<desc>` gives the cut-off, the planned stop
+  or both as plain text. The note starts on the next line. Without times, or for
+  other profiles, the description contains only the note.
 - `<cmt>` repeats cut-off and stop as text ("Cut-off <ISO>; Stop <n> min").
   GPeeks reads each of them from there only when the extension does not give it.
 - GPeeks calculates arrival times and margins from the assigned distances. A
@@ -233,9 +235,9 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
 - To rename a waypoint by hand, change `<name>` **and** the attribute `name`.
   Otherwise a new name that is the beginning of the old one is undone. The same
   goes for the [title of the route](#the-title-of-the-route).
-- To change a waypoint by hand, change the attribute **and** the name suffix,
-  `label` and `<cmt>` together, or remove suffix and `label` both: GPeeks writes
-  them again on its next save.
+- When editing a note, store the original in `gpeeks:waypoint` as `desc`. Build
+  `<desc>` from the saved note and the times for the selected profile. Update
+  `<cmt>` when the times change.
 - Escape `&`, `<`, `>` in text and also `"` in attributes.
 
 ## Hidden waypoints
@@ -262,7 +264,7 @@ programs do not see it.
   `<ele>` and `<desc>`.
 - `distance`, `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`.
   `stage` is kept and counts again once the waypoint is shown.
-- The name is the plain one: no suffix, no `label`, and there is no `<cmt>`.
+- The name is the plain one: no `label` or `<cmt>`.
 - In an attribute, also write a line break as `&#10;`.
 - One element per hidden waypoint, each on one line and closed with `/>`.
 - To hide a waypoint by hand, replace its `<wpt>` by such an element; to show
@@ -461,7 +463,7 @@ is about the bike, one number:
   for a bike, no `power`, `mass`, `bike` or `maxspeed` on foot.
 - `profile`: the device the waypoints are written for, `hammerhead_karoo`,
   `generic` or `garmin_edge_1050`, which is written as `generic`. It chooses the
-  column of "Kinds" and whether cut-off and stop stand behind the name.
+  column of "Kinds" and whether the cut-off and stop precede the note.
   `add_waypoints.py` reads it; a file without it is written for the Karoo, and a
   profile the script does not know with plain names. `includehidden="true"`
   beside it: see "Hidden waypoints". Both are the user's choice in GPeeks: keep

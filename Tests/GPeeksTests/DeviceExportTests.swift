@@ -53,9 +53,147 @@ extension AllTests {
             #expect(host.fittingSize.width <= 860)
         }
 
-        /// The Karoo has no type for a checkpoint and shows nothing of a waypoint but its name:
-        /// the stand-in type and what goes behind the name are what GPeeks changes. A program
-        /// that takes any type gets the plan as it is.
+        @Test func karooPinAllowsOneNameLineAndThreeDescriptionLines() throws {
+            var (track, waypoints) = try plan()
+            let id = waypoints[0].id
+            func warnings() -> [DeviceRow.Notice]? {
+                rows(waypoints, on: track, .hammerheadKaroo)[id]?.notices
+            }
+            waypoints[0].stop = nil
+            waypoints[0].name = "First"
+            waypoints[0].note = "One\nTwo\nThree"
+            #expect(warnings() == [])
+            waypoints[0].name = "First\nSecond"
+            #expect(warnings() == [.nameLineBreak])
+            waypoints[0].note = "One\n\nTwo\nThree"
+            #expect(warnings() == [.nameLineBreak, .descriptionMayBeCut(lines: 3, charactersPerLine: 25)])
+            #expect(rows(waypoints, on: track, .generic)[id]?.notices == [])
+            waypoints[0].hidden = true
+            #expect(warnings() == [])
+            waypoints[0].hidden = false
+            waypoints[0].name = String(repeating: "W", count: 50)
+            waypoints[0].note = String(repeating: "W", count: 75)
+            #expect(warnings() == [])
+            waypoints[0].name = String(repeating: "i", count: 51)
+            waypoints[0].note = String(repeating: "i", count: 76)
+            #expect(
+                warnings() == [.nameMayBeCut(characters: 50), .descriptionMayBeCut(lines: 3, charactersPerLine: 25)])
+            waypoints[0].name = "Well"
+            waypoints[0].note = String(repeating: "i", count: 25) + "\nTwo\nThree"
+            #expect(warnings() == [])
+            waypoints[0].note = String(repeating: "i", count: 26) + "\nTwo\nThree"
+            #expect(warnings() == [.descriptionMayBeCut(lines: 3, charactersPerLine: 25)])
+            waypoints[0].stop = 900
+            waypoints[0].note = "One\nTwo"
+            #expect(warnings() == [])
+            waypoints[0].note = "One\nTwo\nThree"
+            #expect(warnings() == [.descriptionMayBeCut(lines: 3, charactersPerLine: 25)])
+            waypoints[0].cutoff = Date(timeIntervalSince1970: 1_816_336_800)
+            waypoints[0].note = "One\nTwo"
+            #expect(warnings() == [.descriptionMayBeCut(lines: 3, charactersPerLine: 25)])
+            waypoints[0].note = "One"
+            #expect(warnings() == [])
+        }
+
+        @Test func pinWarningsFollowTheSelectedProfilesLimits() throws {
+            var (track, waypoints) = try plan()
+            let profile = DeviceProfile(
+                id: "compact", title: "Compact", shortName: "Compact", isDevice: true,
+                gpxTypes: DeviceProfile.generic.gpxTypes, timers: .ownFieldsOnly,
+                notices: [.pinText(nameCharacters: 10, descriptionLines: 2, charactersPerLine: 10)])
+            waypoints[0].name = "Wide words here"
+            waypoints[0].note = String(repeating: "i", count: 21)
+            let id = waypoints[0].id
+            let warnings = rows(waypoints, on: track, profile)[id]?.notices
+            #expect(warnings == [.nameMayBeCut(characters: 10), .descriptionMayBeCut(lines: 2, charactersPerLine: 10)])
+        }
+
+        @Test func newKarooPinKeepsTimesBeforeTheNoteAcrossSaves() throws {
+            let previous = Format.locale
+            Format.locale = Locale(identifier: "en_GB")
+            defer { Format.locale = previous }
+            let source = try Fixture.file(Fixture.line())
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            var point = waypoints[0]
+            point.source = nil
+            point.id = 99
+            point.name = "Café by the harbour with a view of the old pier"
+            point.cutoff = Date(timeIntervalSince1970: 1_816_423_200)
+            point.stop = 900
+            point.note = "Tea & cake\nAt the pier"
+            waypoints.append(point)
+            let settings = FileSettings(start: nil, dayNight: false, profile: .hammerheadKaroo, export: .shown)
+            let target = source.deletingLastPathComponent().appendingPathComponent("karoo.gpx")
+            try GPXWriter.write(waypoints, settings: settings, source: source, to: target, in: berlin)
+            let text = try String(contentsOf: target, encoding: .utf8)
+            #expect(text.contains("<name>\(point.name)</name>"))
+            #expect(text.contains("<desc>by Sat 12:00 · Stop 15 min\nTea &amp; cake\nAt the pier</desc>"))
+            #expect(text.contains(#"desc="Tea &amp; cake&#10;At the pier""#))
+            let back = try GPXLoader.load(url: target).waypoints
+            #expect(back.first { $0.name == point.name }?.note == point.note)
+            let again = target.deletingLastPathComponent().appendingPathComponent("again.gpx")
+            try GPXWriter.write(back, settings: settings, source: target, to: again, in: berlin)
+            let saved = try String(contentsOf: again, encoding: .utf8)
+            #expect(saved.contains("<desc>by Sat 12:00 · Stop 15 min\nTea &amp; cake\nAt the pier</desc>"))
+        }
+
+        @Test(arguments: [
+            (false, false, nil as String?, nil as String?),
+            (false, false, "Well", "Well"),
+            (false, true, nil, "Stop 15 min"),
+            (false, true, "Well", "Stop 15 min\nWell"),
+            (true, false, nil, "by Sat 12:00"),
+            (true, false, "Well", "by Sat 12:00\nWell"),
+            (true, true, nil, "by Sat 12:00 · Stop 15 min"),
+            (true, true, "Well", "by Sat 12:00 · Stop 15 min\nWell"),
+        ])
+        func karooExportImportExport(cutoff: Bool, stop: Bool, note: String?, description: String?) throws {
+            let previous = Format.locale
+            Format.locale = Locale(identifier: "en_GB")
+            defer { Format.locale = previous }
+            let source = try Fixture.file(Fixture.line())
+            var points = try GPXLoader.load(url: source).waypoints
+            points[0].note = note
+            points[0].stop = stop ? 900 : nil
+            points[0].cutoff = cutoff ? Date(timeIntervalSince1970: 1_816_423_200) : nil
+            let settings = FileSettings(start: nil, dayNight: false, profile: .hammerheadKaroo, export: .shown)
+            var input = source
+            for name in ["first.gpx", "second.gpx"] {
+                let target = try Fixture.file("", name: name)
+                try GPXWriter.write(points, settings: settings, source: input, to: target, in: berlin)
+                let text = try String(contentsOf: target, encoding: .utf8)
+                let pin = try #require(text.components(separatedBy: "<wpt ").dropFirst().first)
+                #expect(pin.contains(" desc=\"\(note ?? "")\""))
+                if let description {
+                    #expect(pin.contains("<desc>\(description)</desc>"))
+                } else {
+                    #expect(!pin.contains("<desc>"))
+                }
+                points = try GPXLoader.load(url: target).waypoints
+                #expect(points[0].note == note)
+                #expect(points[0].stop == (stop ? 900 : nil))
+                #expect(points[0].cutoff?.timeIntervalSince1970 == (cutoff ? 1_816_423_200 : nil))
+                input = target
+            }
+        }
+
+        @Test func importedNotesBecomeOriginalNotesForEveryProfile() throws {
+            let source = FixtureFilesTests.url("waypoints/karoo-descriptions.gpx")
+            let waypoints = try GPXLoader.load(url: source).waypoints
+            for profile in DeviceProfile.all {
+                let settings = FileSettings(start: nil, dayNight: false, profile: profile, export: .shown)
+                let target = try Fixture.file("", name: profile.id + ".gpx")
+                try GPXWriter.write(waypoints, settings: settings, source: source, to: target, in: berlin)
+                let text = try String(contentsOf: target, encoding: .utf8)
+                #expect(text.contains(#" desc="""#))
+                #expect(!text.contains("Text edited on the device"))
+                #expect(text.contains(#" desc="Stop 10 min""#))
+                #expect(text.contains("<desc>  Gate \"A\"\nBack door  </desc>"))
+                #expect(!text.contains("Shortened text"))
+                #expect(try GPXLoader.load(url: target).waypoints.map(\.note) == waypoints.map(\.note))
+            }
+        }
+
         @Test func aRowSaysWhatIsChangedForTheDevice() throws {
             let (track, waypoints) = try plan()
             let karoo = rows(waypoints, on: track, .hammerheadKaroo)
@@ -64,16 +202,16 @@ extension AllTests {
             #expect(well.exported)
             #expect(well.type == "Water")
             #expect(!well.typeChanged)
-            #expect(well.label == " · Stop 15 min")
+            #expect(well.timingText == "Stop 15 min")
             #expect(pass.type == "Generic")
             #expect(pass.typeChanged)
-            #expect(pass.label == nil)
+            #expect(pass.timingText == nil)
 
             let generic = rows(waypoints, on: track, .generic)
             let plainPass = try #require(generic[waypoints[1].id])
             #expect(plainPass.type == "Control")
             #expect(!plainPass.typeChanged)
-            #expect(generic[waypoints[0].id]?.label == nil)
+            #expect(generic[waypoints[0].id]?.timingText == nil)
         }
 
         /// What a row says is written is what the file gets, for every profile.
@@ -88,7 +226,10 @@ extension AllTests {
                 let rows = rows(waypoints, on: track, profile)
                 for waypoint in waypoints {
                     let row = try #require(rows[waypoint.id])
-                    #expect(text.contains("<name>\(waypoint.name)\(row.label ?? "")</name>"), "\(profile.id)")
+                    #expect(text.contains("<name>\(waypoint.name)</name>"), "\(profile.id)")
+                    if let times = row.timingText {
+                        #expect(text.contains("<desc>\(times)\nBehind the church</desc>"))
+                    }
                     #expect(text.contains("<sym>\(row.type)</sym>\n    <type>\(row.type)</type>"), "\(profile.id)")
                 }
             }
@@ -99,11 +240,11 @@ extension AllTests {
             waypoints[0].hidden = true
             let left = try #require(rows(waypoints, on: track, .hammerheadKaroo, .shown)[waypoints[0].id])
             #expect(!left.exported)
-            #expect(left.label == nil)
+            #expect(left.timingText == nil)
             #expect(left.notices.isEmpty)
             let taken = try #require(rows(waypoints, on: track, .hammerheadKaroo, .all)[waypoints[0].id])
             #expect(taken.exported)
-            #expect(taken.label == " · Stop 15 min")
+            #expect(taken.timingText == "Stop 15 min")
         }
 
         /// The Hammerhead Dashboard showed one marker for two waypoints at the same coordinates.
@@ -197,7 +338,7 @@ extension AllTests {
 
             let planned = rows(waypoints, on: track, edge, start: start)
             let well = try #require(planned[waypoints[0].id])
-            #expect(well.label == nil)
+            #expect(well.timingText == nil)
             #expect(well.type == "Water")
             #expect(well.course == DeviceRow.Course(type: .water, standIn: false, cutoff: nil, rest: 900))
             #expect(

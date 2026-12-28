@@ -379,6 +379,14 @@ add("waypoints", "cut-names.gpx", "A route title and waypoint names that a devic
         + wpt(*along(7000), "Rest 👩", "Generic", own='kind="other" name="Rest 👩‍🚒 point"')
         + wpt(*along(8000), 'Café "Tide" & Co', "Food", own='kind="food" name="Café &quot;Tide&quot; &amp; Co"'),
         f"    <extensions>\n{TITLE}    </extensions>\n"))
+simple("waypoints", "karoo-descriptions.gpx", "A waypoint can carry the rider's note and a separate description for the device.",
+       "The first two notes come from the extension, even if the device text differs. The third note stays empty. The fourth comes from the GPX description. The last note only exists in the extension.", LINE,
+       wpt(*along(1000), "Harbour", "Food", own='kind="food" cutoff="2027-07-24T12:00:00+02:00" stop="15" desc="Tea &amp; cake&#10;At the pier"',
+           desc="by Sat 12:00 · Stop 15 min\nTea & cake\nAt the pier")
+       + wpt(*along(2000), "Well", "Water", own='kind="water" desc="  Gate &quot;A&quot;&#10;Back door  "', desc="Shortened text")
+       + wpt(*along(3000), "Gate", "Generic", own='kind="other" stop="10" desc=""', desc="Text edited on the device")
+       + wpt(*along(4000), "Bakery", "Food", own='kind="food" stop="10"', desc="Stop 10 min")
+       + wpt(*along(5000), "Pass", "Summit", own='kind="summit" desc="Bring a jacket"'))
 simple("waypoints", "at-the-ends.gpx", "A waypoint exactly at the start, one exactly at the finish, and both again 30 m beside them.",
        "Markers and the Start/Finish flags do not cover each other; times at km 0 and at the end.", LINE,
        wpt(*along(0), "At the start", "Food", own='kind="food" stop="20"') + wpt(*along(0, 30), "Beside the start", "Parking", own='kind="parking"')

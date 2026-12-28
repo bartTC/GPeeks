@@ -336,7 +336,7 @@ extension AllTests {
             #expect(text.contains("<time>2026-05-01T10:00:00Z</time>"))
             #expect(text.contains(#"<link href="https://example.org/well"><text>Photo</text></link>"#))
             #expect(text.contains(#"<other:tag xmlns:other="urn:other">kept</other:tag>"#))
-            #expect(text.contains("<desc>Behind the church</desc>"))
+            #expect(text.contains(" · Stop 30 min\nBehind the church</desc>"))
             #expect(text.contains("creator=\"Somebody else\""))
             #expect(try trackText(target) == trackText(source))
         }

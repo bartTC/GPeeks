@@ -282,7 +282,13 @@ struct DeviceTable: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(name(waypoint, fate))
+                    Text(verbatim: waypoint.name).foregroundStyle(.secondary)
+                    if let times = fate.timingText {
+                        marked(Text(verbatim: times).font(.callout), true)
+                    }
+                    if target.timers == .inDescription, let note = waypoint.note {
+                        Text(verbatim: note).font(.callout).foregroundStyle(.secondary)
+                    }
                     if let course = fate.course {
                         Text(text(course)).font(.callout)
                         if let cutoff = course.cutoff, let missing = text(cutoff) {
@@ -335,17 +341,6 @@ struct DeviceTable: View {
         }
     }
 
-    /// The name as it is written, with what the profile adds behind it set off. One text, so
-    /// that a long name breaks into a second line and its end is not cut off.
-    private func name(_ waypoint: Waypoint, _ fate: DeviceRow) -> AttributedString {
-        var name = AttributedString(waypoint.name)
-        name.foregroundColor = .secondary
-        guard let label = fate.label else { return name }
-        var added = AttributedString(label)
-        added.backgroundColor = Color.accentColor.opacity(0.2)
-        return name + added
-    }
-
     /// Sets off what GPeeks writes otherwise than the plan has it.
     private func marked(_ text: some View, _ changed: Bool) -> some View {
         text
@@ -366,6 +361,11 @@ struct DeviceTable: View {
         switch notice {
         case .oneMarker(let other): return String(format: L("One marker together with %@"), other)
         case .nameCut(let name): return String(format: L("Name cut to %@"), name)
+        case .nameMayBeCut(let characters):
+            return String(format: L("Name may be cut off after about %d characters"), characters)
+        case .nameLineBreak: return L("Name contains a line break")
+        case .descriptionMayBeCut(let lines, let width):
+            return String(format: L("Description may be cut off (%d lines of about %d characters)"), lines, width)
         case .movedToFirstVisit(let metres):
             return String(format: L("Shown on the way out at %@"), Format.km(metres))
         case .notShown: return L("Not shown on the device")

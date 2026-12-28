@@ -10,8 +10,8 @@ Usage: add_waypoints.py ROUTE.gpx WAYPOINTS.json [--out COPY.gpx]
 
 The waypoints are written for the device the file names in the profile attribute of
 gpeeks:settings, as GPeeks writes them on its next save: for hammerhead_karoo with the
-Karoo's types and with cut-off and stop behind the name, for any other profile with plain
-types and the name alone. A file that names no device is written for the Karoo. --profile
+Karoo's types and with cut-off and stop before the note, for any other profile with plain
+types and the note alone. A file that names no device is written for the Karoo. --profile
 writes for another device than the file's, and leaves the file's settings as they are.
 
 WAYPOINTS.json is a list of objects:
@@ -114,11 +114,10 @@ def element(wp, lat, lon, target, distance):
         parts.append(f"by {DAYS[when.weekday()]} {when:%H:%M}")
     if stop > 0:
         parts.append(f"Stop {stop_text(stop)}")
-    # The Karoo shows nothing of a waypoint but its name, so cut-off and stop go there too.
-    label = DOT + DOT.join(parts) if parts and target == "karoo" else ""
+    timing_text = DOT.join(parts) if target == "karoo" else ""
 
     lines = ['<wpt lat="%.6f" lon="%.6f">' % (lat, lon)]
-    lines.append("    <name>%s</name>" % escape(wp["name"] + label))
+    lines.append("    <name>%s</name>" % escape(wp["name"]))
     comment = []
     if cutoff:
         comment.append("Cut-off " + cutoff)
@@ -126,8 +125,9 @@ def element(wp, lat, lon, target, distance):
         comment.append("Stop %d min" % stop)
     if comment:
         lines.append("    <cmt>%s</cmt>" % "; ".join(comment))
-    if wp.get("note"):
-        lines.append("    <desc>%s</desc>" % escape(wp["note"]))
+    description = "\n".join(filter(None, [timing_text, wp.get("note")]))
+    if description:
+        lines.append("    <desc>%s</desc>" % escape(description))
     symbol = (KAROO if target == "karoo" else PLAIN)[kind]
     lines.append("    <sym>%s</sym>" % symbol)
     lines.append("    <type>%s</type>" % symbol)
@@ -140,8 +140,7 @@ def element(wp, lat, lon, target, distance):
         own += f' distance="{distance:.2f}"'
     if isinstance(wp.get("stage"), bool):
         own += ' stage="%s"' % ("true" if wp["stage"] else "false")
-    if label:
-        own += ' label="%s"' % attribute(label)
+    own += ' desc="%s"' % attribute(wp.get("note") or "")
     lines += ["    <extensions>", "      " + own + "/>", "    </extensions>", "  </wpt>"]
     return "\n".join(lines)
 

@@ -114,25 +114,25 @@ enum GPXWriter {
         }
     }
 
-    /// What is added to a waypoint's name in the file, for a device that shows the name of an
-    /// imported waypoint and nothing else of it (DeviceProfile.Timers): the cut-off and the
-    /// stop. GPeeks' own element says what was added (label), and reading the file takes it
-    /// off again.
-    static func label(
-        for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, profile: DeviceProfile = .lastUsed
-    ) -> String? {
-        guard profile.timers == .inName else { return nil }
+    /// The Karoo shows the beginning of the description. Keep the times ahead of the rider's note.
+    static func timingText(for waypoint: Waypoint, in zone: TimeZone, profile: DeviceProfile) -> String? {
+        guard profile.timers == .inDescription else { return nil }
         var parts: [String] = []
         if let cutoff = waypoint.cutoff { parts.append(String(format: L("by %@"), Format.clock(cutoff, in: zone))) }
         if let stop = waypoint.stop, stop > 0 { parts.append(String(format: L("Stop %@"), Format.stop(stop))) }
-        return parts.isEmpty ? nil : " · " + parts.joined(separator: " · ")
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    static func ownElement(
-        for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, profile: DeviceProfile = .lastUsed
-    ) -> String {
+    static func description(note: String?, times: String?) -> String? {
+        guard let note, !note.isEmpty else { return times }
+        return times.map { $0 + "\n" + note } ?? note
+    }
+
+    private static func ownElement(for waypoint: Waypoint, in zone: TimeZone) -> String {
         var text = "<gpeeks:waypoint xmlns:gpeeks=\"\(namespace)\" kind=\"\(waypoint.kind.rawValue)\""
         if !waypoint.name.isEmpty { text += " name=\"\(attribute(waypoint.name))\"" }
+        // A missing attribute imports the device description, which may contain only the Karoo times.
+        text += " desc=\"\(attribute(waypoint.note ?? ""))\""
         if let cutoff = waypoint.cutoff { text += " cutoff=\"\(Self.text(for: cutoff, in: zone))\"" }
         if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
         // Only where hidden waypoints are written for the device too (WaypointExport.all).
@@ -140,7 +140,6 @@ enum GPXWriter {
         if let metres = waypoint.selectedDistance { text += String(format: " distance=\"%.2f\"", metres) }
         if let stage = waypoint.stageEnd { text += " stage=\"\(stage)\"" }
         if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
-        if let label = label(for: waypoint, in: zone, profile: profile) { text += " label=\"\(attribute(label))\"" }
         return text + "/>"
     }
 
@@ -234,7 +233,7 @@ enum GPXWriter {
             .sorted(by: { $0.range.lowerBound > $1.range.lowerBound })
         { remove(own) }
 
-        let shown = escape(waypoint.name + (label(for: waypoint, in: zone, profile: profile) ?? ""))
+        let shown = escape(waypoint.name)
         if let name = child("name") {
             text.replaceSubrange(name.range, with: "<name>\(shown)</name>")
         } else {
@@ -254,10 +253,12 @@ enum GPXWriter {
         } else if let comment, let name = child("name") {
             text.insert(contentsOf: "\n    " + comment, at: name.range.upperBound)
         }
-        let note = waypoint.note.flatMap { $0.isEmpty ? nil : "<desc>" + escape($0) + "</desc>" }
+        let times = timingText(for: waypoint, in: zone, profile: profile)
+        let description = description(note: waypoint.note, times: times)
+        let note = description.map { "<desc>" + escape($0) + "</desc>" }
         if let field = child("desc") {
             if let note {
-                if XMLText.content(of: field, in: text) != waypoint.note {
+                if XMLText.content(of: field, in: text) != description {
                     text.replaceSubrange(field.range, with: note)
                 }
             } else {
@@ -277,7 +278,7 @@ enum GPXWriter {
                 contentsOf: "    <sym>\(device)</sym>\n    <type>\(device)</type>\n",
                 at: XMLText.lineStart(before: before, in: text))
         }
-        let own = "      " + ownElement(for: waypoint, in: zone, profile: profile) + "\n"
+        let own = "      " + ownElement(for: waypoint, in: zone) + "\n"
         if let extensions = child("extensions") {
             if extensions.closing != nil {
                 let at = XMLText.afterOpeningLine(extensions.opening.upperBound, in: text)
@@ -766,15 +767,17 @@ enum GPXWriter {
                 format: "<wpt lat=\"%.6f\" lon=\"%.6f\">", waypoint.coordinate.latitude, waypoint.coordinate.longitude)
         ]
         if let elevation = waypoint.elevation { lines.append(String(format: "    <ele>%.1f</ele>", elevation)) }
-        lines.append(
-            "    <name>\(escape(waypoint.name + (label(for: waypoint, in: zone, profile: profile) ?? "")))</name>")
+        lines.append("    <name>\(escape(waypoint.name))</name>")
         if let comment = commentText(for: waypoint, in: zone) { lines.append("    <cmt>\(comment)</cmt>") }
-        if let note = waypoint.note, !note.isEmpty { lines.append("    <desc>\(escape(note))</desc>") }
+        let times = timingText(for: waypoint, in: zone, profile: profile)
+        if let note = description(note: waypoint.note, times: times) {
+            lines.append("    <desc>\(escape(note))</desc>")
+        }
         let name = escape(waypoint.kind.gpxName(for: profile))
         lines.append("    <sym>\(name)</sym>")
         lines.append("    <type>\(name)</type>")
         lines.append("    <extensions>")
-        lines.append("      \(ownElement(for: waypoint, in: zone, profile: profile))")
+        lines.append("      \(ownElement(for: waypoint, in: zone))")
         lines.append("    </extensions>")
         lines.append("  </wpt>")
         return lines.joined(separator: "\n")

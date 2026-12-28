@@ -97,14 +97,15 @@ their original XML, including foreign fields. Other compatibility limits are in
 ```xml
 <wpt lat="47.265400" lon="11.392800">
   <ele>574.0</ele>
-  <name>CP1 Innsbruck · by Sat 12:00 · Stop 30 min</name>
+  <name>CP1 Innsbruck</name>
   <cmt>Cut-off 2027-07-24T12:00:00+02:00; Stop 30 min</cmt>
-  <desc>stamp at the bar</desc>
+  <desc>by Sat 12:00 · Stop 30 min
+stamp at the bar</desc>
   <sym>Generic</sym>
   <type>Generic</type>
   <extensions>
     <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint" name="CP1 Innsbruck"
-        cutoff="2027-07-24T12:00:00+02:00" stop="30" label=" · by Sat 12:00 · Stop 30 min"/>
+        cutoff="2027-07-24T12:00:00+02:00" stop="30" desc="stamp at the bar"/>
   </extensions>
 </wpt>
 ```
@@ -118,15 +119,14 @@ GPeeks, and on reading the third wins.
 | ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `lat`, `lon`      | the place, six decimals                                                       | the place; a waypoint at no place on Earth is left out               |
 | `<ele>`           | the height of the track there, one decimal; none for a waypoint off the track | the height, if between −500 and 9000 m                               |
-| `<name>`          | the name, and for the Karoo the cut-off and the stop behind it                | the name, as in [Original names](#original-names)                    |
+| `<name>`          | the full name                                                                 | the name, as in [Original names](#original-names)                    |
 | `<cmt>`           | `Cut-off <ISO 8601>; Stop <n> min`, the parts that the waypoint has           | cut-off and stop, each only where `gpeeks:waypoint` does not give it |
-| `<desc>`          | the note                                                                      | the note                                                             |
+| `<desc>`          | the note with any Karoo times first                                           | the note when the extension has no `desc` attribute                  |
 | `<sym>`, `<type>` | both the same text: the device's name for the kind                            | the kind, where there is no `gpeeks:waypoint`                        |
 
-- The name suffix exists because the Karoo shows nothing of an imported waypoint
-  but its name. Cut-off first ("by Sat 12:00"), then the stop ("Stop 4:00 h",
-  "Stop 30 min"), each led by " · ", in the language of the app. For any other
-  device there is no suffix.
+- For the Karoo, the first line of `<desc>` gives the cut-off, the planned stop
+  or both as plain text. The note starts on the next line. Without times, or for
+  other profiles, the description contains only the note.
 - A `<cmt>` that is not GPeeks' own text is somebody else's comment and stays as
   it is.
 - Waypoints stand before the first `<trk>` or `<rte>`, in the order of the
@@ -143,17 +143,34 @@ GPeeks, and on reading the third wins.
 | `stop`     | whole minutes, above 0                         | the planned stay                                                                                                                         |
 | `stage`    | `true` or `false`                              | whether a stage ends here; left out where the kind decides (`checkpoint`, `food`, `lodging`, `camping`, `ferry` and `transport` end one) |
 | `sym`      | text                                           | the symbol the waypoint came with from another program                                                                                   |
-| `label`    | text                                           | exactly what was added to `<name>`, with the leading " · "; taken off the name on reading                                                |
+| `desc`     | text                                           | the original waypoint note, including line breaks, without device-specific text                                                          |
+| `label`    | text                                           | the suffix added to `<name>` in older files, including its leading " · "                                                                 |
 | `hidden`   | `true`                                         | the waypoint is hidden; only with `includehidden`, see below                                                                             |
 
-`kind` is always there, and `name` in every waypoint that has one; each of the
-others is left out when it has nothing to say. A cut-off is written with the
-offset of the time zone the track is in.
+GPeeks writes `kind` and `desc` for every `gpeeks:waypoint` and `name` for every
+waypoint that has one. A cut-off includes the UTC offset of the track’s time
+zone.
 
 Reading is forgiving: a `kind` GPeeks does not know, or a `<wpt>` without the
 element, gets its kind from `<sym>`, `<type>` and the name (`WaypointMapping`).
 A `cutoff` that is no such time and a `stop` that is no number above 0 count as
 not there. A `label` the name does not end with is ignored.
+
+### Waypoint notes
+
+GPeeks and Companion read the original note from the `desc` attribute of
+`gpeeks:waypoint`. An explicit `desc=""` keeps the note empty, even when
+`<desc>` contains times or text added by another program. This prevents a
+planned stop from appearing twice on the next export.
+
+Only a missing attribute makes the GPX description the note. This covers files
+from other programs and GPeeks 1.0 to 1.2. The next save stores that note in the
+extension.
+
+The [Karoo](hammerhead-karoo.md#notes) profile warns if a name contains a line
+break or exceeds 50 characters. It estimates three lines of 25 characters each
+for the entire description, including times and spaces. Each explicit line break
+starts a new line. The GPX keeps the full text.
 
 ### Original names
 
@@ -269,7 +286,7 @@ So a hidden waypoint is no `<wpt>`:
   current GPeeks fields. Treat it as opaque data; it is not shown on a device.
 - `distance`, `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`.
   `stage` is kept and counts again once the waypoint is shown.
-- The name is the plain one: there is no suffix, no `label` and no `<cmt>`.
+- The name is the plain one: there is no `label` or `<cmt>`.
 - One element for each hidden waypoint. A line break in an attribute is written
   as `&#10;`, a tab as `&#9;`.
 
@@ -316,7 +333,7 @@ A route on foot has the speed on the flat in place of what is about the bike:
 | `pause`         | minutes, 0 or more                                | stopped per hour in motion                                                                                                                                                                                             |
 | `fatigue`       | per cent, 0 or more                               | lost per hour in motion: of the starting power on a bike, of the starting speed on foot                                                                                                                                |
 | `offset`        | km/h, may be negative                             | added to the speed on every stretch; left out when 0                                                                                                                                                                   |
-| `profile`       | `generic`, `hammerhead_karoo`, `garmin_edge_1050` | the device the waypoints are written for: it chooses their `<sym>` and `<type>` in [The kinds](#the-kinds) and whether cut-off and stop stand behind the name                                                          |
+| `profile`       | `generic`, `hammerhead_karoo`, `garmin_edge_1050` | the device the waypoints are written for: it chooses their `<sym>` and `<type>` in [The kinds](#the-kinds) and whether the cut-off and stop precede the note                                                           |
 | `includehidden` | `true`                                            | hidden waypoints are written as `<wpt>` too, so that the device shows them; left out otherwise, see [A hidden waypoint](#a-hidden-waypoint)                                                                            |
 
 - One element for each file. `sport`, `daynight`, `profile` and the attributes

@@ -7,6 +7,12 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-28] Preserved original waypoint notes in the GPX extension, including
+  empty notes, when a device needs a different description.
+- [2026-12-28] Moved Karoo cut-offs and stops from waypoint names to the start
+  of the description and added export warnings for names and notes that may be
+  cut off on the map.
+
 ### [1.2] - 2026-12-28
 
 Introduces **Export for Device**. Before you save the route, you can check which
@@ -126,6 +132,7 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-28] Kept the times added for Karoo map pins out of waypoint notes.
 - [2026-12-28] Added local editing of start times, cut-offs, waypoint names and
   types, and ride and waypoint notes.
 - [2026-12-28] Fixed conflicting time margins when a GPX waypoint at the finish
@@ -209,6 +216,8 @@ plan is saved in the GPX file itself.
 
 ## Skill
 
+- [2026-12-28] Moved Karoo cut-offs and stops to the start of the waypoint
+  description in `add_waypoints.py`.
 - [2026-12-27] Changed `add_waypoints.py` to write for the device the file
   names; `--profile` replaces `--target`.
 

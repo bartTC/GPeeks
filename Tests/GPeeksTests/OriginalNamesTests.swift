@@ -89,7 +89,6 @@ extension AllTests {
             let saved = try Fixture.saved(waypoints, from: source)
             let text = try text(saved)
             #expect(text.contains(#" name="Tom &amp; &quot;Jerry&quot; &lt;1&gt;&#10;Well""#))
-            // Without the stop that the Karoo gets behind the name.
             #expect(text.contains(#" name="CP1 Mountain Pass""#))
             #expect(try GPXLoader.load(url: saved).waypoints.map(\.name) == waypoints.map(\.name))
         }

@@ -24,8 +24,11 @@ extension DeviceProfile {
             .parking: "Parking",
             // The dashboard has types Ferry and Transit Center, but its import drops a waypoint of either name.
             .toilet: "Generic", .checkpoint: "Generic", .ferry: "Generic", .transport: "Generic", .other: "Generic",
-        ], timers: .inName,
-        notices: [.oneMarkerForOnePlace, .notesNotShown])
+        ], timers: .inDescription,
+        notices: [
+            .oneMarkerForOnePlace, .pinText(nameCharacters: 50, descriptionLines: 3, charactersPerLine: 25),
+            .notesNotShown,
+        ])
 
     /// The Garmin Edge, by way of Garmin Connect, where both files were tried in December 2026.
     /// The id names the Edge 1050, the model the profile is for; the title names the family,
@@ -55,20 +58,19 @@ struct DeviceProfile: Identifiable, Hashable {
     enum Timers {
         /// Nowhere else.
         case ownFieldsOnly
-        /// Added to the name: the device shows the name of an imported waypoint and nothing
-        /// else of it.
-        case inName
+        /// Plain text at the beginning of the waypoint description.
+        case inDescription
         /// In the course points of a FIT course, which is exported beside the GPX file.
         case inCourse
     }
 
-    /// What the device was seen to do with a file that the file does not say itself, in the web
-    /// service of its maker (Documentation/hammerhead-karoo.md, Documentation/garmin-edge.md):
-    /// the window takes what the service shows for what the device shows. Kept by hand;
-    /// each is a condition with its numbers, which DeviceRow checks for every waypoint.
+    /// Behaviour observed on the device or in its route library. See the device guides
+    /// in Documentation for the examples behind each notice.
     enum Notice: Hashable {
         /// Waypoints at one place get a single marker between them.
         case oneMarkerForOnePlace
+        /// A single-line name and a description that preserves line breaks. Character counts are estimates.
+        case pinText(nameCharacters: Int, descriptionLines: Int, charactersPerLine: Int)
         /// Waypoints this many metres or more from the track were seen to be missing, and
         /// nearer ones to arrive.
         case besideTrack(missingFrom: Double)
