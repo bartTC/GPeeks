@@ -167,7 +167,8 @@ ends a stage
 
 device
 
-: The GPS device the waypoints are written for. In the code: `WaypointTarget`.
+: The GPS device the waypoints of a route are written for, kept in the file. In
+the code: `DeviceProfile`.
 
 ## The plan
 

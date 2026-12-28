@@ -66,9 +66,9 @@ Calculated times, climbs and suggested places of supply
   distances, arrivals, cut-off margins, stages, climbs and the time estimate on
   opening. An assistant can request these results from the
   [MCP server](mcp-server.md).
-- **No settings of the app.** Colours, the kind of map, what the map shows, the
-  device waypoints are written for, the limit for "off the track" are in the
-  app's settings and are the same for every file.
+- **No settings of the app.** Colours, the kind of map, what the map shows and
+  the limit for "off the track" are in the app's settings and are the same for
+  every file.
 - **No state of the window.** Zoom, selection and undo are gone when the file is
   closed.
 - **Regional maps and individual ways.** Only the surface classes travel with
@@ -125,8 +125,8 @@ GPeeks, and on reading the third wins.
 
 - The name suffix exists because the Karoo shows nothing of an imported waypoint
   but its name. Cut-off first ("by Sat 12:00"), then the stop ("Stop 4:00 h",
-  "Stop 30 min"), each led by " · ", in the language of the app. For the target
-  "Plain names" there is no suffix.
+  "Stop 30 min"), each led by " · ", in the language of the app. For any other
+  device there is no suffix.
 - A `<cmt>` that is not GPeeks' own text is somebody else's comment and stays as
   it is.
 - Waypoints stand before the first `<trk>` or `<rte>`, in the order of the
@@ -144,7 +144,7 @@ GPeeks, and on reading the third wins.
 | `stage`    | `true` or `false`                              | whether a stage ends here; left out where the kind decides (`checkpoint`, `food`, `lodging`, `camping`, `ferry` and `transport` end one) |
 | `sym`      | text                                           | the symbol the waypoint came with from another program                                                                                   |
 | `label`    | text                                           | exactly what was added to `<name>`, with the leading " · "; taken off the name on reading                                                |
-| `hidden`   | `true`                                         | the waypoint is hidden; only with "All, the hidden ones too", see below                                                                  |
+| `hidden`   | `true`                                         | the waypoint is hidden; only with `includehidden`, see below                                                                             |
 
 `kind` is always there, and `name` in every waypoint that has one; each of the
 others is left out when it has nothing to say. A cut-off is written with the
@@ -238,7 +238,10 @@ coordinates at the same distance can still pass the check.
 | `fuel`       | Food                   | Gas Station            |
 | `other`      | Generic                | Generic                |
 
-The "Waypoints for the device" setting on the Mac chooses which column to write.
+The `profile` in [the settings of the route](#the-settings-of-the-route) chooses
+the column: `hammerhead_karoo` the first, `generic` and `garmin_edge_1050` the
+second. For the Garmin Edge the types of its own are in
+[the FIT course](#the-fit-course-for-a-garmin-edge).
 [Hammerhead Karoo](hammerhead-karoo.md#types-and-symbols) shows which GPX types
 appear on the Dashboard map. [Garmin Edge](garmin-edge.md#types-and-symbols)
 shows which plain names Garmin Connect recognises on import.
@@ -270,9 +273,12 @@ So a hidden waypoint is no `<wpt>`:
 - One element for each hidden waypoint. A line break in an attribute is written
   as `&#10;`, a tab as `&#9;`.
 
-With the app's setting "All, the hidden ones too" a hidden waypoint is a `<wpt>`
-like the others, with `hidden="true"` in its `gpeeks:waypoint`, and devices show
-it. GPeeks reads both forms and writes the one its setting says.
+With `includehidden="true"` in
+[the settings of the route](#the-settings-of-the-route) a hidden waypoint is a
+`<wpt>` like the others, and `gpeeks:waypoint` in its `<extensions>` has
+`hidden="true"`. GPX itself has no such attribute: devices show the waypoint,
+and only GPeeks and Companion hide it. GPeeks reads both forms and writes the
+one the settings say.
 
 ## The settings of the route
 
@@ -281,7 +287,8 @@ it. GPeeks reads both forms and writes the one its setting says.
   <extensions>
     <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
         daynight="true" cutoff="2027-07-24T12:00:00+02:00" sport="cycling" power="150" mass="90"
-        bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
+        bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"
+        profile="hammerhead_karoo"/>
   </extensions>
 </metadata>
 ```
@@ -290,28 +297,31 @@ A route on foot has the speed on the flat in place of what is about the bike:
 
 ```xml
 <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-    daynight="true" sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"/>
+    daynight="true" sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"
+    profile="generic"/>
 ```
 
-| Attribute   | Value                                  | Meaning                                                                                                                                                                                                                |
-| ----------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start`     | ISO 8601 with offset                   | the planned start; left out when there is none                                                                                                                                                                         |
-| `daynight`  | `true` or `false`                      | whether day and night are shaded in the profile; `true` only with a start                                                                                                                                              |
-| `cutoff`    | ISO 8601 with offset                   | when the finish closes; left out when there is none. It needs no start; moving the start in GPeeks to another day moves it by as many days, a time on the same day not at all. No device sees it: it is not a waypoint |
-| `sport`     | `cycling`, `hiking`, `running`         | what the route is for: it says which model the time estimate uses and which of the attributes below the element has                                                                                                    |
-| `power`     | watts, at least 1                      | cycling: average power while riding, at the start of the ride                                                                                                                                                          |
-| `mass`      | kg, at least 1                         | cycling: rider, bike and luggage together                                                                                                                                                                              |
-| `bike`      | `road`, `gravel`, `loaded`, `mountain` | cycling: sets air drag and rolling resistance                                                                                                                                                                          |
-| `maxspeed`  | km/h, at least 1                       | cycling: the fastest the rider lets the bike run downhill                                                                                                                                                              |
-| `flatspeed` | km/h, at least 0.1                     | hiking and running: the speed on flat, firm ground, at the start. In km/h for running too, where GPeeks shows and takes it as a pace: 5:30 min/km is `10.909`                                                          |
-| `climbrate` | metres, at least 1                     | hiking and running: the most height gained in an hour, at the start; a limit for steep stretches, not an average                                                                                                       |
-| `pause`     | minutes, 0 or more                     | stopped per hour in motion                                                                                                                                                                                             |
-| `fatigue`   | per cent, 0 or more                    | lost per hour in motion: of the starting power on a bike, of the starting speed on foot                                                                                                                                |
-| `offset`    | km/h, may be negative                  | added to the speed on every stretch; left out when 0                                                                                                                                                                   |
+| Attribute       | Value                                             | Meaning                                                                                                                                                                                                                |
+| --------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`         | ISO 8601 with offset                              | the planned start; left out when there is none                                                                                                                                                                         |
+| `daynight`      | `true` or `false`                                 | whether day and night are shaded in the profile; `true` only with a start                                                                                                                                              |
+| `cutoff`        | ISO 8601 with offset                              | when the finish closes; left out when there is none. It needs no start; moving the start in GPeeks to another day moves it by as many days, a time on the same day not at all. No device sees it: it is not a waypoint |
+| `sport`         | `cycling`, `hiking`, `running`                    | what the route is for: it says which model the time estimate uses and which of the attributes below the element has                                                                                                    |
+| `power`         | watts, at least 1                                 | cycling: average power while riding, at the start of the ride                                                                                                                                                          |
+| `mass`          | kg, at least 1                                    | cycling: rider, bike and luggage together                                                                                                                                                                              |
+| `bike`          | `road`, `gravel`, `loaded`, `mountain`            | cycling: sets air drag and rolling resistance                                                                                                                                                                          |
+| `maxspeed`      | km/h, at least 1                                  | cycling: the fastest the rider lets the bike run downhill                                                                                                                                                              |
+| `flatspeed`     | km/h, at least 0.1                                | hiking and running: the speed on flat, firm ground, at the start. In km/h for running too, where GPeeks shows and takes it as a pace: 5:30 min/km is `10.909`                                                          |
+| `climbrate`     | metres, at least 1                                | hiking and running: the most height gained in an hour, at the start; a limit for steep stretches, not an average                                                                                                       |
+| `pause`         | minutes, 0 or more                                | stopped per hour in motion                                                                                                                                                                                             |
+| `fatigue`       | per cent, 0 or more                               | lost per hour in motion: of the starting power on a bike, of the starting speed on foot                                                                                                                                |
+| `offset`        | km/h, may be negative                             | added to the speed on every stretch; left out when 0                                                                                                                                                                   |
+| `profile`       | `generic`, `hammerhead_karoo`, `garmin_edge_1050` | the device the waypoints are written for: it chooses their `<sym>` and `<type>` in [The kinds](#the-kinds) and whether cut-off and stop stand behind the name                                                          |
+| `includehidden` | `true`                                            | hidden waypoints are written as `<wpt>` too, so that the device shows them; left out otherwise, see [A hidden waypoint](#a-hidden-waypoint)                                                                            |
 
-- One element for each file. `sport`, `daynight` and the attributes of the sport
-  are always written, but for `start`, `cutoff` and `offset`; a number without a
-  fraction is written without one.
+- One element for each file. `sport`, `daynight`, `profile` and the attributes
+  of the sport are always written, but for `start`, `cutoff` and `offset`; a
+  number without a fraction is written without one.
 - The element has the numbers of its sport only. A route for a bike has no
   `flatspeed` and no `climbrate`, one on foot has no `power`, `mass`, `bike` or
   `maxspeed`; where one is there all the same, it is not read. A route switched
@@ -324,6 +334,12 @@ A route on foot has the speed on the flat in place of what is about the bike:
 - A `start` or `cutoff` that cannot be read, a time without its offset among
   them, counts as none. GPeeks says so, with the text, and saving leaves it out;
   the same for the `cutoff` of a waypoint.
+- A file without `profile`, which every file saved by GPeeks 1.1 or earlier is,
+  starts from the device and the choice for hidden waypoints that were used last
+  in the app, at first the Hammerhead Karoo without the hidden ones.
+  `includehidden` is read only beside a `profile`. Opening changes nothing in
+  the file: both are written with the next save.
+- A `profile` that GPeeks does not know is read as `generic`.
 - What the numbers do is in [Time estimate](time-estimate.md).
 
 ## The notes on the route
@@ -399,6 +415,40 @@ block when editing settings or waypoints.
 GPeeks writes `<ele>` into the track only when heights were fetched: for a file
 that had none, or with Edit > Replace Elevation Data…. They are ordinary GPX;
 nothing in the file says where they came from.
+
+## The FIT course for a Garmin Edge
+
+For the `profile` `garmin_edge_1050`, Export for Device writes two files of one
+name: the GPX file, and a FIT course for the device. The course is a copy.
+GPeeks does not open it, and the plan stays in the GPX file.
+[Garmin Edge](garmin-edge.md) says what Garmin Connect keeps of each file.
+
+| From the plan              | FIT message       | Fields                                                                 |
+| -------------------------- | ----------------- | ---------------------------------------------------------------------- |
+| Name of the route, sport   | Course (31)       | `name`, `sport`                                                        |
+| Cut-off at the finish      | Course (31)       | field 9, in milliseconds from the planned start                        |
+| A track point              | Record (20)       | position, `altitude`, `distance`, `timestamp`                          |
+| A waypoint                 | Course Point (32) | `name`, `type`, position, and `distance` and `timestamp` of its record |
+| Planned stop of a waypoint | Course Point (32) | field 15, in milliseconds                                              |
+| Cut-off of a waypoint      | Course Point (32) | field 13, in milliseconds from the planned start                       |
+
+- **Times.** FIT wants a time on every record. It is the planned start plus the
+  [time estimate](time-estimate.md) up to that track point, and at least a
+  second after the record before it. Without a planned start the times count
+  from the moment of the export.
+- **Cut-offs.** The course has no times of day: a cut-off is the time from the
+  planned start to it. A cut-off is left out of the course when the route has no
+  planned start, and when it is not after the start. It stays in the GPX file.
+- **Waypoints.** A waypoint is at the record nearest to its place along the
+  track, which is how the course says at which pass of a place it stands. The
+  name is written in full. A waypoint without a place along the track is at the
+  track point nearest to it. A hidden waypoint is in the course only with
+  `includehidden`. The notes are not in the course.
+- **Types.** Each kind has the course point type that Garmin Connect exported
+  for it, in the last column of
+  [Types and symbols](garmin-edge.md#types-and-symbols). A ferry is written as
+  Transport, and parking, a petrol station and any other waypoint as Generic.
+- **Track.** A track of several segments is one line in the course.
 
 ## File compatibility
 

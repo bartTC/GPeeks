@@ -57,6 +57,22 @@ still account for a stop there without adding a visible waypoint. A program that
 discards extensions can
 [remove both the waypoint and its planned stop](known-issues.md#waypoints-and-the-file).
 
+## A route is written for one device
+
+**Mac**
+
+GPS devices do not agree on waypoint types. The Hammerhead Dashboard imports a
+waypoint only with one of
+[its own types](hammerhead-karoo.md#types-and-symbols), and shows nothing of it
+but the name. A setting of the app would rewrite every route on its next save,
+including one prepared for another device. The device is therefore part of the
+route and saved [in the GPX](file-format.md#the-settings-of-the-route).
+
+Choosing another device changes only the fields that other programs read. The
+plan stays in GPeeks' own fields, so a file written for one device opens as the
+same plan when it is written for another. Export for Device writes a copy for
+the device and leaves the open route as it is.
+
 ## Reproducing a plan on another device
 
 **Mac & Companion**

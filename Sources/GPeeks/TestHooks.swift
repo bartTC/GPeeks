@@ -53,7 +53,9 @@
             "toolbar insert <identifier> <index>  (as dragging an item in does; NSToolbarSpaceItem and NSToolbarFlexibleSpaceItem are the spaces)",
             "toolbar remove <index>",
             "shortcuts [all]  (menu entries with a key, or all entries including those without a key)",
-            "device [karoo|companion]  (opens the waypoint or notes preview)",
+            "device [karoo|generic|garmin|companion]  (opens Export for Device, for that device or on its Companion tab)",
+            "device hidden <on|off>  (whether hidden waypoints are written for the device too)",
+            "device export <file.gpx>  (writes the copy for the device there, as Export… does after its file dialog)",
             "sport <cycling|hiking|running>  (sets what the route is for, as the tab Route of the side panel does)",
             "windows  (the numbers of the windows there are to see, the file's first, and where that is on the screen)",
             "mask <screen.png> <window.png> <out.png>  (the picture of the screen, cut to the shape of the window)",
@@ -351,10 +353,17 @@
             case "device":
                 if words.count > 1 {
                     switch try word(1) {
-                    case "karoo": try model.previewDevice(.karoo)
-                    case "companion": try model.previewDevice(nil)
+                    case "karoo": try model.chooseDevice(.hammerheadKaroo)
+                    case "generic": try model.chooseDevice(.generic)
+                    case "garmin": try model.chooseDevice(.garminEdge1050)
+                    case "companion": break
+                    case "hidden": try model.includeHidden(try word(2) == "on")
+                    case "export":
+                        let path = String(line.dropFirst("device export".count)).trimmingCharacters(in: .whitespaces)
+                        try model.export(to: URL(fileURLWithPath: path))
                     default: throw Problem(text: "unknown: \(line)")
                     }
+                    try model.showCompanion(try word(1) == "companion")
                 }
                 try model.showDeviceTable()
             case "sport":

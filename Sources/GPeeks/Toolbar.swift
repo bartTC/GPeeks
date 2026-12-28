@@ -11,10 +11,10 @@ import SwiftUI
 /// often as wanted, and the system keeps the arrangement. Like a view, the toolbar does no
 /// work of its own: it reads the model and the settings, and calls the model.
 @MainActor
-final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSharingServicePickerToolbarItemDelegate {
+final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate {
     /// The items of GPeeks' own. The name of a case is what the system keeps the arrangement by.
     enum Item: String, CaseIterable {
-        case open, name, map, fit, supply, device, share, displayPanel, bottomPanel, panel
+        case open, name, map, fit, supply, device, displayPanel, bottomPanel, panel
 
         var identifier: NSToolbarItem.Identifier { NSToolbarItem.Identifier(rawValue) }
     }
@@ -24,7 +24,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
     /// and, a fixed space apart, the switches of the three panels around the map.
     static let defaultItems: [NSToolbarItem.Identifier] =
         [Item.open, .name].map(\.identifier) + [.flexibleSpace] + [Item.map, .fit].map(\.identifier) + [.flexibleSpace]
-        + [Item.supply, .device, .share].map(\.identifier) + [.space]
+        + [Item.supply, .device].map(\.identifier) + [.space]
         + [Item.displayPanel, .bottomPanel, .panel].map(\.identifier)
     /// What the user can put into the toolbar: every item, and both kinds of space.
     static let allowedItems: [NSToolbarItem.Identifier] = Item.allCases.map(\.identifier) + [.space, .flexibleSpace]
@@ -176,16 +176,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
                 #selector(supply))
         case .device:
             return button(
-                kind, symbol: "checklist", label: L("On the Device"),
-                help: L("Check waypoints on the GPS device or preview notes for Companion"), #selector(device))
-        case .share:
-            let item = NSSharingServicePickerToolbarItem(itemIdentifier: kind.identifier)
-            item.delegate = self
-            item.image = Self.symbol("square.and.arrow.up")
-            item.label = L("Share")
-            item.paletteLabel = L("Share")
-            item.toolTip = L("Share the GPX file")
-            return item
+                kind, symbol: "square.and.arrow.up", label: L("Export for Device"),
+                help: L("Choose the GPS device of the route, check what it gets and export a copy"),
+                #selector(device))
         // The three parts of the window around the map, each with its switch: the panel on
         // the map, the one below it, the one beside it.
         case .displayPanel:
@@ -277,7 +270,6 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
                 entry.state = entry.representedObject as? String == chosen ? .on : .off
             }
         case .fit, .device: enabled = open
-        case .share: enabled = open && !model.readOnly && model.fileURL != nil
         case .supply: (enabled, lit) = (open, SupplySettings.shown)
         case .displayPanel: (enabled, lit) = (open, Self.on(ContentView.showDisplayKey))
         case .bottomPanel: lit = Self.on(ElevationPanel.showKey)
@@ -326,12 +318,6 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
     private func flip(_ key: String) {
         UserDefaults.standard.set(!Self.on(key), forKey: key)
         refresh()
-    }
-
-    /// What the share button hands on: the file as saving would write it now.
-    func items(for pickerToolbarItem: NSSharingServicePickerToolbarItem) -> [Any] {
-        guard let shared = model?.shared, let url = try? shared.written() else { return [] }
-        return [url]
     }
 
     // MARK: The panels under an item

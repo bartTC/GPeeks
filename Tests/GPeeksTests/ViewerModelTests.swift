@@ -159,31 +159,23 @@ extension AllTests {
                 size("**Refill** · [Map](https://www.openstreetmap.org/#map=16/54.2435/13.09)") == size("Refill · Map"))
         }
 
-        @Test func onlyDeviceSelectionChangesTheExportTarget() throws {
+        @Test func onlyDeviceSelectionChangesTheProfile() throws {
             let model = try opened()
             let suite = UUID().uuidString
             let defaults = try #require(UserDefaults(suiteName: suite))
             defer { defaults.removePersistentDomain(forName: suite) }
-            defaults.set("plain", forKey: WaypointTarget.key)
-            model.previewDevice(nil, defaults: defaults)
-            #expect(model.showsCompanionNotes)
-            #expect(defaults.string(forKey: WaypointTarget.key) == "plain")
-            model.previewDevice(.karoo, defaults: defaults)
-            #expect(!model.showsCompanionNotes)
-            #expect(defaults.string(forKey: WaypointTarget.key) == "karoo")
-            model.previewDevice(nil, defaults: defaults)
-            #expect(defaults.string(forKey: WaypointTarget.key) == "karoo")
-        }
-
-        @Test func deviceNameUsesThePreviewTarget() throws {
-            let model = try opened()
-            var waypoint = try #require(model.waypoints.first)
-            waypoint.stop = 900
-            func name(_ target: WaypointTarget) -> String {
-                DeviceFate(waypoint, target: target, export: .shown, zone: model.timeZone).name
-            }
-            #expect(name(.plain) == waypoint.name)
-            #expect(name(.karoo).hasPrefix(waypoint.name + " · "))
+            #expect(model.fileSettings.profile == .hammerheadKaroo)
+            model.showCompanion(true)
+            #expect(model.showsCompanion)
+            #expect(model.fileSettings.profile == .hammerheadKaroo)
+            #expect(!model.hasUnsavedChanges)
+            #expect(defaults.persistentDomain(forName: suite)?[DeviceProfile.key] == nil)
+            model.chooseDevice(.generic, defaults: defaults)
+            #expect(model.showsCompanion)
+            #expect(model.fileSettings.profile == .generic)
+            #expect(defaults.persistentDomain(forName: suite)?[DeviceProfile.key] as? String == "generic")
+            model.showCompanion(false)
+            #expect(model.fileSettings.profile == .generic)
         }
 
         private func onDisk(_ model: ViewerModel) throws -> GPXTrack {

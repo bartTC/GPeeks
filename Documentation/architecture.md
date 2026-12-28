@@ -93,8 +93,8 @@ How things are drawn is never in the file.
   file. A newer file is read once it has stayed the same for one more look, so
   that a program still writing is not caught half way. GPeeks then asks whether
   to reload it; a setting spares the question while nothing is unsaved.
-- The share button hands on the file as saving would write it now (`SharedGPX`),
-  not the file on disk.
+- The share button of Export for Device hands on the file as saving would write
+  it now (`SharedGPX`), not the file on disk.
 
 ## The map
 
@@ -248,7 +248,25 @@ save.
 
 `Waypoints.swift`
 
-: `WaypointKind`, `FileSettings`, the devices, and `GPXWriter`.
+: `WaypointKind`, `FileSettings`, the files the share menu hands on, and
+`GPXWriter`.
+
+`DeviceProfiles.swift`
+
+: The devices a file can be written for, each with all its rules: the types for
+the kinds of waypoint in GPX and FIT, where cut-off and stop go, and the
+notices.
+
+`DeviceRows.swift`
+
+: What Export for Device says of each waypoint (`DeviceRow`) and the rows of its
+Companion preview (`TimelineRow`).
+
+`FITCourse.swift`
+
+: Writes the FIT course that Export for Device adds to the GPX file for a Garmin
+Edge: the track as records, the waypoints as course points with their stops and
+cut-offs.
 
 `WaypointMapping.swift`
 
@@ -256,11 +274,12 @@ save.
 
 `DeviceTable.swift`, `NoteMarkdown.swift`
 
-: How the GPS device interprets waypoints, and a native preview of route and
-waypoint notes for Companion. Foundation parses Markdown for the preview and
-plain text excerpts. The Mac and Companion display notes longer than 32,768
-UTF-16 code units as plain text to limit synchronous parsing. The GPX writer
-keeps the original text.
+: The Export for Device window: what is written of each waypoint for the device
+of the file, what the device was seen to make of it, and the route as
+Companion's timeline shows it, with a native preview of route and waypoint
+notes. Foundation parses Markdown for the preview and plain text excerpts. The
+Mac and Companion display notes longer than 32,768 UTF-16 code units as plain
+text to limit synchronous parsing. The GPX writer keeps the original text.
 
 `RideModel.swift`, `TimeEstimate.swift`
 

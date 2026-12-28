@@ -71,7 +71,6 @@ extension AllTests {
             #expect(abs(try #require(waypoints[1].distance) - 7_000) < 60)
             #expect(waypoints[0].note == "Behind the church")
             #expect(waypoints[0].elevation == 100)
-            #expect(waypoints[0].fileTypes == ["Water"])
             #expect(!waypoints[0].endsStage)
             #expect(waypoints[1].endsStage)
         }

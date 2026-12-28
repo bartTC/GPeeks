@@ -36,6 +36,8 @@ enum TestDefaults {
                 GPXLoader.offTrackKey: 250.0,
                 // A file without settings is a route for a bike, whatever a test set last.
                 Sport.key: Sport.cycling.rawValue,
+                // A file without a device profile is written for the Karoo, hidden waypoints left out.
+                DeviceProfile.key: DeviceProfile.hammerheadKaroo.id, WaypointExport.key: WaypointExport.shown.rawValue,
                 // Kilometres and metres, whatever the region of the Mac uses.
                 Units.key: Units.metric.rawValue,
             ], forName: UserDefaults.argumentDomain)

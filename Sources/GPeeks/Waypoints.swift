@@ -1,58 +1,7 @@
 import AppKit
 import CoreFoundation
-import CoreLocation
 import SwiftUI
 import UniformTypeIdentifiers
-
-/// Which waypoints a file has as <wpt>, where a device finds and shows them.
-enum WaypointExport: String, CaseIterable, Identifiable {
-    /// Only the shown ones; the hidden ones are kept in GPeeks' own element in <metadata>.
-    case shown
-    /// All of them: the hidden ones too, marked as hidden for GPeeks alone.
-    case all
-
-    static let key = "waypointExport"
-    static var current: WaypointExport {
-        UserDefaults.standard.string(forKey: key).flatMap(WaypointExport.init(rawValue:)) ?? .shown
-    }
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .shown: return L("Only the shown ones")
-        case .all: return L("All, the hidden ones too")
-        }
-    }
-
-    /// Whether the waypoint is written as a <wpt>.
-    func includes(_ waypoint: Waypoint) -> Bool { self == .all || !waypoint.hidden }
-}
-
-/// The device a file is written for. Each has its own names for the kinds of waypoint, and
-/// some drop a waypoint whose name they do not know.
-enum WaypointTarget: String, CaseIterable, Identifiable {
-    /// The nine POI types of the Hammerhead Karoo: Food, Water, Parking, Camping, Lodging,
-    /// Geocache, Summit, Generic, Danger. Its import drops a waypoint whose <sym> and <type>
-    /// are not both exactly one of these (tried in December 2026).
-    case karoo
-    /// A plain English name for every kind, for programs that show the text.
-    case plain
-
-    static let key = "waypointTarget"
-    static var current: WaypointTarget {
-        UserDefaults.standard.string(forKey: key).flatMap(WaypointTarget.init(rawValue:)) ?? .karoo
-    }
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .karoo: return "Hammerhead Karoo"
-        case .plain: return L("Plain names")
-        }
-    }
-}
 
 /// What a waypoint is, for its icon and colour here. The file keeps the kind itself in an
 /// extension (see GPXWriter); <sym> and <type> carry what the chosen device makes of it.
@@ -121,52 +70,19 @@ enum WaypointKind: String, CaseIterable, Identifiable {
 
     var color: Color { Color(nsColor: nsColor) }
 
-    /// The name written as <sym> and <type> for a device. Kinds a device does not have go to
-    /// the nearest of its types.
-    func gpxName(for target: WaypointTarget) -> String {
-        switch target {
-        case .karoo:
-            switch self {
-            // A petrol station is where a long route buys food and water at night.
-            case .food, .shop, .fuel: return "Food"
-            case .water: return "Water"
-            case .lodging: return "Lodging"
-            case .camping: return "Camping"
-            case .summit: return "Summit"
-            case .danger: return "Danger"
-            case .parking: return "Parking"
-            // The dashboard has types Ferry and Transit Center, but its import drops a waypoint of either name.
-            case .toilet, .checkpoint, .ferry, .transport, .other: return "Generic"
-            }
-        case .plain:
-            switch self {
-            case .food: return "Food"
-            case .water: return "Water"
-            case .shop: return "Convenience Store"
-            case .toilet: return "Restroom"
-            case .lodging: return "Lodging"
-            case .camping: return "Campground"
-            case .checkpoint: return "Control"
-            case .summit: return "Summit"
-            case .danger: return "Danger"
-            case .parking: return "Parking"
-            case .ferry: return "Ferry"
-            case .transport: return "Ground Transportation"
-            case .fuel: return "Gas Station"
-            case .other: return "Generic"
-            }
-        }
-    }
+    /// The name written as <sym> and <type> for the device of a profile.
+    func gpxName(for profile: DeviceProfile) -> String { profile.gpxType(for: self) }
 }
 
 /// What a GPX file keeps of the settings, so that it opens again as it was left: the planned
-/// start with day and night, when the finish closes, the sport, and what the time estimate assumes for that sport. How
+/// start with day and night, when the finish closes, the sport, what the time estimate assumes for that
+/// sport, and the device its waypoints are written for. How
 /// things are drawn (colours, flags, the kind of map) is not part of it and stays with the app.
 ///
 /// In the file it is one element of GPeeks' own in the <extensions> of <metadata>:
 /// <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
 ///     daynight="true" cutoff="2027-07-23T19:30:00+02:00" sport="cycling" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"
-///     offset="-1"/>
+///     offset="-1" profile="hammerhead_karoo" includehidden="true"/>
 /// and for a route on foot, in place of what is about the bike:
 ///     sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"
 struct FileSettings: Equatable {
@@ -185,6 +101,11 @@ struct FileSettings: Equatable {
     var ride: RideSettings
     var hiking: FootSettings
     var running: FootSettings
+    /// The device the waypoints are written for. A file that names none starts from the one
+    /// used last, and gets it with its next save.
+    var profile: DeviceProfile
+    /// Whether the hidden waypoints are written for the device too.
+    var export: WaypointExport
 
     /// What a file without settings of its own starts from: no start, and the sport and its
     /// numbers as they were last set in any file.
@@ -231,7 +152,8 @@ struct FileSettings: Equatable {
 
     init(
         start: Date?, dayNight: Bool, cutoff: Date? = nil, sport: Sport = .cycling, ride: RideSettings = .lastUsed,
-        hiking: FootSettings = .lastUsed(.hiking), running: FootSettings = .lastUsed(.running)
+        hiking: FootSettings = .lastUsed(.hiking), running: FootSettings = .lastUsed(.running),
+        profile: DeviceProfile = .lastUsed, export: WaypointExport = .lastUsed
     ) {
         self.start = start
         self.dayNight = dayNight
@@ -240,6 +162,8 @@ struct FileSettings: Equatable {
         self.ride = ride
         self.hiking = hiking
         self.running = running
+        self.profile = profile
+        self.export = export
     }
 
     /// From the element's attributes; what it does not say is as in defaults, but for the sport:
@@ -261,6 +185,12 @@ struct FileSettings: Equatable {
             settings.unreadableCutoff = Self.unreadable(attributes["cutoff"])
         }
         settings.sport = attributes["sport"].flatMap(Sport.init(rawValue:)) ?? .cycling
+        if let name = attributes["profile"] {
+            // A profile this version does not know gets the plain names, which assume nothing
+            // about the device.
+            settings.profile = DeviceProfile.named(name) ?? .generic
+            settings.export = attributes["includehidden"] == "true" ? .all : .shown
+        }
         if settings.sport.onFoot {
             var foot = settings.foot
             if let speed = number("flatspeed", atLeast: 0.1) { foot.pace = speed }
@@ -303,21 +233,24 @@ struct FileSettings: Equatable {
                 ("pause", text(foot.pauseMinutes)), ("fatigue", text(foot.fatigue)),
             ]
             if foot.offset != 0 { list.append(("offset", text(foot.offset))) }
-            return list
+        } else {
+            list += [
+                ("power", text(ride.power)), ("mass", text(ride.mass)), ("bike", ride.bike.rawValue),
+                ("maxspeed", text(ride.maxSpeed)), ("pause", text(ride.pauseMinutes)),
+                ("fatigue", text(ride.fatigue)),
+            ]
+            if ride.offset != 0 { list.append(("offset", text(ride.offset))) }
         }
-        list += [
-            ("power", text(ride.power)), ("mass", text(ride.mass)), ("bike", ride.bike.rawValue),
-            ("maxspeed", text(ride.maxSpeed)), ("pause", text(ride.pauseMinutes)), ("fatigue", text(ride.fatigue)),
-        ]
-        if ride.offset != 0 { list.append(("offset", text(ride.offset))) }
+        list.append(("profile", profile.id))
+        if export == .all { list.append(("includehidden", "true")) }
         return list
     }
 }
 
 /// The open file for the share button: not the file on disk, which is only rewritten when
-/// something changes, but a copy written at that moment for the device chosen in the settings.
-/// So a file that was only opened leaves with the types the device takes, and not with those
-/// it came with.
+/// something changes, but a copy written at that moment for the file's device profile. So a
+/// file that was only opened leaves with the types the device takes, and not with those it
+/// came with.
 struct SharedGPX: Transferable {
     let source: URL
     let waypoints: [Waypoint]
@@ -327,6 +260,8 @@ struct SharedGPX: Transferable {
     let reversed: Bool
     let zone: TimeZone
     var surface: GPXSurface? = nil
+    /// The name of the copy, where it is not to have the name of the file.
+    var name: String? = nil
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: UTType(filenameExtension: "gpx") ?? .xml) { item in
@@ -339,18 +274,62 @@ struct SharedGPX: Transferable {
     /// gives up after a second and a half.
     static func file(for item: SharedGPX) async throws -> URL { try item.written() }
 
-    /// The copy, under the file's own name in a folder of its own.
+    /// The copy, under the given name or else the file's own, in a folder of its own.
     func written() throws -> URL {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("GPeeks-share", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let target = folder.appendingPathComponent(source.lastPathComponent)
+        let target = folder.appendingPathComponent(name ?? source.lastPathComponent)
         // Cut-offs are written with the offset of the track's time zone.
         try GPXWriter.write(
             waypoints, settings: settings, notes: notes, elevations: elevations, reversed: reversed, source: source,
             to: target, in: zone, surface: surface)
         return target
+    }
+}
+
+/// One file of an export for a device, as the share button of Export for Device hands it on.
+enum SharedExport: Transferable {
+    case gpx(SharedGPX)
+    case course(Data, name: String)
+
+    var name: String {
+        switch self {
+        case .gpx(let file): return file.name ?? file.source.lastPathComponent
+        case .course(_, let name): return name
+        }
+    }
+
+    private var isCourse: Bool { if case .course = self { true } else { false } }
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: UTType(filenameExtension: "gpx") ?? .xml) { item in
+            SentTransferredFile(try await file(for: item))
+        }
+        .exportingCondition { !$0.isCourse }
+        FileRepresentation(exportedContentType: UTType(filenameExtension: "fit") ?? .data) { item in
+            SentTransferredFile(try await file(for: item))
+        }
+        .exportingCondition { $0.isCourse }
+    }
+
+    /// Not on the main thread, as SharedGPX.file(for:).
+    static func file(for item: SharedExport) async throws -> URL { try item.written() }
+
+    /// The file, under its name, in a folder of its own.
+    func written() throws -> URL {
+        switch self {
+        case .gpx(let file): return try file.written()
+        case .course(let data, let name):
+            let folder = FileManager.default.temporaryDirectory
+                .appendingPathComponent("GPeeks-share", isDirectory: true)
+                .appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let target = folder.appendingPathComponent(name)
+            try data.write(to: target, options: .atomic)
+            return target
+        }
     }
 }
 
@@ -467,13 +446,14 @@ enum GPXWriter {
         }
     }
 
-    /// What is added to a waypoint's name in the file: the Karoo shows the name of an imported
-    /// waypoint and nothing else of it, so the cut-off and the stop go there. GPeeks' own
-    /// element says what was added (label), and reading the file takes it off again.
-    static func label(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, target: WaypointTarget = .current)
-        -> String?
-    {
-        guard target == .karoo else { return nil }
+    /// What is added to a waypoint's name in the file, for a device that shows the name of an
+    /// imported waypoint and nothing else of it (DeviceProfile.Timers): the cut-off and the
+    /// stop. GPeeks' own element says what was added (label), and reading the file takes it
+    /// off again.
+    static func label(
+        for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, profile: DeviceProfile = .lastUsed
+    ) -> String? {
+        guard profile.timers == .inName else { return nil }
         var parts: [String] = []
         if let cutoff = waypoint.cutoff { parts.append(String(format: L("by %@"), Format.clock(cutoff, in: zone))) }
         if let stop = waypoint.stop, stop > 0 { parts.append(String(format: L("Stop %@"), Format.stop(stop))) }
@@ -481,7 +461,7 @@ enum GPXWriter {
     }
 
     static func ownElement(
-        for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, target: WaypointTarget = .current
+        for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, profile: DeviceProfile = .lastUsed
     ) -> String {
         var text = "<gpeeks:waypoint xmlns:gpeeks=\"\(namespace)\" kind=\"\(waypoint.kind.rawValue)\""
         if !waypoint.name.isEmpty { text += " name=\"\(attribute(waypoint.name))\"" }
@@ -492,7 +472,7 @@ enum GPXWriter {
         if let metres = waypoint.selectedDistance { text += String(format: " distance=\"%.2f\"", metres) }
         if let stage = waypoint.stageEnd { text += " stage=\"\(stage)\"" }
         if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
-        if let label = label(for: waypoint, in: zone, target: target) { text += " label=\"\(attribute(label))\"" }
+        if let label = label(for: waypoint, in: zone, profile: profile) { text += " label=\"\(attribute(label))\"" }
         return text + "/>"
     }
 
@@ -522,8 +502,7 @@ enum GPXWriter {
 
     /// Which of the file's <wpt> elements each waypoint is once the file is written: the
     /// ones written as <wpt> in their order; a hidden one kept in <metadata> is none of them.
-    static func sources(of waypoints: [Waypoint]) -> [Int?] {
-        let export = WaypointExport.current
+    static func sources(of waypoints: [Waypoint], export: WaypointExport) -> [Int?] {
         var next = 0
         return waypoints.map { waypoint in
             if !export.includes(waypoint) { return nil }
@@ -538,10 +517,10 @@ enum GPXWriter {
     /// <cmt>, and what depends on the device (<sym>, <type> and GPeeks' own element).
     static func patched(
         _ original: String, for waypoint: Waypoint, in zone: TimeZone = Format.timeZone,
-        target: WaypointTarget = .current
+        profile: DeviceProfile = .lastUsed
     ) -> String {
         guard let root = XMLText.elements(in: original, path: ["wpt"]).first else {
-            return element(for: waypoint, in: zone, target: target)
+            return element(for: waypoint, in: zone, profile: profile)
         }
         var text = original
         if root.closing == nil {
@@ -587,7 +566,7 @@ enum GPXWriter {
             .sorted(by: { $0.range.lowerBound > $1.range.lowerBound })
         { remove(own) }
 
-        let shown = escape(waypoint.name + (label(for: waypoint, in: zone, target: target) ?? ""))
+        let shown = escape(waypoint.name + (label(for: waypoint, in: zone, profile: profile) ?? ""))
         if let name = child("name") {
             text.replaceSubrange(name.range, with: "<name>\(shown)</name>")
         } else {
@@ -619,7 +598,7 @@ enum GPXWriter {
         } else if let note, let before = child("cmt") ?? child("name") {
             text.insert(contentsOf: "\n    " + note, at: before.range.upperBound)
         }
-        let device = escape(waypoint.kind.gpxName(for: target))
+        let device = escape(waypoint.kind.gpxName(for: profile))
         let later = Set(["fix", "sat", "hdop", "vdop", "pdop", "ageofdgpsdata", "dgpsid", "extensions"])
         let before =
             XMLText.elements(in: text, path: ["wpt", "*"])
@@ -630,7 +609,7 @@ enum GPXWriter {
                 contentsOf: "    <sym>\(device)</sym>\n    <type>\(device)</type>\n",
                 at: XMLText.lineStart(before: before, in: text))
         }
-        let own = "      " + ownElement(for: waypoint, in: zone, target: target) + "\n"
+        let own = "      " + ownElement(for: waypoint, in: zone, profile: profile) + "\n"
         if let extensions = child("extensions") {
             if extensions.closing != nil {
                 let at = XMLText.afterOpeningLine(extensions.opening.upperBound, in: text)
@@ -850,11 +829,15 @@ enum GPXWriter {
         source: URL,
         to target: URL,
         in zone: TimeZone = Format.timeZone,
-        device: WaypointTarget = .current, export: WaypointExport = .current, surface: GPXSurface? = nil
+        device: DeviceProfile? = nil, export: WaypointExport? = nil, surface: GPXSurface? = nil
     ) throws {
         let data = try Data(contentsOf: source)
         var text = try documentText(data)
         try GPXCompatibility.requirements(text).requireWriter()
+        // Without settings the file keeps its own, and so the device it is written for.
+        let kept = settings ?? Self.settings(in: text)
+        let device = device ?? kept?.profile ?? .lastUsed
+        let export = export ?? kept?.export ?? .lastUsed
         if let declaration = declaration(in: text) {
             let utf8 = text[declaration].replacingOccurrences(
                 of: #"(?i)encoding\s*=\s*["'][^"']*["']"#, with: "encoding=\"UTF-8\"", options: .regularExpression)
@@ -899,10 +882,12 @@ enum GPXWriter {
         let elements = waypoints.filter(export.includes).map { waypoint -> String in
             // A waypoint from the file keeps everything the file said about it.
             if let index = waypoint.source, originals.indices.contains(index) {
-                return patched(originals[index], for: waypoint, in: zone, target: device)
+                return patched(originals[index], for: waypoint, in: zone, profile: device)
             }
-            if let original = waypoint.originalXML { return patched(original, for: waypoint, in: zone, target: device) }
-            return element(for: waypoint, in: zone, target: device)
+            if let original = waypoint.originalXML {
+                return patched(original, for: waypoint, in: zone, profile: device)
+            }
+            return element(for: waypoint, in: zone, profile: device)
         }
         let block = elements.map { "  " + $0 + "\n" }.joined()
 
@@ -926,6 +911,20 @@ enum GPXWriter {
             try GPXCompatibility.requirements(existing).requireWriter()
         }
         try Data(text.utf8).write(to: target, options: .atomic)
+    }
+
+    /// The settings a file has in GPeeks' own element in its <metadata>, if it has any.
+    static func settings(in text: String) -> FileSettings? {
+        guard
+            let element = XMLText.elements(in: text, path: ["gpx", "metadata", "extensions", "*"])
+                .first(where: { isOwn($0, named: "settings", in: text) })
+        else { return nil }
+        let tag = String(text[element.opening])
+        var attributes: [String: String] = [:]
+        for attribute in XMLText.attributes(in: tag) {
+            attributes[attribute.name] = XMLText.decoded(String(tag[attribute.value]))
+        }
+        return FileSettings(attributes: attributes)
     }
 
     /// Where the points of the track are, as GPXLoader.trackSegments has it: the track points
@@ -1091,7 +1090,7 @@ enum GPXWriter {
         return result
     }
 
-    static func element(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, target: WaypointTarget = .current)
+    static func element(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, profile: DeviceProfile = .lastUsed)
         -> String
     {
         var lines = [
@@ -1100,14 +1099,14 @@ enum GPXWriter {
         ]
         if let elevation = waypoint.elevation { lines.append(String(format: "    <ele>%.1f</ele>", elevation)) }
         lines.append(
-            "    <name>\(escape(waypoint.name + (label(for: waypoint, in: zone, target: target) ?? "")))</name>")
+            "    <name>\(escape(waypoint.name + (label(for: waypoint, in: zone, profile: profile) ?? "")))</name>")
         if let comment = commentText(for: waypoint, in: zone) { lines.append("    <cmt>\(comment)</cmt>") }
         if let note = waypoint.note, !note.isEmpty { lines.append("    <desc>\(escape(note))</desc>") }
-        let name = escape(waypoint.kind.gpxName(for: target))
+        let name = escape(waypoint.kind.gpxName(for: profile))
         lines.append("    <sym>\(name)</sym>")
         lines.append("    <type>\(name)</type>")
         lines.append("    <extensions>")
-        lines.append("      \(ownElement(for: waypoint, in: zone, target: target))")
+        lines.append("      \(ownElement(for: waypoint, in: zone, profile: profile))")
         lines.append("    </extensions>")
         lines.append("  </wpt>")
         return lines.joined(separator: "\n")

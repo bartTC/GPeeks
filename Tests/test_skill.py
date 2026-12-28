@@ -332,8 +332,8 @@ class ScriptTests(unittest.TestCase):
                 {"name": "Shop", "lat": 0.001, "lon": 0.012, "kind": "shop", "stop": 5},
                 {"name": "Private", "km": 0, "hidden": True, "note": note},
             ],
-            "--target",
-            "plain",
+            "--profile",
+            "generic",
         )
         root = self.read_route()
         (point,) = root.findall("wpt", NS)
@@ -342,6 +342,37 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(point.findtext("sym", namespaces=NS), "Convenience Store")
         (hidden,) = root.findall(META + "g:hidden", NS)
         self.assertEqual((hidden.get("name"), hidden.get("desc")), ("Private", note))
+
+    def test_waypoints_follow_the_device_of_the_file(self):
+        def profile(name):
+            text = re.sub(r' profile="[^"]*"', "", self.route.read_text())
+            self.assertIn(" power=", text)
+            self.route.write_text(text.replace(" power=", ' profile="%s" power=' % name))
+
+        self.settings("--power", "200")
+        profile("generic")
+        self.add([{"name": "Shop", "km": 1, "kind": "shop", "stop": 5}])
+        profile("hammerhead_karoo")
+        self.add([{"name": "Kiosk", "km": 2, "kind": "shop", "stop": 5}])
+        # Changing a setting leaves the device as the file has it.
+        self.settings("--power", "210")
+        root = self.read_route()
+        self.assertEqual(root.find(META + "g:settings", NS).get("profile"), "hammerhead_karoo")
+        points = {point.find("extensions/g:waypoint", NS).get("name"): point for point in root.findall("wpt", NS)}
+        self.assertEqual(points["Shop"].findtext("name", namespaces=NS), "Shop")
+        self.assertEqual(points["Shop"].findtext("sym", namespaces=NS), "Convenience Store")
+        self.assertEqual(points["Kiosk"].findtext("name", namespaces=NS), "Kiosk · Stop 5 min")
+        self.assertEqual(points["Kiosk"].findtext("sym", namespaces=NS), "Food")
+
+    def test_a_device_of_a_later_version_gets_plain_names(self):
+        self.settings("--power", "200")
+        text = self.route.read_text()
+        self.assertIn(" power=", text)
+        self.route.write_text(text.replace(" power=", ' profile="some_later_device" power='))
+        self.add([{"name": "Shop", "km": 1, "kind": "shop", "stop": 5}])
+        (point,) = self.read_route().findall("wpt", NS)
+        self.assertEqual(point.findtext("name", namespaces=NS), "Shop")
+        self.assertEqual(point.findtext("sym", namespaces=NS), "Convenience Store")
 
     def test_invalid_second_waypoint_leaves_file_intact(self):
         for fields, error in [

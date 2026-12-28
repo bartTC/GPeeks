@@ -118,7 +118,8 @@ to editing the XML by hand.
    ```bash
    python3 -I <this directory>/add_waypoints.py route.gpx waypoints.json
    # --out FILE writes a copy and leaves route.gpx alone.
-   # The script writes Karoo labels in English. Use --target plain to omit labels.
+   # It writes for the device the file names, for the Karoo where it names none,
+   # with the Karoo's labels in English. --profile generic writes plain names.
    ```
 
 3. Read its output: each waypoint with the kilometre it landed on. A waypoint
@@ -223,7 +224,7 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
   - `sym`: the original symbol of a waypoint that came from another program.
 - The name suffix exists because the Karoo shows nothing of an imported waypoint
   but its name. Cut-off first ("by Sat 12:00"), then the stop ("Stop 4:00 h",
-  "Stop 30 min"; from an hour on as h:mm). For a target other than the Karoo
+  "Stop 30 min"; from an hour on as h:mm). For a device other than the Karoo
   there is no suffix and no `label`.
 - `<cmt>` repeats cut-off and stop as text ("Cut-off <ISO>; Stop <n> min").
   GPeeks reads each of them from there only when the extension does not give it.
@@ -271,12 +272,13 @@ programs do not see it.
   GPeeks uses it to retain links, times and foreign extensions when showing the
   waypoint again. When manually hiding an existing waypoint, include that
   original XML rather than discarding it.
-- GPeeks has a setting to write all waypoints for the device ("Waypoints for the
-  device": "All, the hidden ones too"; the default is only the shown ones). Then
-  a hidden waypoint is a `<wpt>` with `hidden="true"` in `gpeeks:waypoint`, and
-  devices show it. GPeeks reads both forms and writes the one its setting says
-  on its next save. Do not write this form unless the user wants hidden
-  waypoints on the device.
+- A file can say that its hidden waypoints go to the device too:
+  `includehidden="true"` in `gpeeks:settings`, set in GPeeks with "Include
+  hidden waypoints". Then a hidden waypoint is a `<wpt>` like the others, and
+  `gpeeks:waypoint` in its `<extensions>` has `hidden="true"`. GPX itself has no
+  such attribute: devices show the waypoint, and only GPeeks and Companion hide
+  it. GPeeks reads both forms and writes the one the file says on its next save.
+  Do not write this form unless the user wants hidden waypoints on the device.
 - With `add_waypoints.py`, `"hidden": true` writes this element.
 
 ## Notes on the route
@@ -423,7 +425,8 @@ left: one element in the `<extensions>` of `<metadata>`, in the same namespace.
   <extensions>
     <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
         daynight="true" cutoff="2027-07-24T12:00:00+02:00" sport="cycling" power="150" mass="90"
-        bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
+        bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"
+        profile="hammerhead_karoo"/>
   </extensions>
 </metadata>
 ```
@@ -456,6 +459,13 @@ is about the bike, one number:
   negative, left out when 0).
 - The element has the numbers of its sport only: no `flatspeed` or `climbrate`
   for a bike, no `power`, `mass`, `bike` or `maxspeed` on foot.
+- `profile`: the device the waypoints are written for, `hammerhead_karoo`,
+  `generic` or `garmin_edge_1050`, which is written as `generic`. It chooses the
+  column of "Kinds" and whether cut-off and stop stand behind the name.
+  `add_waypoints.py` reads it; a file without it is written for the Karoo, and a
+  profile the script does not know with plain names. `includehidden="true"`
+  beside it: see "Hidden waypoints". Both are the user's choice in GPeeks: keep
+  them as they are.
 - Each file has its own; nothing of this is shared between files. A missing
   attribute of the estimate is filled with what was last used in the app;
   without `start` the file has no start.

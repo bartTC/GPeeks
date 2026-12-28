@@ -585,8 +585,9 @@ extension AllTests {
             #expect(try GPXLoader.load(url: target).settings == settings)
             let text = try String(contentsOf: target, encoding: .utf8)
             #expect(
-                text.contains(#"sport="hiking" flatspeed="4.2" climbrate="350" pause="10" fatigue="2" offset="-0.5"/>"#)
-            )
+                text.contains(
+                    #"sport="hiking" flatspeed="4.2" climbrate="350" pause="10" fatigue="2" offset="-0.5" profile="hammerhead_karoo"/>"#
+                ))
             #expect(!text.contains("power="))
             #expect(!text.contains("bike="))
 

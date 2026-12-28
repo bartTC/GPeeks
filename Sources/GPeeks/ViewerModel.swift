@@ -385,17 +385,151 @@ final class ViewerModel: ObservableObject {
     @Published var markedWaypoint: Int?
     /// The waypoint that is set off: the one being edited, or else the marked one.
     var activeWaypoint: Int? { editingWaypoint ?? markedWaypoint }
-    /// The window that tells what the device shows of each waypoint (DeviceTable). A panel:
-    /// it does not become the main window, so the menus go on acting on the file's window.
+    /// The window that chooses the device of the file, tells what is written for it and
+    /// exports a copy (DeviceTable). A panel: it does not become the main window, so the menus
+    /// go on acting on the file's window.
     private var deviceWindow: NSPanel?
-    @Published private(set) var showsCompanionNotes = false
+    /// Whether that window shows the route as Companion does, in place of the waypoints as
+    /// they are written for the device. Companion reads the plan itself, whatever the device.
+    @Published private(set) var showsCompanion = false
 
-    /// Companion reads the original notes regardless of the GPX export target.
-    func previewDevice(_ target: WaypointTarget?, defaults: UserDefaults = .standard) {
-        showsCompanionNotes = target == nil
-        if let target, defaults.string(forKey: WaypointTarget.key) != target.rawValue {
-            defaults.set(target.rawValue, forKey: WaypointTarget.key)
+    func showCompanion(_ shown: Bool) {
+        if showsCompanion != shown { showsCompanion = shown }
+    }
+
+    /// Chooses the device the file is written for: a change to the file like any other, which
+    /// can be undone and is saved.
+    func chooseDevice(_ profile: DeviceProfile, defaults: UserDefaults = .standard) {
+        guard profile != fileSettings.profile else { return }
+        fileSettings.profile = profile
+        if fileSettings.profile == profile { profile.storeLastUsed(in: defaults) }
+    }
+
+    /// What is written of each waypoint for the device of the file, by the waypoint's id.
+    var deviceRows: [Int: DeviceRow] {
+        DeviceRow.rows(
+            for: waypoints, on: track?.points ?? [], profile: fileSettings.profile, export: fileSettings.export,
+            zone: timeZone, start: startDate)
+    }
+
+    /// What is to be said of the cut-offs in the FIT course as a whole; nothing for a device
+    /// without one.
+    var courseNotes: [String] {
+        let profile = fileSettings.profile
+        guard profile.fitTypes != nil else { return [] }
+        let finish = FITCourse.cutoff(fileSettings.cutoff, from: startDate)
+        var notes: [String] = []
+        switch finish {
+        case nil, .countdown: break
+        case .noStart: notes.append(L("No cut-off at the finish, the route has no start time."))
+        case .beforeStart: notes.append(L("No cut-off at the finish, it is before the start."))
+        case .tooLate: notes.append(L("No cut-off at the finish, it is too long after the start."))
         }
+        let counted =
+            FITCourse.points(of: waypoints, on: track?.points ?? [], types: [:], export: fileSettings.export)
+            .map { FITCourse.cutoff($0.cutoff, from: startDate) } + [finish]
+        let counts = counted.contains { if case .countdown = $0 { true } else { false } }
+        if counts, let startDate {
+            notes.append(
+                String(
+                    format: L(
+                        "On the %@ a cut-off is a countdown that begins when you start, not a time of day. Start at %@ as planned and it ends on time. Start 20 minutes late and it ends 20 minutes late."
+                    ), profile.shortName, clock(startDate)))
+        }
+        return notes
+    }
+
+    /// The FIT course of the route, for a device that takes one; nil for any other.
+    func course(now: Date = Date()) -> Data? {
+        guard let types = fileSettings.profile.fitTypes, let track else { return nil }
+        let times = self.times
+        // Without heights there is no estimate: the speed on the flat then puts the records in
+        // their order.
+        let steady = max(0.5, fileSettings.pace.flatSpeed)
+        return FITCourse.file(
+            name: trackName, sport: fileSettings.sport, track: track.points,
+            elapsed: { times?.elapsed(at: $0) ?? $0 / steady }, start: startDate, now: now,
+            finishCutoff: fileSettings.cutoff,
+            points: FITCourse.points(of: waypoints, on: track.points, types: types, export: fileSettings.export))
+    }
+
+    /// The route as Companion's timeline shows it, from the finish down to the start.
+    var timeline: [TimelineRow] {
+        guard let track else { return [] }
+        return TimelineRow.rows(
+            of: waypoints, length: track.totalDistance, finishCutoff: fileSettings.cutoff, start: startDate,
+            arrival: clockTime(at: track.totalDistance))
+    }
+
+    /// The name of a copy for the device: the file's own with the device behind it, so that
+    /// the copy cannot be taken for the plan.
+    var exportName: String? { exportNames.first }
+
+    /// The names of all files of an export: the GPX file, and the FIT course of the same name
+    /// for a device that takes one.
+    var exportNames: [String] {
+        guard let file = saveURL ?? fileURL else { return [] }
+        let name = file.deletingPathExtension().lastPathComponent + " " + fileSettings.profile.shortName
+        return fileSettings.profile.fileExtensions.map { name + "." + $0 }
+    }
+
+    /// An export aimed at the open file, or at one open in another window.
+    struct ExportOverOpenFile: Error {}
+
+    /// Writes a copy of the file as saving would write it now, unsaved changes included, and
+    /// leaves the open file as it is: where it is, what is unsaved in it, and which of its
+    /// waypoints each one here came from. For a device that takes a FIT course, the course goes
+    /// beside the copy under the same name.
+    func export(to target: URL) throws {
+        guard !readOnly, track != nil, let source = fileURL else { return }
+        finishBackgroundSave()
+        let taken = [source, saveURL].compactMap { $0?.standardizedFileURL }
+        if taken.contains(target.standardizedFileURL) || Self.holder(of: target, except: self) != nil {
+            throw ExportOverOpenFile()
+        }
+        try GPXWriter.write(
+            waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
+            name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source, to: target,
+            in: timeZone, surface: surfaceForSave)
+        if let course = course() {
+            try course.write(to: target.deletingPathExtension().appendingPathExtension("fit"), options: .atomic)
+        }
+    }
+
+    /// Asks where the copy for the device is to go, and writes it.
+    func exportForDevice() {
+        guard !readOnly, track != nil, let source = fileURL, let name = exportName else { return }
+        let panel = NSSavePanel()
+        panel.title = L("Export for Device")
+        panel.prompt = L("Export")
+        panel.allowedContentTypes = [UTType(filenameExtension: "gpx") ?? .xml]
+        panel.directoryURL = source.deletingLastPathComponent()
+        panel.nameFieldStringValue = name
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try export(to: url)
+        } catch is ExportOverOpenFile {
+            errorMessage = L("An export cannot replace an open route. Choose another name.")
+        } catch {
+            reportFileError(error, saving: true)
+        }
+    }
+
+    /// What the share button of that window hands on: the same files, under the same names.
+    var sharedForDevice: [SharedExport] {
+        guard var shared, let name = exportName else { return [] }
+        shared.name = name
+        var files = [SharedExport.gpx(shared)]
+        if let course = course(), let name = exportNames.last { files.append(.course(course, name: name)) }
+        return files
+    }
+
+    /// Whether the hidden waypoints are written for the device too.
+    func includeHidden(_ include: Bool, defaults: UserDefaults = .standard) {
+        let export: WaypointExport = include ? .all : .shown
+        guard export != fileSettings.export else { return }
+        fileSettings.export = export
+        if fileSettings.export == export { export.storeLastUsed(in: defaults) }
     }
 
     /// Opens that window, or brings it to the front.
@@ -406,14 +540,14 @@ final class ViewerModel: ObservableObject {
             return
         }
         // High enough for the waypoints there are, within reason.
-        let height = min(560, max(460, CGFloat(waypoints.count) * 29 + 210))
+        let height = min(720, max(520, CGFloat(waypoints.count) * 46 + 330))
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 860, height: height),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.isFloatingPanel = false
-        panel.title = L("On the Device")
+        panel.title = L("Export for Device")
         panel.contentView = NSHostingView(rootView: DeviceTable().environmentObject(self))
         // Over the middle of the file's window.
         if let frame = window?.frame {
@@ -888,7 +1022,6 @@ final class ViewerModel: ObservableObject {
         updateDaylight()
         waypointVersion += 1
         resetHistory()
-        writeForDevice()
     }
 
     /// UI entry point: parsing does not hold up the main actor. The synchronous entry point
@@ -1053,7 +1186,6 @@ final class ViewerModel: ObservableObject {
         noteRecent(url)
         noteStamp()
         resetHistory()
-        writeForDevice()
     }
 
     func showReplacePanel() {
@@ -2137,28 +2269,20 @@ final class ViewerModel: ObservableObject {
 
     /// The file was written: each waypoint is now the <wpt> the writer made of it, also in the
     /// states that undoing would bring back. One that is not in the file is written anew.
-    private func noteSources(
-        saved: [Waypoint]? = nil, device: WaypointTarget = .current, export: WaypointExport = .current
-    ) {
+    private func noteSources(saved: [Waypoint]? = nil, export: WaypointExport? = nil) {
         let saved = saved ?? waypoints
+        let export = export ?? fileSettings.export
         var next = 0
         var sources: [Int: Int] = [:]
         for waypoint in saved where export.includes(waypoint) {
             sources[waypoint.id] = next
             next += 1
         }
-        for index in waypoints.indices {
-            let source = sources[waypoints[index].id]
-            waypoints[index].source = source
-            let type = saved.first(where: { $0.id == waypoints[index].id })?.kind.gpxName(for: device)
-            waypoints[index].fileTypes = source == nil ? [] : type.map { [$0, $0] } ?? []
-        }
+        for index in waypoints.indices { waypoints[index].source = sources[waypoints[index].id] }
         let written = Dictionary(waypoints.map { ($0.id, $0) }) { first, _ in first }
         changeSnapshots { snapshot in
             for index in snapshot.waypoints.indices {
-                let now = written[snapshot.waypoints[index].id]
-                snapshot.waypoints[index].source = now?.source
-                snapshot.waypoints[index].fileTypes = now?.fileTypes ?? []
+                snapshot.waypoints[index].source = written[snapshot.waypoints[index].id]?.source
             }
         }
     }
@@ -2250,27 +2374,6 @@ final class ViewerModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.autosaveWait, execute: work)
     }
 
-    /// Whether the file on disk has its waypoints as saving would write them for the device
-    /// chosen in the settings: false for a file from elsewhere that was only opened, and
-    /// after another device was chosen.
-    private var writtenForDevice: Bool {
-        let target = WaypointTarget.current
-        let export = WaypointExport.current
-        return waypoints.allSatisfy { waypoint in
-            guard export.includes(waypoint) else { return waypoint.fileTypes.isEmpty }
-            let type = waypoint.kind.gpxName(for: target)
-            return waypoint.fileTypes == [type, type]
-        }
-    }
-
-    /// Where every change goes to the file right away, so does what the device needs: the
-    /// file on disk is what the window shows and what is uploaded by hand. Without that
-    /// the file stays as it is until it is saved, and the device's window says so.
-    private func writeForDevice() {
-        guard autosaveOn, track != nil, !writtenForDevice else { return }
-        fileChanged()
-    }
-
     /// Seconds without a change after which the file is written.
     private static let autosaveWait = 2.0
 
@@ -2285,7 +2388,7 @@ final class ViewerModel: ObservableObject {
             waypoints: waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
             name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
             target: saveURL ?? source,
-            zone: timeZone, device: .current, export: .current, surface: surfaceForSave)
+            zone: timeZone, device: fileSettings.profile, export: fileSettings.export, surface: surfaceForSave)
         saveSequence += 1
         let sequence = saveSequence
         pendingSave = DocumentSaveJob(request: request, revision: documentRevision) { [weak self] in
@@ -2311,7 +2414,7 @@ final class ViewerModel: ObservableObject {
             savedSettings = request.settings
             savedNotes = request.notes
             if let name = request.name { savedName = name }
-            noteSources(saved: request.waypoints, device: request.device, export: request.export)
+            noteSources(saved: request.waypoints, export: request.export)
             fileURL = request.target
             saveURL = request.target
             hasUnsavedChanges = documentRevision != job.revision
@@ -2954,8 +3057,6 @@ final class ViewerModel: ObservableObject {
             autosaveOn = auto
             if auto { saveNow() }
         }
-        // Another device, or other waypoints for it.
-        writeForDevice()
         updateSurface()
         updateSupply()
 

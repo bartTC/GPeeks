@@ -12,7 +12,7 @@ struct DocumentSave {
     let source: URL
     let target: URL
     let zone: TimeZone
-    let device: WaypointTarget
+    let device: DeviceProfile
     let export: WaypointExport
     var surface: GPXSurface? = nil
 

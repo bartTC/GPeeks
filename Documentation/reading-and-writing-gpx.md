@@ -29,7 +29,8 @@ single pass. The resulting text is written atomically.
   settings: two seconds after the last change, into the file it was last saved
   to.
 - `ViewerModel.save`: Save and Save As.
-- `SharedGPX`: the share button writes a copy into a temporary folder.
+- `SharedGPX`: the share button of Export for Device writes a copy into a
+  temporary folder.
 - The checks below.
 
 After a save, `ViewerModel.noteSources` gives every waypoint its new place among
@@ -216,8 +217,8 @@ to date:
 - `<desc>`: the edited note, added or removed as needed.
 - `<cmt>`, but only where it is GPeeks' own text ("Cut-off …; Stop … min").
   Somebody else's comment stays.
-- `<sym>` and `<type>`: removed and written again for the device chosen in the
-  settings.
+- `<sym>` and `<type>`: removed and written again for the device the file names
+  in its settings.
 - `gpeeks:waypoint` in `<extensions>`: removed and written again.
 
 What GPeeks does not know of stays in the element as it was: `<link>`, `<time>`,
@@ -233,12 +234,12 @@ a line break stays one; only a carriage return is written as `&#13;`.
 
 ### Where a hidden waypoint goes
 
-`WaypointExport` decides. With "Only the shown ones" a hidden waypoint is a
-`gpeeks:hidden` element in `<metadata>`, and its original `<wpt>` text is
-retained in the optional Base64 `xml` attribute. The same original is kept in
-memory when Replace Track carries a waypoint into another file. With "All, the
-hidden ones too" it is a `<wpt>` like the others, with `hidden="true"` in its
-`gpeeks:waypoint`.
+`FileSettings.export` decides, a `WaypointExport` that the file keeps as
+`includehidden`. Without it a hidden waypoint is a `gpeeks:hidden` element in
+`<metadata>`, and its original `<wpt>` text is retained in the optional Base64
+`xml` attribute. The same original is kept in memory when Replace Track carries
+a waypoint into another file. With it a hidden waypoint is a `<wpt>` like the
+others, with `hidden="true"` in its `gpeeks:waypoint`.
 
 ## Why the file is not written with a parser
 

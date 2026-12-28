@@ -63,9 +63,6 @@ struct Waypoint: Identifiable {
     var hidden = false
     /// Whether a stage ends here (see Stage), where that was set by hand; nil goes by the kind.
     var stageEnd: Bool?
-    /// The texts of <sym> and <type> as the file on disk has them now, which is what a device
-    /// gets: not what the next save would write. Empty for a waypoint that is no <wpt> there.
-    var fileTypes: [String] = []
     /// The text of the file's cut-off where it could not be read, to be said; nil when there is
     /// none or it was read. Saving leaves it out.
     var unreadableCutoff: String?
@@ -634,7 +631,6 @@ enum GPXLoader {
                     elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
                     source: entry.0.index, originalXML: entry.0.originalXML, hidden: entry.0.own?["hidden"] == "true",
                     stageEnd: entry.0.own?["stage"].flatMap { $0 == "true" ? true : $0 == "false" ? false : nil },
-                    fileTypes: entry.0.hints,
                     unreadableCutoff: cutoff == nil ? FileSettings.unreadable(entry.0.own?["cutoff"]) : nil)
             }
     }

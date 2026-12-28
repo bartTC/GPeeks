@@ -62,7 +62,7 @@ extension AllTests {
             #expect(
                 identifiers(bar) == [
                     "open", "name", "NSToolbarFlexibleSpaceItem", "map", "fit", "NSToolbarFlexibleSpaceItem", "supply",
-                    "device", "share", "NSToolbarSpaceItem", "displayPanel", "bottomPanel", "panel",
+                    "device", "NSToolbarSpaceItem", "displayPanel", "bottomPanel", "panel",
                 ])
             #expect(bar.toolbarDefaultItemIdentifiers(bar.toolbar).map(\.rawValue) == identifiers(bar))
         }
@@ -71,12 +71,12 @@ extension AllTests {
         @Test func aSwitchOfAPanelStandsWhereItIsPut() {
             let (bar, window) = arranged()
             defer { window.toolbar = nil }
-            bar.toolbar.removeItem(at: 12)
+            bar.toolbar.removeItem(at: 11)
             bar.toolbar.insertItem(withItemIdentifier: WindowToolbar.Item.panel.identifier, at: 0)
             #expect(
                 identifiers(bar) == [
                     "panel", "open", "name", "NSToolbarFlexibleSpaceItem", "map", "fit", "NSToolbarFlexibleSpaceItem",
-                    "supply", "device", "share", "NSToolbarSpaceItem", "displayPanel", "bottomPanel",
+                    "supply", "device", "NSToolbarSpaceItem", "displayPanel", "bottomPanel",
                 ])
         }
 
@@ -96,7 +96,6 @@ extension AllTests {
                 identifiers(bar) == [
                     "open", "NSToolbarFlexibleSpaceItem", "name", "NSToolbarFlexibleSpaceItem", "map", "fit",
                     "NSToolbarFlexibleSpaceItem", "supply", "NSToolbarSpaceItem", "NSToolbarSpaceItem", "device",
-                    "share",
                     "NSToolbarSpaceItem", "displayPanel", "bottomPanel", "panel",
                 ])
         }
@@ -123,11 +122,11 @@ extension AllTests {
                 bar.toolbar(bar.toolbar, itemForItemIdentifier: kind.identifier, willBeInsertedIntoToolbar: false))
         }
 
-        /// Without a file there is nothing to show whole, to share or to look at on a device;
+        /// Without a file there is nothing to show whole or to export for a device;
         /// the first item opens a file, and the name is that of the app.
         @Test func withoutAFile() throws {
             let bar = WindowToolbar(model: ViewerModel())
-            for kind in [WindowToolbar.Item.fit, .supply, .device, .share, .displayPanel] {
+            for kind in [WindowToolbar.Item.fit, .supply, .device, .displayPanel] {
                 #expect(!(try item(kind, of: bar).isEnabled), "\(kind)")
             }
             for kind in [WindowToolbar.Item.open, .map, .bottomPanel, .panel] {
@@ -202,18 +201,15 @@ extension AllTests {
             #expect(try item(.fit, of: bar).toolTip?.hasSuffix(" (⌘0)") == true)
         }
 
-        /// The share button hands on a file of the same name as the one open, with the track in it.
-        @Test func sharingHandsOnTheFile() throws {
-            let model = try opened()
-            let bar = WindowToolbar(model: model)
-            let picker = NSSharingServicePickerToolbarItem(itemIdentifier: WindowToolbar.Item.share.identifier)
-            let shared = bar.items(for: picker)
-            #expect(shared.count == 1)
-            let url = try #require(shared.first as? URL)
-            #expect(url.lastPathComponent == model.fileURL?.lastPathComponent)
-            #expect(try String(contentsOf: url, encoding: .utf8).contains("<trkpt"))
-            // Without a file there is nothing to hand on.
-            #expect(WindowToolbar(model: ViewerModel()).items(for: picker).isEmpty)
+        /// Versions up to 1.1 had a share button of their own, and the system keeps the
+        /// arrangement of a toolbar by the names of its items: such an arrangement loses the
+        /// button and keeps the rest.
+        @Test func theShareButtonOfAnEarlierVersionIsLeftOut() {
+            let bar = WindowToolbar(model: ViewerModel())
+            let share = NSToolbarItem.Identifier("share")
+            #expect(bar.toolbar(bar.toolbar, itemForItemIdentifier: share, willBeInsertedIntoToolbar: true) == nil)
+            #expect(!WindowToolbar.allowedItems.contains(share))
+            #expect(!WindowToolbar.defaultItems.contains(share))
         }
     }
 }

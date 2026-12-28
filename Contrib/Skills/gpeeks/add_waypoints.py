@@ -6,7 +6,13 @@ Existing gpeeks:hidden elements may carry an opaque xml attribute (UTF-8 Base64 
 original waypoint). Leave it intact: GPeeks uses it to restore foreign waypoint fields.
 
 Usage: add_waypoints.py ROUTE.gpx WAYPOINTS.json [--out COPY.gpx]
-                        [--target karoo|plain]
+                        [--profile hammerhead_karoo|generic|garmin_edge_1050]
+
+The waypoints are written for the device the file names in the profile attribute of
+gpeeks:settings, as GPeeks writes them on its next save: for hammerhead_karoo with the
+Karoo's types and with cut-off and stop behind the name, for any other profile with plain
+types and the name alone. A file that names no device is written for the Karoo. --profile
+writes for another device than the file's, and leaves the file's settings as they are.
 
 WAYPOINTS.json is a list of objects:
   {"name": "Hotel Post", "kind": "lodging", "km": 282.0, "stop": 240}
@@ -44,6 +50,7 @@ KAROO = {"food": "Food", "shop": "Food", "fuel": "Food", "water": "Water", "lodg
 PLAIN = {"food": "Food", "water": "Water", "shop": "Convenience Store", "toilet": "Restroom", "lodging": "Lodging",
          "camping": "Campground", "checkpoint": "Control", "summit": "Summit", "danger": "Danger",
          "parking": "Parking", "ferry": "Ferry", "transport": "Ground Transportation", "fuel": "Gas Station", "other": "Generic"}
+PROFILES = {"hammerhead_karoo": "karoo", "generic": "plain", "garmin_edge_1050": "plain"}
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 DOT = " · "
 
@@ -81,6 +88,18 @@ def hidden_element(wp, lat, lon, distance):
     if isinstance(wp.get("stage"), bool):
         own += ' stage="%s"' % ("true" if wp["stage"] else "false")
     return own + "/>"
+
+
+def target_of(text, asked):
+    """Which names to write: those asked for, else those of the device the file names."""
+    if asked:
+        return PROFILES[asked]
+    own = settings["OWN"].search(text)
+    named = re.search(r'\bprofile="([^"]*)"', own.group(0)) if own else None
+    if not named:
+        return "karoo"
+    # A profile this script does not know is of a later GPeeks, which reads plain names.
+    return PROFILES.get(named.group(1), "plain")
 
 
 def stop_text(minutes):
@@ -132,11 +151,12 @@ def main():
     parser.add_argument("route")
     parser.add_argument("waypoints")
     parser.add_argument("--out", help="write a copy there and leave the route as it is")
-    parser.add_argument("--target", choices=["karoo", "plain"], default="karoo")
+    parser.add_argument("--profile", choices=list(PROFILES), help="write for this device, not for the one the file names")
     args = parser.parse_args()
 
     with open(args.route, encoding="utf-8") as f:
         text = f.read()
+    target = target_of(text, args.profile)
     metadata = Metadata(text)
     with open(args.waypoints, encoding="utf-8") as f:
         wanted = json.load(f)
@@ -179,7 +199,7 @@ def main():
             note += "  hidden"
             hidden.append(hidden_element(wp, lat, lon, distance))
         else:
-            blocks.append("  " + element(wp, lat, lon, args.target, distance) + "\n")
+            blocks.append("  " + element(wp, lat, lon, target, distance) + "\n")
         print("%-34s km %7.1f%s" % (wp["name"][:34], along[index] / 1000, note))
 
     text = metadata.for_edit(selected=any("km" in wp for wp in wanted))

@@ -1,127 +1,118 @@
 import SwiftUI
 
-/// What becomes of a waypoint on the device the file is written for: what is written, and what
-/// the device shows of it. Not read from a device: worked out from what was found by trying
-/// (Documentation/hammerhead-karoo.md), so it is only as good as the last trial.
-struct DeviceFate {
-    enum Outcome {
-        /// The device has a type for this kind.
-        case same
-        /// It arrives, as another type: the device has none for this kind.
-        case other
-        /// Not written as a waypoint, so the device never sees it.
-        case notWritten
-        /// Written, but what a device makes of the name was never tried.
-        case untried
-        /// The file on disk does not have this type yet: it was not saved since it was opened,
-        /// or since the device was chosen. A device gets what the file has.
-        case unsaved
-    }
-
-    let outcome: Outcome
-    /// The name as the file has it, with what GPeeks adds for the device.
-    let name: String
-    /// What stands in <sym> and <type>; nil for a waypoint that is not written.
-    let type: String?
-    /// The symbol the device shows for the type, as near as the system's symbols come to it.
-    let symbol: String?
-    /// What the file on disk has in place of the type, where it is not saved yet.
-    var inFile: String?
-
-    init(_ waypoint: Waypoint, target: WaypointTarget, export: WaypointExport, zone: TimeZone) {
-        name = waypoint.name + (GPXWriter.label(for: waypoint, in: zone, target: target) ?? "")
-        guard export.includes(waypoint) else {
-            outcome = .notWritten
-            type = nil
-            symbol = nil
-            return
-        }
-        let written = waypoint.kind.gpxName(for: target)
-        type = written
-        symbol = target.symbol(for: written)
-        if waypoint.fileTypes != [written, written] {
-            // The Karoo wants both <sym> and <type>, so one of them alone is not it either.
-            outcome = .unsaved
-            inFile = waypoint.fileTypes.first { $0 != written } ?? waypoint.fileTypes.first
-        } else if target.tested == nil {
-            outcome = .untried
-        } else {
-            outcome = target.own(waypoint.kind) ? .same : .other
-        }
-    }
-}
-
-extension WaypointTarget {
-    /// When it was last tried what the device makes of a file; nil where it never was.
-    var tested: Date? {
-        switch self {
-        case .karoo:
-            return DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 12, day: 8).date
-        case .plain: return nil
-        }
-    }
-
-    /// Whether the device has a type that means this kind, and not just one to stand in for it.
-    func own(_ kind: WaypointKind) -> Bool {
-        switch self {
-        case .karoo: return ![.shop, .toilet, .checkpoint, .ferry, .transport, .fuel].contains(kind)
-        case .plain: return true
-        }
-    }
-
-    /// The Karoo's symbol for each of the types GPeeks writes, as seen in the Hammerhead dashboard.
-    func symbol(for type: String) -> String? {
-        guard self == .karoo else { return nil }
-        switch type {
-        case "Food": return "fork.knife"
-        case "Water": return "waterbottle.fill"
-        case "Lodging": return "bed.double.fill"
-        case "Camping": return "tent.fill"
-        case "Summit": return "mountain.2.fill"
-        case "Danger": return "exclamationmark.triangle.fill"
-        case "Parking": return "car.fill"
-        default: return "circle.fill"
-        }
-    }
-}
-
-/// A device selection changes the GPX target. Companion only previews the notes.
+/// Export for Device: the device the file is written for, what is written of each waypoint and
+/// what the device makes of it, and a copy of the file to take to the device.
 struct DeviceTable: View {
     @EnvironmentObject private var model: ViewerModel
-    @AppStorage(WaypointTarget.key) private var targetName = WaypointTarget.karoo.rawValue
-    @AppStorage(WaypointExport.key) private var exportName = WaypointExport.shown.rawValue
 
-    private var target: WaypointTarget { WaypointTarget(rawValue: targetName) ?? .karoo }
-    private var export: WaypointExport { WaypointExport(rawValue: exportName) ?? .shown }
+    private var target: DeviceProfile { model.fileSettings.profile }
+    private var export: WaypointExport { model.fileSettings.export }
 
-    private static let positionWidth: CGFloat = 84, typeWidth: CGFloat = 150, statusWidth: CGFloat = 250
+    private static let positionWidth: CGFloat = 84, noticeWidth: CGFloat = 270
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Export the route for this device:").font(.headline)
+            HStack(spacing: 10) {
+                ForEach(DeviceProfile.all) { card($0) }
+            }
             Picker(
-                "On the Device",
-                selection: Binding(
-                    get: { model.showsCompanionNotes ? nil : target },
-                    set: { model.previewDevice($0) })
+                selection: Binding(get: { model.showsCompanion }, set: { model.showCompanion($0) })
             ) {
-                Text(WaypointTarget.karoo.title).tag(WaypointTarget?.some(.karoo))
-                if target == .plain {
-                    Text(target.title).tag(WaypointTarget?.some(.plain))
-                }
-                Text(verbatim: "Companion").tag(WaypointTarget?.none)
+                Text("Device Waypoints").tag(false)
+                Text("Companion Preview").tag(true)
+            } label: {
+                EmptyView()
             }
             .labelsHidden()
             .pickerStyle(.segmented)
             .fixedSize()
-            if model.showsCompanionNotes {
-                CompanionNotes()
+            .frame(maxWidth: .infinity)
+            if model.showsCompanion {
+                CompanionTimeline()
             } else {
                 table
+                let notes = model.courseNotes
+                if !notes.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(notes, id: \.self) { footnote($0) }
+                    }
+                }
             }
+            footer
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 12)
-        .frame(minWidth: 760, maxWidth: .infinity, minHeight: 240, maxHeight: .infinity)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(minWidth: 760, maxWidth: .infinity, minHeight: 420, maxHeight: .infinity)
+    }
+
+    private func card(_ profile: DeviceProfile) -> some View {
+        let selected = profile == target
+        let shape = RoundedRectangle(cornerRadius: 10)
+        return Button {
+            model.chooseDevice(profile)
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: profile.cardSymbol)
+                    .font(.title2)
+                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                Text(profile.title).fontWeight(.semibold)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(selected ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.05), in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    selected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: selected ? 2 : 1)
+            )
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .disabled(model.readOnly)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func footnote(_ text: String) -> some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 12) {
+            Toggle(
+                "Include hidden waypoints",
+                isOn: Binding(get: { export == .all }, set: { model.includeHidden($0) })
+            )
+            .disabled(model.readOnly)
+            .fixedSize()
+            Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { exportFiles }
+                VStack(alignment: .leading, spacing: 2) { exportFiles }
+            }
+            .layoutPriority(1)
+            let shared = model.sharedForDevice
+            if !shared.isEmpty {
+                ShareLink(items: shared, preview: { SharePreview($0.name) }) {
+                    Label("Share…", systemImage: "square.and.arrow.up")
+                }
+                .fixedSize()
+            }
+            Button("Export…") { model.exportForDevice() }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.readOnly)
+                .fixedSize()
+        }
+    }
+
+    private var exportFiles: some View {
+        ForEach(model.exportNames, id: \.self) { name in
+            Label(name, systemImage: "doc.text")
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
     }
 
     @ViewBuilder private var table: some View {
@@ -132,27 +123,18 @@ struct DeviceTable: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
+            let rows = model.deviceRows
             VStack(spacing: 0) {
-                if target == .karoo {
-                    Text(
-                        "The Karoo knows fewer waypoint types than this app. The table shows how each waypoint arrives on the device. Those marked yellow get a substitute type, which you can change in the Hammerhead dashboard after the import."
-                    )
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 12)
-                }
                 HStack(spacing: 0) {
                     Text("Waypoint").frame(maxWidth: .infinity, alignment: .leading)
                     Text("Position").frame(width: Self.positionWidth, alignment: .trailing)
-                    Text("Name in the file").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 16)
-                    Text("Type on the device").frame(width: Self.typeWidth, alignment: .leading)
-                    Text("Outcome").frame(width: Self.statusWidth, alignment: .leading)
+                    Text("GPeeks writes").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 16)
+                    if target.isDevice {
+                        Text("On the device").frame(width: Self.noticeWidth, alignment: .leading)
+                    }
                 }
                 .font(.callout.weight(.semibold))
                 .lineLimit(1)
-                .padding(.horizontal, 8)
                 .padding(.bottom, 4)
                 Divider()
                 ScrollView {
@@ -163,86 +145,76 @@ struct DeviceTable: View {
                             Divider()
                         }
                         ForEach(model.waypoints) { waypoint in
-                            row(waypoint)
-                            Divider()
+                            if let fate = rows[waypoint.id] {
+                                row(waypoint, fate)
+                                Divider()
+                            }
                         }
                     }
                 }
-                // Muted and last: a note on where this comes from, not part of the preview.
-                Text(
-                    String(format: L("%@ is currently set as the target for waypoints in the settings."), target.title)
-                )
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 8)
-                .padding(.top, 10)
             }
         }
     }
 
     /// The notes on the route as a whole, where it has any: they are in the file in an element
-    /// of GPeeks' own, which a device does not read, so none shows them.
+    /// of GPeeks' own, which a device does not read.
     private var notesRow: some View {
-        HStack(spacing: 0) {
-            HStack(spacing: 7) {
+        HStack(alignment: .top, spacing: 0) {
+            HStack(spacing: 8) {
                 Image(systemName: "note.text").frame(width: 20)
-                Text("Notes").fontWeight(.medium)
+                Text("Notes").fontWeight(.semibold)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: "").frame(width: Self.positionWidth)
-            Text(verbatim: "").frame(maxWidth: .infinity).padding(.leading, 16)
-            Text(verbatim: "").frame(width: Self.typeWidth)
-            HStack(spacing: 6) {
-                Image(systemName: icon(.notWritten))
-                    .foregroundStyle(color(.notWritten))
-                    .frame(width: 18)
-                Text("Not shown on the GPS device")
+            HStack(spacing: 8) {
+                Image(systemName: "note.text").frame(width: 20)
+                Text("Notes")
             }
-            .frame(width: Self.statusWidth, alignment: .leading)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 16)
+            if target.isDevice {
+                VStack(alignment: .leading, spacing: 2) {
+                    if target.notices.contains(.notesNotShown) {
+                        notice(String(format: L("Not shown on the %@"), target.shortName))
+                    }
+                }
+                .frame(width: Self.noticeWidth, alignment: .leading)
+            }
         }
-        .font(.callout)
         .lineLimit(1)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
+        .padding(.vertical, 7)
     }
 
-    private func row(_ waypoint: Waypoint) -> some View {
-        let fate = DeviceFate(waypoint, target: target, export: export, zone: model.timeZone)
-        return HStack(spacing: 0) {
-            HStack(spacing: 7) {
+    private func row(_ waypoint: Waypoint, _ fate: DeviceRow) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            HStack(alignment: .top, spacing: 8) {
                 Image(systemName: waypoint.kind.systemImage)
                     .foregroundStyle(waypoint.kind.color)
                     .frame(width: 20)
-                Text(waypoint.name).fontWeight(.medium)
-                Text(waypoint.kind.title)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(waypoint.name).fontWeight(.semibold).lineLimit(1)
+                    Text(details(waypoint, fate)).font(.callout).foregroundStyle(.secondary)
+                }
             }
+            .opacity(fate.exported ? 1 : 0.45)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(waypoint.distance.map { Format.km($0) } ?? L("off the track"))
+            Text(position(waypoint, fate))
+                .foregroundStyle(fate.exported ? .primary : .tertiary)
                 .frame(width: Self.positionWidth, alignment: .trailing)
-            Text(fate.type == nil ? "" : fate.name)
+            written(waypoint, fate)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 16)
-            HStack(spacing: 7) {
-                if let symbol = fate.symbol {
-                    Image(systemName: symbol).frame(width: 20)
+            if target.isDevice {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(fate.notices.enumerated()), id: \.offset) { notice(text($0.element)) }
                 }
-                Text(fate.type ?? "")
+                .frame(width: Self.noticeWidth, alignment: .leading)
             }
-            .frame(width: Self.typeWidth, alignment: .leading)
-            HStack(spacing: 6) {
-                Image(systemName: icon(fate.outcome))
-                    .foregroundStyle(color(fate.outcome))
-                    .frame(width: 18)
-                Text(text(fate, hidden: waypoint.hidden))
-            }
-            .frame(width: Self.statusWidth, alignment: .leading)
         }
-        .font(.callout)
         .monospacedDigit()
-        .lineLimit(1)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
+        .lineLimit(2)
+        .padding(.vertical, 7)
         .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : .clear)
         .contentShape(Rectangle())
         // As in the table of stages: a click sets the waypoint off everywhere, without its editor.
@@ -257,103 +229,243 @@ struct DeviceTable: View {
         }
     }
 
-    private func icon(_ outcome: DeviceFate.Outcome) -> String {
-        switch outcome {
-        case .same: return "checkmark.circle.fill"
-        case .other: return "arrow.triangle.swap"
-        case .notWritten: return "eye.slash.fill"
-        case .untried: return "questionmark.circle.fill"
-        case .unsaved: return "exclamationmark.triangle.fill"
+    /// Where the waypoint is along the track. One without a place along it has the place of
+    /// the track point nearest to it, marked as about there.
+    private func position(_ waypoint: Waypoint, _ fate: DeviceRow) -> String {
+        if let distance = waypoint.distance { return Format.km(distance) }
+        return fate.nearest.map { "≈ " + Format.km($0) } ?? L("off the track")
+    }
+
+    /// What the plan says of the waypoint, as far as a device could differ in it.
+    private func details(_ waypoint: Waypoint, _ fate: DeviceRow) -> String {
+        var parts = [waypoint.kind.title]
+        if let stop = waypoint.stop, stop > 0 { parts.append(String(format: L("Stop %@"), Format.stop(stop))) }
+        if let cutoff = waypoint.cutoff {
+            parts.append(String(format: L("Cut-off %@"), Format.clock(cutoff, in: model.timeZone)))
+        }
+        // Below 10 m a waypoint counts as on the track.
+        if let beside = fate.beside, beside >= 10 {
+            let metres = Format.metres(beside)
+            parts.append(
+                waypoint.distance == nil
+                    ? String(format: L("%@ off the track"), metres) : String(format: L("%@ beside the track"), metres))
+        }
+        if waypoint.hidden { parts.append(L("Hidden")) }
+        return parts.joined(separator: " · ")
+    }
+
+    @ViewBuilder private func written(_ waypoint: Waypoint, _ fate: DeviceRow) -> some View {
+        if fate.exported {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: target.symbol(for: fate.type) ?? waypoint.kind.systemImage)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name(waypoint, fate))
+                    if let course = fate.course {
+                        Text(text(course)).font(.callout)
+                        if let cutoff = course.cutoff, let missing = text(cutoff) {
+                            Text(missing).font(.callout).foregroundStyle(CutoffState.late.color)
+                        }
+                    } else {
+                        type(fate.type, changed: fate.typeChanged)
+                    }
+                }
+            }
+        } else {
+            HStack(spacing: 8) {
+                Image(systemName: "eye.slash").frame(width: 20)
+                Text("Hidden, not exported")
+            }
         }
     }
 
-    private func color(_ outcome: DeviceFate.Outcome) -> Color {
-        switch outcome {
-        case .same: return CutoffState.ok.color
-        case .other: return CutoffState.tight.color
-        case .notWritten: return CutoffState.late.color
-        case .untried: return .primary
-        case .unsaved: return CutoffState.late.color
-        }
+    private func type(_ name: String, changed: Bool) -> some View {
+        marked(Text(name).font(.callout).foregroundStyle(changed ? .primary : .secondary), changed)
     }
 
-    private func text(_ fate: DeviceFate, hidden: Bool) -> String {
-        var text: String
-        switch fate.outcome {
-        case .same: text = L("Arrives with its own type")
-        case .other: text = String(format: L("Arrives as %@: no type of its own"), fate.type ?? "")
-        case .notWritten: return L("Not on the device: hidden")
-        case .untried: text = L("Written; not tried on a device")
-        case .unsaved:
-            text =
-                fate.inFile.map { String(format: L("Not saved: the file has “%@”"), $0) }
-                ?? L("Not saved: no type in the file")
+    /// The type and the timers of a course point, with what differs from the plan set off. One
+    /// text, so that it breaks into a second line where it is long.
+    private func text(_ course: DeviceRow.Course) -> AttributedString {
+        func part(_ text: String, setOff: Bool = false) -> AttributedString {
+            var part = AttributedString(text)
+            if setOff {
+                part.backgroundColor = Color.accentColor.opacity(0.2)
+            } else {
+                part.foregroundColor = .secondary
+            }
+            return part
         }
-        // Hidden here, and still written for the device (WaypointExport.all).
-        if hidden { text += " " + L("(hidden here)") }
+        var text = part(course.type.title, setOff: course.standIn)
+        if let rest = course.rest { text += part(" · " + String(format: L("Stop %@"), Format.stop(rest))) }
+        if case .countdown(let seconds) = course.cutoff {
+            text += part(" · ") + part(String(format: L("Countdown %@"), Format.duration(seconds)), setOff: true)
+        }
         return text
+    }
+
+    /// Why a cut-off is not in the FIT course; nil for one that is.
+    private func text(_ cutoff: FITCourse.Cutoff) -> String? {
+        switch cutoff {
+        case .countdown: return nil
+        case .noStart: return L("No cut-off, the route has no start time")
+        case .beforeStart: return L("No cut-off, it is before the start")
+        case .tooLate: return L("No cut-off, it is too long after the start")
+        }
+    }
+
+    /// The name as it is written, with what the profile adds behind it set off. One text, so
+    /// that a long name breaks into a second line and its end is not cut off.
+    private func name(_ waypoint: Waypoint, _ fate: DeviceRow) -> AttributedString {
+        var name = AttributedString(waypoint.name)
+        name.foregroundColor = .secondary
+        guard let label = fate.label else { return name }
+        var added = AttributedString(label)
+        added.backgroundColor = Color.accentColor.opacity(0.2)
+        return name + added
+    }
+
+    /// Sets off what GPeeks writes otherwise than the plan has it.
+    private func marked(_ text: some View, _ changed: Bool) -> some View {
+        text
+            .padding(.horizontal, changed ? 3 : 0)
+            .background(changed ? Color.accentColor.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 3))
+    }
+
+    private func notice(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(CutoffState.tight.color)
+                .frame(width: 18)
+            Text(text)
+        }
+    }
+
+    private func text(_ notice: DeviceRow.Notice) -> String {
+        switch notice {
+        case .oneMarker(let other): return String(format: L("One marker together with %@"), other)
+        case .nameCut(let name): return String(format: L("Name cut to %@"), name)
+        case .movedToFirstVisit(let metres):
+            return String(format: L("Shown on the way out at %@"), Format.km(metres))
+        case .notShown: return L("Not shown on the device")
+        }
     }
 }
 
-private struct CompanionNotes: View {
+private struct CompanionTimeline: View {
     @EnvironmentObject private var model: ViewerModel
 
     var body: some View {
-        let waypoints = model.waypoints.filter {
-            guard let note = $0.note else { return false }
-            return !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-        if !model.hasNotes && waypoints.isEmpty {
-            ContentUnavailableView("No notes", systemImage: "note.text")
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 20) {
-                    if model.hasNotes {
+        let rows = model.timeline
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if model.hasNotes {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Ride notes").font(.headline)
                         note(model.notes)
                     }
-                    ForEach(waypoints) { waypoint in
-                        note(waypoint.note ?? "", at: waypoint)
+                    .padding(16)
+                    Divider()
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(rows) { row in
+                        self.row(row, last: row.id == rows.last?.id)
                     }
                 }
-                .padding(.vertical, 8)
-                .frame(maxWidth: 620, alignment: .leading)
-                .frame(maxWidth: .infinity)
-                .textSelection(.disabled)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 14)
             }
+            .frame(maxWidth: 440, alignment: .leading)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.primary.opacity(0.1)))
+            .frame(maxWidth: .infinity)
+            .textSelection(.disabled)
         }
     }
 
-    private func note(_ source: String, at waypoint: Waypoint? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: waypoint?.kind.systemImage ?? "note.text")
-                    .foregroundStyle(waypoint?.kind.color ?? .secondary)
-                    .frame(width: 20)
-                Text(waypoint?.name ?? L("Route notes"))
-                    .font(.title3.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                if let waypoint {
-                    if waypoint.hidden { Text("(hidden here)").foregroundStyle(.secondary) }
-                    Spacer()
-                    Text(waypoint.distance.map { Format.km($0) } ?? L("off the track"))
-                        .monospacedDigit().foregroundStyle(.secondary)
+    private func row(_ row: TimelineRow, last: Bool) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(spacing: 0) {
+                Image(systemName: symbol(row))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(Color.gray, in: Circle())
+                if !last {
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.15))
+                        .frame(width: 3)
+                        .frame(minHeight: 40, maxHeight: .infinity)
+                        .overlay {
+                            // How far it is down to the row below, beside the line between the two.
+                            Text(Format.km(row.leg))
+                                .font(.caption.weight(.semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .fixedSize()
+                                .rotationEffect(.degrees(-90))
+                                .offset(x: -14)
+                        }
                 }
             }
-            .padding(.horizontal, 4)
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(NoteMarkdown.preview(source))
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text("Note")
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize()
-                    .accessibilityHidden(true)
+            .frame(width: 52)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(name(row))
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                if row.cutoff != nil || row.planned != nil || (row.waypoint?.stop ?? 0) > 0 {
+                    HStack(spacing: 8) {
+                        if let stop = row.waypoint?.stop, stop > 0 {
+                            Text(String(format: L("%@ break"), Format.stop(stop)))
+                                .font(.callout.weight(.medium))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(Color.primary.opacity(0.08), in: Capsule())
+                        }
+                        if let planned = row.planned {
+                            let clock = Format.clock(planned, in: model.timeZone)
+                            Text(String(format: row.place == .start ? L("Start time %@") : L("Finish time %@"), clock))
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                        if let cutoff = row.cutoff {
+                            Text(String(format: L("Cut-off %@"), Format.clock(cutoff, in: model.timeZone)))
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if let text = row.waypoint?.note, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    note(text)
+                }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+            .padding(.top, 3)
+            .padding(.bottom, last ? 0 : 22)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func symbol(_ row: TimelineRow) -> String {
+        switch row.place {
+        case .start: return "play.fill"
+        case .finish: return "flag.checkered"
+        case .waypoint: return row.waypoint?.kind.systemImage ?? "mappin"
+        }
+    }
+
+    private func name(_ row: TimelineRow) -> String {
+        if let waypoint = row.waypoint { return waypoint.name }
+        return row.place == .start ? L("Start") : L("Finish")
+    }
+
+    private func note(_ source: String) -> some View {
+        Text(NoteMarkdown.preview(source))
+            .lineSpacing(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
     }
 }

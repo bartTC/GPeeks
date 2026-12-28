@@ -67,8 +67,8 @@ choices that matter to people using the apps.
   are allowed. `ToolbarTests` holds that.
 - **Two places for settings.** Those of the app are in UserDefaults
   (`SettingsView`). Those of one route (start time, day and night, the sport,
-  and rider and bike or a speed on foot) are `FileSettings` and are saved in the
-  GPX file itself.
+  rider and bike or a speed on foot, and the GPS device it is written for) are
+  `FileSettings` and are saved in the GPX file itself.
 - **Reading and writing GPX.** `GPXLoader` (`GPX.swift`) reads with `XMLParser`
   and keeps only what GPeeks uses; it then works out distances, stretches and
   climbs. `GPXWriter` (`Waypoints.swift`) builds no document: it takes the text
@@ -118,8 +118,15 @@ choices that matter to people using the apps.
   what is on the map with what should be and changes only the difference: see
   the rule below.
 - **Waypoints for a device.** `WaypointMapping` guesses the kind of a waypoint
-  from another program; `DeviceTable` and `Documentation/hammerhead-karoo.md`
-  say what a Hammerhead Karoo makes of each kind, found by trying.
+  from another program. A `DeviceProfile` (`DeviceProfiles.swift`) is everything
+  about one device: the types it takes, whether cut-off and stop go behind the
+  name, and the notices, a list kept by hand of what its service was seen to do
+  (`Documentation/hammerhead-karoo.md`). The profile is a setting of the route.
+  `DeviceTable` is the Export for Device window: `DeviceRow`
+  (`DeviceRows.swift`) works out what is written from the same code that writes
+  the file, so the two cannot disagree. For a Garmin Edge the export adds a FIT
+  course (`FITCourse.swift`), which Garmin Connect imports with stops and
+  cut-offs.
 - **App text.** SwiftUI localises text in views automatically. Pass other
   user-facing strings through `L("…")`. A new text needs its line in every
   translation.

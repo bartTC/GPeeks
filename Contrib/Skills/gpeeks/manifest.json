@@ -1,10 +1,10 @@
 {
-  "version": 9,
-  "updated": "2026-12-27",
+  "version": 14,
+  "updated": "2026-12-28",
   "files": {
     "LICENSE.txt": "2533afc75af91c322c96d9f8dca6ce3936090b1361e22838af6bb6ab2eea635b",
-    "SKILL.md": "f0b8eafff02ad5cfcf65a32424d2b3d9948b33b2caf6eb08490014b2c55863a4",
-    "add_waypoints.py": "03f7141bc26b4d42b3640439ca0bcbc16371a9e22ec285a15a646150d94eaff5",
+    "SKILL.md": "4edcd08bb5bd653014a6b4963529286cbec896753d7bfbec085633739e7cec2f",
+    "add_waypoints.py": "84a46ce2ac5dd55243554403fcc51ebe03cbe2abfec459ae20538b62ff8164fa",
     "compatibility.py": "a4bad0d232af0d6800cbeb1985d615b470aaaf511992f283c1d31b086d6ecc00",
     "set_settings.py": "df8913fe11d540bb160481349d1a13122a4afc5964110af6058a9cc130dec36b"
   }

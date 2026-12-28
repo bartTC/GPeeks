@@ -87,7 +87,7 @@ ignored. Downloaded regional maps remain usable.
 installation has it.
 
 - The settings of the app: units, kind of map, what is shown and coloured, what
-  counts as a climb, the device, the limits.
+  counts as a climb, the limits.
 - **Software updates**. The automatic check setting, the time of the last
   attempt and the version skipped, if any. The comparison uses the installed
   version, macOS version and any GPX requirements locally.
@@ -98,6 +98,8 @@ installation has it.
 - **The sport, and rider and bike or the speed on foot, as last set** in any
   file: what a file without settings of its own starts from. Each sport has its
   own.
+- **The device, and whether hidden waypoints go to it, as last chosen** in any
+  file: what a file that names no device starts from.
 - **The time zones found**, by the half degree of latitude and longitude.
 
 The keys are in the code as `static let …Key` on the type each setting belongs

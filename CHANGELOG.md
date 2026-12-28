@@ -7,11 +7,23 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-28] Removed the Share button from the toolbar: Export for Device
+  shares the route.
+
+- [2026-12-27] Changed the GPS device from a setting of the app to a setting of
+  each route, saved in its file. Export for Device replaces On the Device and
+  exports a copy for the device, and opening a route no longer rewrites it.
+
+- [2026-12-27] Added the Garmin Edge as a device: its export adds a FIT course,
+  which brings waypoint types, planned stops and cut-offs to Garmin Connect.
+
 - [2026-12-27] Added the original waypoint names and route title to saved files,
   so names cut by a device or another program are restored on opening.
 
-- [2026-12-27] Added a Companion preview of Markdown notes in On the Device and
-  plain text previews in waypoint tooltips and the waypoint list.
+- [2026-12-27] Added a Companion preview to Export for Device that shows the
+  route as Companion's timeline does, with leg lengths, breaks, cut-offs and
+  Markdown notes, and plain text previews in waypoint tooltips and the waypoint
+  list.
 
 ### [1.1] - 2026-12-27
 
@@ -183,6 +195,9 @@ plan is saved in the GPX file itself.
   offline.
 
 ## Skill
+
+- [2026-12-27] Changed `add_waypoints.py` to write for the device the file
+  names; `--profile` replaces `--target`.
 
 - [2026-12-27] Added the original waypoint names and route title to edited
   files, so GPeeks can restore them if a device or another program cuts them.
