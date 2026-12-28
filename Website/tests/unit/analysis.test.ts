@@ -9,6 +9,8 @@ import {
 	summary,
 } from '../../src/analysis/model.ts';
 import { compareRecording } from '../../src/analysis/activity.ts';
+import { planRows } from '../../src/time-breakdown.ts';
+import { RideSession } from '../../../Companion/src/lib/forecast.ts';
 
 import type { Ride } from '../../../Companion/src/lib/types.ts';
 const points = [
@@ -226,6 +228,34 @@ test.each([
 		assert.equal(answer.margin, 0);
 	},
 );
+
+test('the time breakdown shows one finish when several pins mark the end', () => {
+	const pin = {
+		...ride.waypoints[0],
+		...points[1],
+		id: 2,
+		name: 'Gate',
+		cutoff: '2025-01-01T10:12:00Z',
+	};
+	const session = new RideSession({
+		...ride,
+		waypoints: [
+			ride.waypoints[0],
+			pin,
+			{ ...pin, id: 3, name: 'Station', cutoff: '2025-01-01T10:20:00Z' },
+		],
+	});
+	const plan = session.previewPlan(10)!;
+	const rows = planRows(session, plan, null);
+	assert.deepEqual(
+		rows.map(({ name }) => name),
+		['Lunch', 'Station'],
+	);
+	// Six minutes riding and ten at lunch leave four minutes before 10:20.
+	assert.equal(rows[1].timing.id, 'finish');
+	assert.equal(rows[1].timing.margin, 240);
+	assert.equal(rows[1].stop, 0);
+});
 
 test('a hidden stop costs time but its cut-off does not constrain the rider', () => {
 	// Ten minutes available, six riding, one at the hidden stop, three at lunch.

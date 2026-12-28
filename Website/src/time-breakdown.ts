@@ -6,7 +6,7 @@ import type {
 	RideSession,
 	Timing,
 } from '../../Companion/src/lib/forecast.ts';
-import { routeRows, timingById } from '../../Companion/src/lib/route-rows.ts';
+import { routeFinish, timingById } from '../../Companion/src/lib/route-rows.ts';
 import type { PointID } from '../../Companion/src/lib/types.ts';
 
 /**
@@ -83,10 +83,8 @@ function parts(
 }
 
 /**
- * Every waypoint on the route in order, hidden ones included, then the finish.
- *
- * As in Companion's timeline, a visible waypoint at the end of the track is the
- * finish and gives its cut-off unless the route has its own.
+ * Keep intermediate stops, including hidden ones. Companion's forecast
+ * already combines all pins at the final distance into one finish time.
  */
 export function planRows(
 	session: RideSession,
@@ -94,24 +92,20 @@ export function planRows(
 	rested: Estimate,
 ): Row[] {
 	const { ride } = session;
-	const { point: end, destination } = routeRows(ride).at(-1)!;
-	const finish =
-		destination && !ride.settings?.cutoff
-			? timingById(plan).get(destination.id)!
-			: plan.finish;
+	const { finish } = routeFinish(ride);
 	const points = new Map(ride.waypoints.map((p) => [p.id, p]));
 	let before: Parts = { riding: 0, fatigue: 0, stopped: 0, breaks: 0 };
 	return [
-		...plan.waypoints.filter((row) => row.id !== destination?.id),
-		finish,
+		...plan.waypoints.filter((row) => row.distance < ride.totalDistance),
+		plan.finish,
 	].map((timing) => {
-		const point = timing === finish ? undefined : points.get(timing.id);
+		const point = points.get(timing.id);
 		const total = parts(session, rested, timing);
 		const leg = minus(total, before);
 		before = total;
 		return {
 			timing,
-			name: point?.name ?? end.name,
+			name: point?.name ?? finish.name,
 			stop: point?.stop ?? 0,
 			total,
 			leg,
