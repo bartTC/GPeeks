@@ -7,6 +7,10 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-29] Fixed a scroll bar that Settings › Display showed although
+  everything fits in the window.
+- [2026-12-29] Moved the units and the distance from which a waypoint counts as
+  off the track to Settings › Display.
 - [2026-12-29] Added the default app for GPX files to Settings › General, to
   make GPeeks the app that a double click in the Finder opens.
 - [2026-12-29] Added a Quick Look preview: pressing Space on a GPX file in the

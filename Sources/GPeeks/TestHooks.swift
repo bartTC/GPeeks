@@ -42,7 +42,7 @@
             "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>",
             "update <notes.html> [read-only]  (preview the update window with local release notes)",
             "about  (opens About GPeeks and answers the number of its window, for `shot`)",
-            "settings <general|display|waypoints|storage|agents>  (opens the settings on that tab and answers the number of their window, for `shot`; 0 while it is still opening: ask again)",
+            "settings <general|display|storage|agents>  (opens the settings on that tab and answers the number of their window, for `shot`; 0 while it is still opening: ask again)",
             "window size <width> <height>",
             "window front  (before the windows of other programs, which keep the keyboard)",
             "window loose  (unties a popover from the window, so that `shot` can take each alone; it no longer follows the window)",

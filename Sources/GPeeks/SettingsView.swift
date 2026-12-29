@@ -6,7 +6,11 @@ struct SettingsView: View {
     /// The tab that is shown, and shown again the next time.
     static let tabKey = "settingsTab"
     enum Tab: String, CaseIterable {
-        case general, display, waypoints, storage, agents
+        case general, display, storage, agents
+
+        /// The tab a stored name opens. Released versions stored "waypoints", which is no tab of
+        /// this window: such a name opens General.
+        static func named(_ name: String) -> Tab { Tab(rawValue: name) ?? .general }
     }
 
     @AppStorage(SettingsView.tabKey) private var tab = Tab.general.rawValue
@@ -25,6 +29,11 @@ struct SettingsView: View {
 
     private static let limits = [250, 500, 1024, 2048, 5120]
 
+    /// The height of every slider, in whole points. A slider's own height is 19.5 points without
+    /// tick marks and 21 with them. A tab whose height ends on half a point is taller than its
+    /// window, whose height is in whole points, and then shows a scroll bar.
+    private static let sliderHeight: CGFloat = 21
+
     /// The icon of an app at the size of a menu item: a menu shows an image at the size it has.
     private static func icon(of app: URL) -> NSImage {
         let icon = NSWorkspace.shared.icon(forFile: app.path)
@@ -33,7 +42,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        TabView(selection: $tab) {
+        TabView(selection: Binding(get: { Tab.named(tab).rawValue }, set: { tab = $0 })) {
             Form {
                 Section {
                     if !defaultApp.choices.isEmpty {
@@ -52,10 +61,6 @@ struct SettingsView: View {
                         }
                     }
                     Toggle("Automatically check for updates", isOn: $automaticUpdates)
-                    Picker("Units", selection: $units) {
-                        ForEach(Units.allCases) { Text($0.title).tag($0.rawValue) }
-                    }
-                    .help("How distances, heights and speeds are shown. Weights stay in kilograms.")
                 }
                 Section {
                     Toggle("Save all changes to the GPX file immediately", isOn: $autosave)
@@ -69,6 +74,12 @@ struct SettingsView: View {
             .tag(Tab.general.rawValue)
             Form {
                 Section {
+                    Picker("Units", selection: $units) {
+                        ForEach(Units.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .help("How distances, heights and speeds are shown. Weights stay in kilograms.")
+                }
+                Section {
                     Slider(value: $lineWidth, in: 2...9, step: 0.5) {
                         Text("Width of the track")
                     } minimumValueLabel: {
@@ -76,6 +87,7 @@ struct SettingsView: View {
                     } maximumValueLabel: {
                         Image(systemName: "line.diagonal").imageScale(.large)
                     }
+                    .frame(height: Self.sliderHeight)
                 } header: {
                     Text("Map")
                 }
@@ -87,14 +99,10 @@ struct SettingsView: View {
                     } maximumValueLabel: {
                         Image(systemName: "moon.fill")
                     }
+                    .frame(height: Self.sliderHeight)
                 } header: {
                     Text("Elevation profile")
                 }
-            }
-            .formStyle(.grouped)
-            .tabItem { Label("Display", systemImage: "paintbrush") }
-            .tag(Tab.display.rawValue)
-            Form {
                 Section {
                     Picker("Off the track beyond", selection: $offTrack) {
                         ForEach(GPXLoader.offTrackChoices, id: \.self) { metres in
@@ -108,11 +116,13 @@ struct SettingsView: View {
                     .help(
                         "A waypoint further from the track than this has no kilometre and no times, and is not shown in the elevation profile."
                     )
+                } header: {
+                    Text("Waypoints")
                 }
             }
             .formStyle(.grouped)
-            .tabItem { Label("Waypoints", systemImage: "mappin.and.ellipse") }
-            .tag(Tab.waypoints.rawValue)
+            .tabItem { Label("Display", systemImage: "paintbrush") }
+            .tag(Tab.display.rawValue)
             Form {
                 Section {
                     Picker("Maximum size", selection: $limitMB) {
