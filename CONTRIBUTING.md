@@ -585,6 +585,23 @@ names the folder for the page; without it the page goes to the temporary
 directory of the system. `--report` and `--review` add what a rewrite and its
 review left behind.
 
+`just repo review-docs <article...>`
+
+: Opens Claude Code with the prompt `Tools/Reviews/docs-review-and-rewrite.md`
+and these articles: a review and a rewrite of each, and a page that compares the
+old text with the new. `--out` names the folder for the pages.
+
+`just repo summarise-docs <article...>`
+
+: Opens Claude Code with the prompt `Tools/Reviews/docs-summarise.md` and these
+articles, which gives each a summary in the frontmatter of its file. An article
+that has a summary keeps it unless `--replace` is given.
+
+`just repo test reviews`
+
+: Tests the two commands that start a run and the tool that writes the
+frontmatter, on articles in a temporary folder (`Tests/test_reviews.py`).
+
 `just mac check`
 
 : Format, lint, tests and smoke: before a commit that is more than a line.

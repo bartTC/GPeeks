@@ -6,12 +6,17 @@ files it applies to:
 
 > Read `Tools/Reviews/<prompt>.md` and apply it to `<files>`.
 
+Each review has a command that opens Claude Code with this sentence, such as
+`just repo review-docs <files>`.
+
 The prompt says what the agent reads, what it may change and what it reports. A
 prompt and the files that belong to it share a prefix, such as `docs-`.
 
 - **[Documentation](#documentation):** Reads articles of `Documentation/` as a
   reader without the code would, rewrites them from the findings and shows the
   old text beside the new.
+- **[Summaries](#summaries):** Gives articles of `Documentation/` a short
+  summary in their frontmatter.
 
 ## Documentation
 
@@ -38,27 +43,27 @@ without the code can. [docs-review.md](docs-review.md) explains this at length.
 
 ### Starting a run
 
-Open a session of a coding agent in the repository and say:
+Name one article, several or a pattern:
+
+```sh
+just repo review-docs Documentation/garmin-edge.md
+just repo review-docs Documentation/companion-*.md --out ~/docs-review
+```
+
+This opens Claude Code with the prompt and the articles. `--out` names the
+folder the pages are kept in. Without it they go to the temporary directory of
+the system, and the summary gives their paths.
+
+With another agent, open a session in the repository and say it yourself:
 
 > Read `Tools/Reviews/docs-review-and-rewrite.md` and apply it to
-> `Documentation/companion-*.md`.
+> `Documentation/companion-*.md`. Put the pages in `~/docs-review`.
 
-Name one article, several or a pattern. To keep the pages, say where they go,
-for example "Put the pages in `~/docs-review`". Without a folder they go to the
-temporary directory of the system, and the summary gives their paths. Write in
-any language: the reports and the notes on the pages are in English, like the
-articles.
+Write in any language: the reports and the notes on the pages are in English,
+like the articles.
 
 - **One article:** review, rewrite, check and page.
-
-  > Read `Tools/Reviews/docs-review-and-rewrite.md` and apply it to
-  > `Documentation/garmin-edge.md`.
-
-- **Several articles:** the same for every article the pattern matches, side by
-  side.
-
-  > Read `Tools/Reviews/docs-review-and-rewrite.md` and apply it to
-  > `Documentation/companion-*.md`.
+- **Several articles:** the same for every article, side by side.
 
 - **The review alone:** a report in the conversation, and no file changes. Ask
   this in a fresh session: an agent that has worked on the article or its code
@@ -308,3 +313,47 @@ show where the writer went wrong.
 
 For a second opinion on a rewritten article, ask for the review alone in a fresh
 session.
+
+## Summaries
+
+This prompt gives an article a summary: one or two short paragraphs that say
+what the article is about, kept in the frontmatter of its file as the field
+`summary`. The text of the article stays as it is, also its opening paragraph.
+
+One subagent writes the summary of one article and reads nothing but that
+article, the guide and the glossary. A summary may say only what its article
+says, and an agent that knows the code or the other articles adds to it without
+noticing. The main agent checks each summary against its article and reads all
+of them against each other. A tool writes them into the files.
+
+### The files
+
+- **[docs-summarise.md](docs-summarise.md):** The prompt you start a run with.
+- **[docs-summary.md](docs-summary.md):** The brief of the subagent: what a
+  summary says, how long it is and how it opens.
+- **`docs-summary.mjs`:** Writes a text file as the summary of an article. The
+  prompt calls it as `just _summary-write`. It leaves every other field of the
+  frontmatter and the text of the article byte for byte, and refuses a text that
+  is too long or has markup.
+
+### Starting a run
+
+Name the articles. An article that has a summary keeps it and gets no subagent,
+unless `--replace` is given.
+
+```sh
+just repo summarise-docs Documentation/*.md
+just repo summarise-docs Documentation/companion-*.md --replace
+```
+
+This opens Claude Code with the prompt and the articles. With another agent,
+give it the prompt yourself:
+
+> Read `Tools/Reviews/docs-summarise.md` and apply it to
+> `Documentation/companion-*.md`. Replace existing summaries.
+
+The run changes the frontmatter of the articles and commits nothing. Its summary
+in the conversation has the text for each article and what the main agent
+changed after a subagent.
+
+`just repo test reviews` runs the tests of the command and of the tool.

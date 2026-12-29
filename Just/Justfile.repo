@@ -24,9 +24,23 @@ repo *args:
     args = "<article> [options...]"
     help = "Write a changed article beside its committed version as HTML."
 
+    ["Code Quality".review-docs]
+    recipe = "review-docs"
+    args = "<article...> [--out <folder>]"
+    help = "Start Claude Code to review and rewrite articles, with a page for each."
+
+    ["Code Quality".summarise-docs]
+    recipe = "summarise-docs"
+    args = "<article...> [--replace]"
+    help = "Start Claude Code to give each article a summary in its frontmatter."
+
     ["Shared Assets".icons]
     recipe = "icons"
     help = "Export the shared Apple touch icon for Companion and the website."
+
+    [Tooling."test reviews"]
+    recipe = "reviews-test"
+    help = "Test the tools of Tools/Reviews on articles in a temporary folder."
 
     [Tooling."test menu"]
     recipe = "menu-test"
@@ -57,6 +71,74 @@ format-docs:
 [positional-arguments]
 compare-docs *args: _website-install
     @node Tools/Reviews/docs-compare.mjs "$@"
+
+[private]
+[positional-arguments]
+review-docs *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pages=""
+    articles=()
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --out)
+                [ $# -ge 2 ] || { echo "--out needs a folder" >&2; exit 1; }
+                pages=" Put the pages in $2."
+                shift
+                ;;
+            --*) echo "Unknown option $1" >&2; exit 1 ;;
+            *)
+                [ -f "$1" ] || { echo "No such file: $1" >&2; exit 1; }
+                # A pattern such as Documentation/*.md also matches the guide
+                # for agents, which is no article.
+                [ "$(basename "$1")" = AGENTS.md ] || articles+=("$1")
+                ;;
+        esac
+        shift
+    done
+    if [ ${#articles[@]} -eq 0 ]; then
+        echo "Usage: just repo review-docs <article...> [--out <folder>]" >&2
+        exit 1
+    fi
+    command -v claude >/dev/null || { echo "Claude Code (claude) is not installed." >&2; exit 1; }
+    exec claude "Read Tools/Reviews/docs-review-and-rewrite.md and apply it to these articles: ${articles[*]}.$pages"
+
+[private]
+[positional-arguments]
+summarise-docs *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    replace=""
+    articles=()
+    for arg in "$@"; do
+        case "$arg" in
+            --replace) replace=" Replace existing summaries." ;;
+            --*) echo "Unknown option $arg" >&2; exit 1 ;;
+            *)
+                [ -f "$arg" ] || { echo "No such file: $arg" >&2; exit 1; }
+                # A pattern such as Documentation/*.md also matches the guide
+                # for agents, which is no article.
+                [ "$(basename "$arg")" = AGENTS.md ] || articles+=("$arg")
+                ;;
+        esac
+    done
+    if [ ${#articles[@]} -eq 0 ]; then
+        echo "Usage: just repo summarise-docs <article...> [--replace]" >&2
+        exit 1
+    fi
+    command -v claude >/dev/null || { echo "Claude Code (claude) is not installed." >&2; exit 1; }
+    exec claude "Read Tools/Reviews/docs-summarise.md and apply it to these articles: ${articles[*]}.$replace"
+
+# Writes a text file as the summary of an article; the prompt
+# Tools/Reviews/docs-summarise.md calls it.
+[private]
+[positional-arguments]
+_summary-write *args:
+    @node Tools/Reviews/docs-summary.mjs "$@"
+
+[private]
+reviews-test:
+    @python3 -I Tests/test_reviews.py
 
 [private]
 hooks:
