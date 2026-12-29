@@ -15,34 +15,47 @@ ROOT = Path(__file__).resolve().parents[1]
 TRACK = ROOT / "Fixtures/tracks/line-10km.gpx"
 
 
-def ui(*args):
+def ui(*args: str | Path) -> str:
+    """Run the uitest helper with the given arguments and return what it prints."""
     return subprocess.check_output([ROOT / "Tools/uitest", *args], text=True)
 
 
 class PreviewTests(unittest.TestCase):
-    def test_device_picture_captures_only_the_export_panel(self):
+    """Tests for the device and manual picture scripts, with the app calls faked."""
+
+    def test_device_picture_captures_only_the_export_panel(self) -> None:
+        """Capture the export panel of a device picture and nothing else."""
         take = runpy.run_path(str(ROOT / "Tools/screenshots"))["take"]
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "en/export.png"
             commands = []
 
-            def respond(args, **kwargs):
+            def respond(
+                args: list[str | Path], **_kwargs: object
+            ) -> subprocess.CompletedProcess[str]:
                 command = [str(value) for value in args[1:]]
                 commands.append(command)
                 if command[0] == "shot":
                     out.touch()
                 answer = {"ok": True, "window": {"visible": True}, "numbers": "11 24"}
-                return subprocess.CompletedProcess(args, 0, stdout=json.dumps(answer), stderr="")
+                return subprocess.CompletedProcess(
+                    args, 0, stdout=json.dumps(answer), stderr=""
+                )
 
             common = {"file": TRACK, "size": None, "settle": 0}
-            with patch.dict(take.__globals__, FOLDER=Path(folder), stop=lambda: None), patch("time.sleep"), patch(
-                "subprocess.run", side_effect=respond
+            with (
+                patch.dict(take.__globals__, FOLDER=Path(folder), stop=lambda: None),
+                patch("time.sleep"),
+                patch("subprocess.run", side_effect=respond),
             ):
-                take("export", ["device karoo", "picture device"], "en", "en_IE", common)
+                take(
+                    "export", ["device karoo", "picture device"], "en", "en_IE", common
+                )
             self.assertIn(["device", "karoo"], commands)
             self.assertEqual(commands[-1], ["shot", str(out), "24"])
 
-    def test_manual_picture_leaves_the_english_window_open(self):
+    def test_manual_picture_leaves_the_english_window_open(self) -> None:
+        """Open the map window in English and leave it open without taking a picture."""
         # Exercise the script as in a fresh checkout, without any local screenshot routes.
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -57,17 +70,23 @@ class PreviewTests(unittest.TestCase):
         )
         commands = []
 
-        def respond(args, **kwargs):
+        def respond(
+            args: list[str | Path], **_kwargs: object
+        ) -> subprocess.CompletedProcess[str]:
             command = [str(value) for value in args[1:]]
             commands.append(command)
             if command == ["scene"]:
-                answer = next(" ".join(c) for c in commands if c[:2] == ["map", "center"])
+                answer = next(
+                    " ".join(c) for c in commands if c[:2] == ["map", "center"]
+                )
             else:
                 answer = '{"ok":true,"window":{"visible":true}}'
             return subprocess.CompletedProcess(args, 0, stdout=answer, stderr="")
 
-        with patch.object(sys, "argv", [str(script), "--open", "map"]), patch("time.sleep"), patch(
-            "subprocess.run", side_effect=respond
+        with (
+            patch.object(sys, "argv", [str(script), "--open", "map"]),
+            patch("time.sleep"),
+            patch("subprocess.run", side_effect=respond),
         ):
             runpy.run_path(str(script), run_name="__main__")
 
@@ -78,7 +97,10 @@ class PreviewTests(unittest.TestCase):
 
 
 class ScreenshotTests(unittest.TestCase):
-    def test_map_center_and_scene_use_the_visible_window(self):
+    """Tests that drive GPeeksTest.app through the uitest helper."""
+
+    def test_map_center_and_scene_use_the_visible_window(self) -> None:
+        """Read back the map centre and level as set, in every map style."""
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         track = shutil.copyfile(TRACK, Path(folder.name) / TRACK.name)
@@ -98,7 +120,11 @@ class ScreenshotTests(unittest.TestCase):
                 # The app measures scale between two points inside the visible map.
                 visible = json.loads(ui("state"))["map"]
                 self.assertAlmostEqual(visible["level"], 7, delta=0.01)
-                center = next(line for line in ui("scene").splitlines() if line.startswith("map center "))
+                center = next(
+                    line
+                    for line in ui("scene").splitlines()
+                    if line.startswith("map center ")
+                )
                 lat, lon, level = map(float, center.split()[2:])
                 self.assertAlmostEqual(lat, 64.35, delta=0.002)
                 self.assertAlmostEqual(lon, -17.96, delta=0.002)

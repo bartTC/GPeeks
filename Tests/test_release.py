@@ -1,6 +1,6 @@
 """Run python3 Tests/test_release.py: what Tools/release.py makes of a changelog and Info.plist."""
 
-import datetime
+import datetime as dt
 import os
 import subprocess
 import sys
@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TODAY = datetime.date.today().isoformat()
+TODAY = dt.datetime.now().astimezone().date().isoformat()
 
 PLIST = """<plist version="1.0">
 <dict>
@@ -76,7 +76,10 @@ The first release.
 
 
 class ReleaseTests(unittest.TestCase):
-    def folder(self, changelog, version="0.1"):
+    """Test the cut, notes and version commands of Tools/release.py."""
+
+    def folder(self, changelog: str, version: str = "0.1") -> Path:
+        """Return a folder holding a CHANGELOG.md and an Info.plist."""
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
@@ -84,59 +87,88 @@ class ReleaseTests(unittest.TestCase):
         (root / "Info.plist").write_text(PLIST.format(version=version))
         return root
 
-    def run_script(self, root, *arguments):
+    def run_script(
+        self, root: Path, *arguments: str
+    ) -> subprocess.CompletedProcess[str]:
+        """Run Tools/release.py with the folder as ROOT and return its result."""
         return subprocess.run(
             [sys.executable, "-I", ROOT / "Tools/release.py", *arguments],
             env={**os.environ, "ROOT": str(root)},
             capture_output=True,
             text=True,
+            check=False,
         )
 
-    def test_release_requires_valid_gpx_support_levels(self):
+    def test_release_requires_valid_gpx_support_levels(self) -> None:
+        """Refuse a release whose GPX support levels are out of range."""
         for level in ("0", "1000000000", "-1"):
             with self.subTest(level=level):
                 root = self.folder(SECOND, version="1.0")
                 path = root / "Info.plist"
-                path.write_text(path.read_text().replace("<integer>2</integer>", f"<integer>{level}</integer>"))
+                path.write_text(
+                    path.read_text().replace(
+                        "<integer>2</integer>", f"<integer>{level}</integer>"
+                    )
+                )
                 result = self.run_script(root, "notes", "1.0")
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("GPX support levels", result.stderr)
 
-    def test_the_first_release_takes_what_was_unreleased(self):
+    def test_the_first_release_takes_what_was_unreleased(self) -> None:
+        """Move the entries under Unreleased into a new section for the version."""
         root = self.folder(FIRST)
         self.assertEqual(self.run_script(root, "cut", "1.0").returncode, 0)
         self.assertEqual(
             (root / "CHANGELOG.md").read_text(),
-            FIRST.replace("### [Unreleased]\n", f"### [Unreleased]\n\n### [1.0] - {TODAY}\n").replace(
+            FIRST.replace(
+                "### [Unreleased]\n", f"### [Unreleased]\n\n### [1.0] - {TODAY}\n"
+            ).replace(
                 "[unreleased]: https://github.com/bartTC/GPeeks/commits/main\n",
                 "[1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0\n"
                 "[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD\n",
             ),
         )
 
-    def test_a_release_writes_its_version_into_info_plist_and_nothing_else(self):
+    def test_a_release_writes_its_version_into_info_plist_and_nothing_else(
+        self,
+    ) -> None:
+        """Write the version into Info.plist and change nothing else there."""
         root = self.folder(FIRST)
         self.run_script(root, "cut", "1.0")
         self.assertEqual((root / "Info.plist").read_text(), PLIST.format(version="1.0"))
         self.assertEqual(self.run_script(root, "version").stdout, "1.0\n")
 
-    def test_a_later_release_is_compared_with_the_one_before(self):
+    def test_a_later_release_is_compared_with_the_one_before(self) -> None:
+        """Compare a later release with the previous tag in the links at the bottom."""
         root = self.folder(SECOND, version="1.0")
         self.assertEqual(self.run_script(root, "cut", "1.0.1").returncode, 0)
         self.assertEqual(
             (root / "CHANGELOG.md").read_text(),
-            SECOND.replace("### [Unreleased]\n", f"### [Unreleased]\n\n### [1.0.1] - {TODAY}\n").replace(
+            SECOND.replace(
+                "### [Unreleased]\n", f"### [Unreleased]\n\n### [1.0.1] - {TODAY}\n"
+            ).replace(
                 "[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD\n",
                 "[1.0.1]: https://github.com/bartTC/GPeeks/compare/v1.0...v1.0.1\n"
                 "[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0.1...HEAD\n",
             ),
         )
 
-    def test_nothing_is_released_twice_or_empty_or_without_a_version(self):
+    def test_nothing_is_released_twice_or_empty_or_without_a_version(self) -> None:
+        """Refuse a cut that repeats a release, has no changes or has a bad version, and change nothing."""
         cases = [
             (SECOND, "1.0", "has a section [1.0] already"),
-            (SECOND.replace("- [2026-12-22] Fixed opening a track without heights.\n", ""), "1.1", "nothing under [Unreleased]"),
-            (SECOND.replace("Tracks open in every\ncase.\n\n", ""), "1.1", "no summary above its list"),
+            (
+                SECOND.replace(
+                    "- [2026-12-22] Fixed opening a track without heights.\n", ""
+                ),
+                "1.1",
+                "nothing under [Unreleased]",
+            ),
+            (
+                SECOND.replace("Tracks open in every\ncase.\n\n", ""),
+                "1.1",
+                "no summary above its list",
+            ),
             (FIRST, "v1.0", "two or three numbers"),
             (FIRST, "1", "two or three numbers"),
         ]
@@ -147,9 +179,14 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(message, result.stderr)
                 self.assertEqual((root / "CHANGELOG.md").read_text(), changelog)
-                self.assertEqual((root / "Info.plist").read_text(), PLIST.format(version="0.1"))
+                self.assertEqual(
+                    (root / "Info.plist").read_text(), PLIST.format(version="0.1")
+                )
 
-    def test_the_page_of_a_release_says_how_to_install_and_lists_that_version_only(self):
+    def test_the_page_of_a_release_says_how_to_install_and_lists_that_version_only(
+        self,
+    ) -> None:
+        """Print the release page with the install instructions and that version's changes."""
         root = self.folder(FIRST)
         self.run_script(root, "cut", "1.0")
         result = self.run_script(root, "notes", "1.0")
@@ -174,8 +211,11 @@ The first release.
 """,
         )
 
-    def test_the_page_lists_changes_without_blank_lines_between_them(self):
-        spaced = FIRST.replace("mile markers.\n- ", "mile markers.\n\n- [2026-12-20] Added stages.\n\n- ")
+    def test_the_page_lists_changes_without_blank_lines_between_them(self) -> None:
+        """List the changes of a release one after another, without blank lines between them."""
+        spaced = FIRST.replace(
+            "mile markers.\n- ", "mile markers.\n\n- [2026-12-20] Added stages.\n\n- "
+        )
         root = self.folder(spaced)
         self.run_script(root, "cut", "1.0")
         text = self.run_script(root, "notes", "1.0").stdout
@@ -184,7 +224,10 @@ The first release.
             "- Added the route on a map, with kilometre or mile markers.\n- Added stages.\n- Added German.\n",
         )
 
-    def test_the_page_groups_changes_by_kind_and_keeps_their_order_within_it(self):
+    def test_the_page_groups_changes_by_kind_and_keeps_their_order_within_it(
+        self,
+    ) -> None:
+        """Group the changes of a release by kind and keep their order within each group."""
         changes = [
             "Fixed reversed loops.",
             "Removed the old export.",
@@ -196,7 +239,11 @@ The first release.
             "Added German.",
         ]
         entries = "\n\n".join(f"- [2026-12-22] {change}" for change in changes)
-        root = self.folder(SECOND.replace("- [2026-12-22] Fixed opening a track without heights.", entries))
+        root = self.folder(
+            SECOND.replace(
+                "- [2026-12-22] Fixed opening a track without heights.", entries
+            )
+        )
         self.run_script(root, "cut", "1.1")
         text = self.run_script(root, "notes", "1.1").stdout
         self.assertEqual(
@@ -214,7 +261,8 @@ The first release.
         # The changelog keeps the order of the dates.
         self.assertIn(entries, (root / "CHANGELOG.md").read_text())
 
-    def test_the_page_of_a_later_release_leaves_out_the_one_before(self):
+    def test_the_page_of_a_later_release_leaves_out_the_one_before(self) -> None:
+        """Leave the changes of earlier releases out of the page of a later release."""
         root = self.folder(SECOND, version="1.0")
         self.run_script(root, "cut", "1.0.1")
         text = self.run_script(root, "notes", "1.0.1").stdout
@@ -223,12 +271,17 @@ The first release.
             "Tracks open in every case.\n\n### All changes in detail\n\n- Fixed opening a track without heights.\n",
         )
 
-    def test_a_release_from_before_the_entries_had_dates_has_its_page(self):
+    def test_a_release_from_before_the_entries_had_dates_has_its_page(self) -> None:
+        """Print the page of a release whose changelog entries have no dates."""
         result = self.run_script(self.folder(SECOND, version="1.0"), "notes", "1.0")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.split("## Changelog\n\n")[1], "The first release.\n\n### All changes in detail\n\n- The route on a map.\n")
+        self.assertEqual(
+            result.stdout.split("## Changelog\n\n")[1],
+            "The first release.\n\n### All changes in detail\n\n- The route on a map.\n",
+        )
 
-    def test_a_tag_without_its_changelog_or_its_version_makes_no_page(self):
+    def test_a_tag_without_its_changelog_or_its_version_makes_no_page(self) -> None:
+        """Print no page and fail for a tag whose changelog section or version is missing."""
         cut = self.folder(FIRST)
         self.run_script(cut, "cut", "1.0")
         released = (cut / "CHANGELOG.md").read_text()
@@ -238,13 +291,20 @@ The first release.
             # The section is there, Info.plist still has the version before.
             (released, "0.1", "1.0", "Info.plist has the version 0.1, not 1.0"),
             # A heading with nothing below it.
-            (SECOND.replace("- The route on a map.\n", ""), "1.0", "1.0", "has no entry"),
+            (
+                SECOND.replace("- The route on a map.\n", ""),
+                "1.0",
+                "1.0",
+                "has no entry",
+            ),
             # What is unreleased is never the text of a release.
             (FIRST, "0.1", "Unreleased", "two or three numbers"),
         ]
         for changelog, plist, version, message in cases:
             with self.subTest(message=message):
-                result = self.run_script(self.folder(changelog, version=plist), "notes", version)
+                result = self.run_script(
+                    self.folder(changelog, version=plist), "notes", version
+                )
                 self.assertEqual(result.returncode, 1)
                 self.assertEqual(result.stdout, "")
                 self.assertIn(message, result.stderr)

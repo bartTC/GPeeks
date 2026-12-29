@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws the picture behind the window of GPeeks.dmg, as SVG: dmg-background.py 2 for twice the pixels.
+"""
+Draws the picture behind the window of GPeeks.dmg, as SVG: dmg-background.py 2 for twice the pixels.
 
 The ink and the contour lines of the dark bands of the website and of the dashboard of the app
 (Website/src/contours.ts, ContourBackground in Sources/GPeeks/Dashboard.swift): the same landscape,
@@ -14,6 +15,9 @@ import math
 import sys
 
 WIDTH, HEIGHT = 600, 400
+# Two crossings of a cell's edges make one segment of a contour; four mean the contour passes the cell twice.
+CROSSINGS_PER_SEGMENT = 2
+SADDLE_CROSSINGS = 4
 INK = "#151314"
 # White at 5.5 % and at 11 % on the ink, as the website draws the lines, written as plain colours: sips,
 # which makes the picture of this, knows no stroke-opacity.
@@ -34,6 +38,7 @@ LABEL_COLOUR = "#fff"
 
 
 def landscape(x: float, y: float) -> float:
+    """Return the height of the landscape at the point (x, y)."""
     return (
         math.sin(x / 190 + 1.3) * math.cos(y / 230 - 0.4)
         + 0.6 * math.sin((x + y) / 310 + 2.1)
@@ -44,7 +49,8 @@ def landscape(x: float, y: float) -> float:
 
 def contours() -> tuple[str, str]:
     """Marching squares, as in contours.ts: the thin lines and every fifth, thicker one, each as a path."""
-    thin, thick = [], []
+    thin: list[list[tuple[float, float]]] = []
+    thick: list[list[tuple[float, float]]] = []
     for row in range(math.ceil(HEIGHT / CELL)):
         for column in range(math.ceil(WIDTH / CELL)):
             x, y = column * CELL, row * CELL
@@ -64,18 +70,26 @@ def contours() -> tuple[str, str]:
                     if (start < level) == (end < level):
                         continue
                     t = (level - start) / (end - start)
-                    crossings.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
-                if len(crossings) < 2:
+                    crossings.append(
+                        (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+                    )
+                if len(crossings) < CROSSINGS_PER_SEGMENT:
                     continue
                 lines = thick if step % 5 == 0 else thin
-                lines.append(crossings[:2])
-                if len(crossings) == 4:
+                lines.append(crossings[:CROSSINGS_PER_SEGMENT])
+                if len(crossings) == SADDLE_CROSSINGS:
                     lines.append(crossings[2:])
-    path = lambda lines: "".join(f"M{p[0]:.1f} {p[1]:.1f}L{q[0]:.1f} {q[1]:.1f}" for p, q in lines)
+
+    def path(lines: list[list[tuple[float, float]]]) -> str:
+        return "".join(
+            f"M{p[0]:.1f} {p[1]:.1f}L{q[0]:.1f} {q[1]:.1f}" for p, q in lines
+        )
+
     return path(thin), path(thick)
 
 
 def main() -> None:
+    """Write the picture as SVG to standard output, scaled by the first argument."""
     scale = int(sys.argv[1]) if len(sys.argv) > 1 else 1
     thin, thick = contours()
     left = ARROW_CENTRE[0] - 224 * ARROW_SCALE / 2

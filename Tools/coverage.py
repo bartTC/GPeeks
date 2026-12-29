@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Prints how much of each source file the tests ran, from `llvm-cov export -summary-only` on stdin.
+"""
+Prints how much of each source file the tests ran, from `llvm-cov export -summary-only` on stdin.
 
 One narrow row per file, the least covered first, with a bar; the total last.
 """
 
 import json
-import os
 import sys
+from pathlib import Path
 
 BAR = 20
 
 
 def row(name: str, count: int, covered: int) -> str:
+    """Format one table line: name, lines, missed lines, coverage and bar."""
     share = covered / count if count else 1.0
     filled = round(share * BAR)
     bar = "█" * filled + "·" * (BAR - filled)
@@ -19,9 +21,14 @@ def row(name: str, count: int, covered: int) -> str:
 
 
 def main() -> None:
+    """Read the llvm-cov export from stdin and print the coverage table."""
     data = json.load(sys.stdin)["data"][0]
     files = [
-        (os.path.basename(f["filename"]), f["summary"]["lines"]["count"], f["summary"]["lines"]["covered"])
+        (
+            Path(f["filename"]).name,
+            f["summary"]["lines"]["count"],
+            f["summary"]["lines"]["covered"],
+        )
         for f in data["files"]
     ]
     files.sort(key=lambda f: (f[2] / f[1] if f[1] else 1.0, f[0]))

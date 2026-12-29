@@ -1,0 +1,29 @@
+target-version = "py315"
+
+[per-file-target-version]
+# The skill's scripts run on the Python of whoever uses the skill, which GPeeks does not choose.
+"Contrib/Skills/**/*.py" = "py39"
+
+[lint]
+select = ["ALL"]
+ignore = [
+    "COM812", # Conflicts with ruff format
+    "CPY001", # Missing copyright notice
+    "E501", # Line too long (>88)
+    "D203", # incorrect-blank-line-before-class (conflicts with D211)
+    "D212", # Don't require summary on first line
+    "ERA001", # Found commented-out code
+    "FBT", # Flake Boolean Trap (don't use arg=True in functions)
+    "FIX", # Line contains TODO/FIXME. Consider resolving.
+    "INP001", # Implicit namespace package: the scripts and tests run as files, not as packages
+    "PT", # pytest style: the tests run under unittest, as python3 -I Tests/test_*.py
+    "S603", # subprocess call: check for execution of untrusted input
+    "S607", # Starting a process with a partial executable path: git, just and swift come from PATH
+    "T201", # print found
+]
+
+[lint.extend-per-file-ignores]
+"test_*.py" = [
+    "S101", # Use of `assert` detected
+    "PLR2004", # Magic value used in comparison, consider replacing <int> with a constant variable
+]

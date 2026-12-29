@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Add waypoints to a GPX file the way GPeeks writes them.
+"""
+Add waypoints to a GPX file the way GPeeks writes them.
 
 Existing gpeeks:hidden elements may carry an opaque xml attribute (UTF-8 Base64 of the
 original waypoint). Leave it intact: GPeeks uses it to restore foreign waypoint fields.
@@ -31,10 +32,17 @@ left alone. The track is not changed; the text of the file is kept and the <wpt>
 inserted before the first <trk> or <rte>, the hidden waypoints into the <extensions> of
 <metadata>. Only the standard library is used.
 """
-import argparse, json, re, sys
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
 from datetime import datetime
 from pathlib import Path
 from runpy import run_path
+from typing import TypedDict
 from xml.sax.saxutils import escape
 
 # In isolated mode (-I) Python excludes the script directory from imports.
@@ -43,54 +51,133 @@ Metadata = settings["Metadata"]
 haversine = settings["haversine"]
 
 NAMESPACE = "urn:gpeeks:gpx:1"
-KINDS = ["food", "water", "shop", "toilet", "lodging", "camping", "checkpoint", "summit", "danger", "parking", "ferry", "transport", "fuel", "other"]
-KAROO = {"food": "Food", "shop": "Food", "fuel": "Food", "water": "Water", "lodging": "Lodging", "camping": "Camping",
-         "summit": "Summit", "danger": "Danger", "parking": "Parking",
-         "toilet": "Generic", "checkpoint": "Generic", "ferry": "Generic", "transport": "Generic", "other": "Generic"}
-PLAIN = {"food": "Food", "water": "Water", "shop": "Convenience Store", "toilet": "Restroom", "lodging": "Lodging",
-         "camping": "Campground", "checkpoint": "Control", "summit": "Summit", "danger": "Danger",
-         "parking": "Parking", "ferry": "Ferry", "transport": "Ground Transportation", "fuel": "Gas Station", "other": "Generic"}
-PROFILES = {"hammerhead_karoo": "karoo", "generic": "plain", "garmin_edge_1050": "plain"}
+KINDS = [
+    "food",
+    "water",
+    "shop",
+    "toilet",
+    "lodging",
+    "camping",
+    "checkpoint",
+    "summit",
+    "danger",
+    "parking",
+    "ferry",
+    "transport",
+    "fuel",
+    "other",
+]
+KAROO = {
+    "food": "Food",
+    "shop": "Food",
+    "fuel": "Food",
+    "water": "Water",
+    "lodging": "Lodging",
+    "camping": "Camping",
+    "summit": "Summit",
+    "danger": "Danger",
+    "parking": "Parking",
+    "toilet": "Generic",
+    "checkpoint": "Generic",
+    "ferry": "Generic",
+    "transport": "Generic",
+    "other": "Generic",
+}
+PLAIN = {
+    "food": "Food",
+    "water": "Water",
+    "shop": "Convenience Store",
+    "toilet": "Restroom",
+    "lodging": "Lodging",
+    "camping": "Campground",
+    "checkpoint": "Control",
+    "summit": "Summit",
+    "danger": "Danger",
+    "parking": "Parking",
+    "ferry": "Ferry",
+    "transport": "Ground Transportation",
+    "fuel": "Gas Station",
+    "other": "Generic",
+}
+PROFILES = {
+    "hammerhead_karoo": "karoo",
+    "generic": "plain",
+    "garmin_edge_1050": "plain",
+}
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 DOT = " · "
+METRES_PER_KM = 1000
+MINUTES_PER_HOUR = 60
+# A track with fewer points has no length to put a waypoint on.
+MIN_TRACK_POINTS = 2
+# Distance from the track above which a waypoint gets a note.
+OFF_TRACK_METRES = 100
+FAR_OFF_TRACK_METRES = 1000
+Point = tuple[float, float]
 
 
-def attribute(value):
+class WayPoint(TypedDict, total=False):
+    """One object of the waypoints JSON file; only the keys the object has are present."""
+
+    name: str
+    kind: str
+    km: float
+    lat: float
+    lon: float
+    cutoff: str
+    stop: float
+    note: str
+    hidden: bool
+    stage: bool
+
+
+def attribute(value: str) -> str:
+    """Return the value escaped for a double-quoted attribute."""
     # A line break written as it is would be read back as a space.
     return escape(value, {'"': "&quot;", "\n": "&#10;", "\r": "&#13;", "\t": "&#9;"})
 
 
-def times(wp):
-    """The cut-off as text and as a time, and the stop in minutes."""
+def times(wp: WayPoint) -> tuple[str | None, datetime | None, int]:
+    """Return the cut-off as text and as a time, and the stop in minutes."""
     cutoff = wp.get("cutoff")
-    when = None
+    when: datetime | None = None
     if cutoff:
         when = datetime.fromisoformat(cutoff.replace("Z", "+00:00"))
         if when.tzinfo is None:
-            sys.exit("cutoff needs a UTC offset: %s" % cutoff)
+            sys.exit(f"cutoff needs a UTC offset: {cutoff}")
         cutoff = when.replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    return cutoff, when, int(round(wp.get("stop") or 0))
+    return cutoff, when, round(wp.get("stop") or 0)
 
 
-def hidden_element(wp, lat, lon, distance):
-    """A hidden waypoint: no <wpt>, which a device would show, but one element with all of it in attributes."""
-    cutoff, _, stop = times(wp)
-    own = '<gpeeks:hidden xmlns:gpeeks="%s" lat="%.6f" lon="%.6f" name="%s"' % (NAMESPACE, lat, lon, attribute(wp["name"]))
-    if wp.get("note"):
-        own += ' desc="%s"' % attribute(wp["note"])
-    own += ' kind="%s"' % wp.get("kind", "other")
+def gpeeks_attributes(
+    wp: WayPoint, cutoff: str | None, stop: int, distance: float | None
+) -> str:
+    """Return the cut-off, stop, distance and stage attributes, each with a leading space."""
+    own = ""
     if cutoff:
-        own += ' cutoff="%s"' % cutoff
+        own += f' cutoff="{cutoff}"'
     if stop > 0:
-        own += ' stop="%d"' % stop
+        own += f' stop="{stop}"'
     if distance is not None:
         own += f' distance="{distance:.2f}"'
     if isinstance(wp.get("stage"), bool):
-        own += ' stage="%s"' % ("true" if wp["stage"] else "false")
-    return own + "/>"
+        stage = "true" if wp["stage"] else "false"
+        own += f' stage="{stage}"'
+    return own
 
 
-def target_of(text, asked):
+def hidden_element(wp: WayPoint, lat: float, lon: float, distance: float | None) -> str:
+    """Return a hidden waypoint: no <wpt>, which a device would show, but one element with all of it in attributes."""
+    cutoff, _, stop = times(wp)
+    kind = wp.get("kind", "other")
+    own = f'<gpeeks:hidden xmlns:gpeeks="{NAMESPACE}" lat="{lat:.6f}" lon="{lon:.6f}" name="{attribute(wp["name"])}"'
+    if wp.get("note"):
+        own += f' desc="{attribute(wp["note"])}"'
+    own += f' kind="{kind}"'
+    return own + gpeeks_attributes(wp, cutoff, stop, distance) + "/>"
+
+
+def target_of(text: str, asked: str | None) -> str:
     """Which names to write: those asked for, else those of the device the file names."""
     if asked:
         return PROFILES[asked]
@@ -102,104 +189,150 @@ def target_of(text, asked):
     return PROFILES.get(named.group(1), "plain")
 
 
-def stop_text(minutes):
-    return "%d min" % minutes if minutes < 60 else "%d:%02d h" % (minutes // 60, minutes % 60)
+def stop_text(minutes: int) -> str:
+    """Return a stop as minutes below an hour, else as hours and minutes."""
+    if minutes < MINUTES_PER_HOUR:
+        return f"{minutes} min"
+    return f"{minutes // MINUTES_PER_HOUR}:{minutes % MINUTES_PER_HOUR:02d} h"
 
 
-def element(wp, lat, lon, target, distance):
-    kind = wp.get("kind", "other")
-    cutoff, when, stop = times(wp)
+def timing_text(when: datetime | None, stop: int) -> str:
+    """Return the cut-off and the stop as the line the Karoo shows in the description."""
     parts = []
-    if cutoff:
+    if when is not None:
         parts.append(f"by {DAYS[when.weekday()]} {when:%H:%M}")
     if stop > 0:
         parts.append(f"Stop {stop_text(stop)}")
-    timing_text = DOT.join(parts) if target == "karoo" else ""
+    return DOT.join(parts)
 
-    lines = ['<wpt lat="%.6f" lon="%.6f">' % (lat, lon)]
-    lines.append("    <name>%s</name>" % escape(wp["name"]))
+
+def cutoff_comment(cutoff: str | None, stop: int) -> str:
+    """Return the cut-off and the stop as the text of <cmt>."""
     comment = []
     if cutoff:
         comment.append("Cut-off " + cutoff)
     if stop > 0:
-        comment.append("Stop %d min" % stop)
+        comment.append(f"Stop {stop} min")
+    return "; ".join(comment)
+
+
+def element(
+    wp: WayPoint, lat: float, lon: float, target: str, distance: float | None
+) -> str:
+    """Return the <wpt> of a waypoint that devices show, with GPeeks' own copy in its extensions."""
+    kind = wp.get("kind", "other")
+    cutoff, when, stop = times(wp)
+    timing = timing_text(when, stop) if target == "karoo" else ""
+
+    lines = [
+        f'<wpt lat="{lat:.6f}" lon="{lon:.6f}">',
+        f"    <name>{escape(wp['name'])}</name>",
+    ]
+    comment = cutoff_comment(cutoff, stop)
     if comment:
-        lines.append("    <cmt>%s</cmt>" % "; ".join(comment))
-    description = "\n".join(filter(None, [timing_text, wp.get("note")]))
+        lines.append(f"    <cmt>{comment}</cmt>")
+    description = "\n".join(filter(None, [timing, wp.get("note")]))
     if description:
-        lines.append("    <desc>%s</desc>" % escape(description))
+        lines.append(f"    <desc>{escape(description)}</desc>")
     symbol = (KAROO if target == "karoo" else PLAIN)[kind]
-    lines.append("    <sym>%s</sym>" % symbol)
-    lines.append("    <type>%s</type>" % symbol)
-    own = '<gpeeks:waypoint xmlns:gpeeks="%s" kind="%s" name="%s"' % (NAMESPACE, kind, attribute(wp["name"]))
-    if cutoff:
-        own += ' cutoff="%s"' % cutoff
-    if stop > 0:
-        own += ' stop="%d"' % stop
-    if distance is not None:
-        own += f' distance="{distance:.2f}"'
-    if isinstance(wp.get("stage"), bool):
-        own += ' stage="%s"' % ("true" if wp["stage"] else "false")
-    own += ' desc="%s"' % attribute(wp.get("note") or "")
-    lines += ["    <extensions>", "      " + own + "/>", "    </extensions>", "  </wpt>"]
+    lines.append(f"    <sym>{symbol}</sym>")
+    lines.append(f"    <type>{symbol}</type>")
+    own = (
+        f'<gpeeks:waypoint xmlns:gpeeks="{NAMESPACE}" kind="{kind}" name="{attribute(wp["name"])}"'
+        + gpeeks_attributes(wp, cutoff, stop, distance)
+        + f' desc="{attribute(wp.get("note") or "")}"'
+    )
+    lines += [
+        "    <extensions>",
+        "      " + own + "/>",
+        "    </extensions>",
+        "  </wpt>",
+    ]
     return "\n".join(lines)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def check_waypoint(wp: WayPoint) -> None:
+    """Exit with a message when GPeeks cannot write a waypoint of the JSON file."""
+    if not wp.get("name"):
+        sys.exit(f"a waypoint has no name: {wp!r}")
+    if wp.get("kind", "other") not in KINDS:
+        sys.exit(f"unknown kind {wp.get('kind')!r}; one of: {', '.join(KINDS)}")
+    if not isinstance(wp.get("hidden", False), bool):
+        sys.exit(f"{wp['name']}: hidden is true or false")
+    if not isinstance(wp.get("stage", False), bool):
+        sys.exit(f"{wp['name']}: stage is true or false")
+
+
+def locate(
+    wp: WayPoint, along: list[float], points: list[Point]
+) -> tuple[float, float, int, float]:
+    """Return latitude, longitude, track index and distance from the track in metres."""
+    if "km" in wp:
+        metres = wp["km"] * METRES_PER_KM
+        if not 0 <= metres <= along[-1] + 1:
+            sys.exit(
+                f"{wp['name']}: km {wp['km']:.1f} is not on the track "
+                f"({along[-1] / METRES_PER_KM:.1f} km long)"
+            )
+        index = min(range(len(along)), key=lambda i: abs(along[i] - metres))
+        lat, lon = points[index]
+        return lat, lon, index, 0.0
+    if "lat" in wp and "lon" in wp:
+        lat, lon = float(wp["lat"]), float(wp["lon"])
+        index = min(range(len(points)), key=lambda i: haversine(points[i], (lat, lon)))
+        return lat, lon, index, haversine(points[index], (lat, lon))
+    sys.exit(f"{wp['name']}: give km, or lat and lon")
+
+
+def off_track_note(off: float) -> str:
+    """Return the note printed for a waypoint that lies off the track."""
+    if off > FAR_OFF_TRACK_METRES:
+        return "  MORE THAN 1 km OFF THE TRACK: GPeeks lists it without a distance"
+    if off > OFF_TRACK_METRES:
+        return f"  {int(off)} m off the track"
+    return ""
+
+
+def main() -> None:
+    """Add the waypoints from the command line to the route file."""
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("route")
     parser.add_argument("waypoints")
     parser.add_argument("--out", help="write a copy there and leave the route as it is")
-    parser.add_argument("--profile", choices=list(PROFILES), help="write for this device, not for the one the file names")
+    parser.add_argument(
+        "--profile",
+        choices=list(PROFILES),
+        help="write for this device, not for the one the file names",
+    )
     args = parser.parse_args()
 
-    with open(args.route, encoding="utf-8") as f:
+    with Path(args.route).open(encoding="utf-8") as f:
         text = f.read()
     target = target_of(text, args.profile)
     metadata = Metadata(text)
-    with open(args.waypoints, encoding="utf-8") as f:
+    with Path(args.waypoints).open(encoding="utf-8") as f:
         wanted = json.load(f)
     measured, _ = settings["measured_track"](text)
     points = [place[:2] for _, place in measured]
-    if len(points) < 2:
-        sys.exit("no track in %s" % args.route)
+    if len(points) < MIN_TRACK_POINTS:
+        sys.exit(f"no track in {args.route}")
     along = [metres for metres, _ in measured]
 
     blocks, hidden = [], []
     for wp in wanted:
-        if not wp.get("name"):
-            sys.exit("a waypoint has no name: %r" % wp)
-        if wp.get("kind", "other") not in KINDS:
-            sys.exit("unknown kind %r; one of: %s" % (wp.get("kind"), ", ".join(KINDS)))
-        if not isinstance(wp.get("hidden", False), bool):
-            sys.exit("%s: hidden is true or false" % wp["name"])
-        if not isinstance(wp.get("stage", False), bool):
-            sys.exit("%s: stage is true or false" % wp["name"])
-        if "km" in wp:
-            metres = wp["km"] * 1000
-            if not 0 <= metres <= along[-1] + 1:
-                sys.exit("%s: km %.1f is not on the track (%.1f km long)" % (wp["name"], wp["km"], along[-1] / 1000))
-            index = min(range(len(along)), key=lambda i: abs(along[i] - metres))
-            lat, lon = points[index]
-            off = 0.0
-        elif "lat" in wp and "lon" in wp:
-            lat, lon = float(wp["lat"]), float(wp["lon"])
-            index = min(range(len(points)), key=lambda i: haversine(points[i], (lat, lon)))
-            off = haversine(points[index], (lat, lon))
-        else:
-            sys.exit("%s: give km, or lat and lon" % wp["name"])
-        note = ""
-        if off > 1000:
-            note = "  MORE THAN 1 km OFF THE TRACK: GPeeks lists it without a distance"
-        elif off > 100:
-            note = "  %d m off the track" % off
+        check_waypoint(wp)
+        lat, lon, index, off = locate(wp, along, points)
+        note = off_track_note(off)
         distance = along[index] if "km" in wp else None
         if wp.get("hidden") is True:
             note += "  hidden"
             hidden.append(hidden_element(wp, lat, lon, distance))
         else:
             blocks.append("  " + element(wp, lat, lon, target, distance) + "\n")
-        print("%-34s km %7.1f%s" % (wp["name"][:34], along[index] / 1000, note))
+        name = wp["name"][:34]
+        print(f"{name:<34} km {along[index] / METRES_PER_KM:7.1f}{note}")
 
     text = metadata.for_edit(selected=any("km" in wp for wp in wanted))
     if hidden:
@@ -210,7 +343,7 @@ def main():
         sys.exit("not a GPX document")
     out = args.out or args.route
     Metadata.save(out, text[:at] + "".join(blocks) + text[at:])
-    print("wrote %d waypoints to %s" % (len(blocks) + len(hidden), out))
+    print(f"wrote {len(blocks) + len(hidden)} waypoints to {out}")
 
 
 if __name__ == "__main__":

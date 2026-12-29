@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""CHANGELOG.md and Info.plist at a release.
+"""
+CHANGELOG.md and Info.plist at a release.
 
 release.py cut 1.0     what is under [Unreleased] of the Mac app, a summary and the list of changes, becomes
                        the section [1.0] of today, below a new, empty [Unreleased]; the links at the end
@@ -15,13 +16,14 @@ The files are those of the repository; ROOT in the environment names another fol
 copies. Tests/test_release.py holds what is expected.
 """
 
-import datetime
+import datetime as dt
 import json
 import os
 import pathlib
 import plistlib
 import re
 import sys
+from typing import NoReturn
 
 REPOSITORY = "https://github.com/bartTC/GPeeks"
 NUMBERS = r"\d+\.\d+(?:\.\d+)?"
@@ -29,28 +31,43 @@ VERSION = re.compile(rf"^{NUMBERS}$")
 # A section runs to the next heading of its level or above, the links at the end, or the end of the file.
 END = r"(?=^#{2,3} |^\[[^\]]+\]: |\Z)"
 # The lines of Info.plist, read and written by hand: plutil would write the whole file anew.
-PLIST_VERSION = re.compile(r"(<key>CFBundleShortVersionString</key><string>)([^<]*)(</string>)")
-PLIST_MINIMUM = re.compile(r"<key>LSMinimumSystemVersion</key><string>(\d+(?:\.\d+)*)</string>")
+PLIST_VERSION = re.compile(
+    r"(<key>CFBundleShortVersionString</key><string>)([^<]*)(</string>)"
+)
+PLIST_MINIMUM = re.compile(
+    r"<key>LSMinimumSystemVersion</key><string>(\d+(?:\.\d+)*)</string>"
+)
 # What starts a line of its own in Markdown: a heading, an entry of a list, a row of a table.
 BLOCK = re.compile(r"(#+ |[-*+] |\d+\. |\|)")
 # The order of the changes on the page of a release: what is new first, repairs last.
 KINDS = ("Added", "Improved", "Changed", "Removed", "Fixed")
+# The highest GPX support level that the Mac app's update check accepts.
+HIGHEST_SUPPORT_LEVEL = 999_999_999
 
-ROOT = pathlib.Path(os.environ.get("ROOT") or pathlib.Path(__file__).resolve().parent.parent)
+ROOT = pathlib.Path(
+    os.environ.get("ROOT") or pathlib.Path(__file__).resolve().parent.parent
+)
 CHANGELOG = ROOT / "CHANGELOG.md"
 PLIST = ROOT / "Info.plist"
 
 
-def fail(message: str) -> None:
+def fail(message: str) -> NoReturn:
+    """Print the message to stderr and exit with status 1."""
     print(message, file=sys.stderr)
     sys.exit(1)
 
 
-def section(text: str, name: str) -> re.Match | None:
-    return re.search(rf"^### \[{re.escape(name)}\][^\n]*\n(.*?){END}", text, re.M | re.S | re.I)
+def section(text: str, name: str) -> re.Match[str] | None:
+    """Find the section [name] of a changelog, from its heading to the next section."""
+    return re.search(
+        rf"^### \[{re.escape(name)}\][^\n]*\n(.*?){END}",
+        text,
+        re.MULTILINE | re.DOTALL | re.IGNORECASE,
+    )
 
 
 def plist_version(text: str) -> str:
+    """Return the version that Info.plist names, failing where it has no such line."""
     found = PLIST_VERSION.search(text)
     if not found:
         fail("Info.plist has no CFBundleShortVersionString on one line")
@@ -58,7 +75,8 @@ def plist_version(text: str) -> str:
 
 
 def unwrap(text: str) -> str:
-    """Each paragraph and each entry of a list on one line.
+    """
+    Each paragraph and each entry of a list on one line.
 
     The changelog is wrapped at 80 characters. GitHub shows the text of a release as it shows a
     comment, where the end of a line is a line break: an entry would break where the file wraps.
@@ -70,9 +88,14 @@ def unwrap(text: str) -> str:
         if words.startswith("```"):
             fenced = not fenced
             lines.append(line.rstrip())
-        elif fenced or not words or not lines or not lines[-1] or BLOCK.match(words):
-            lines.append(line.rstrip())
-        elif lines[-1].lstrip().startswith(("#", "```")):
+        elif (
+            fenced
+            or not words
+            or not lines
+            or not lines[-1]
+            or BLOCK.match(words)
+            or lines[-1].lstrip().startswith(("#", "```"))
+        ):
             lines.append(line.rstrip())
         else:
             lines[-1] += " " + words
@@ -80,7 +103,8 @@ def unwrap(text: str) -> str:
 
 
 def by_kind(changes: str) -> str:
-    """The entries of a list grouped by their first word, in the order of KINDS, without blank lines.
+    """
+    Return the entries of a list grouped by their first word, in the order of KINDS, without blank lines.
 
     Entries of one kind keep their order. Those that start with another word, as in 1.0, come last.
     """
@@ -89,18 +113,27 @@ def by_kind(changes: str) -> str:
         word = entry.split()[1]
         return KINDS.index(word) if word in KINDS else len(KINDS)
 
-    entries = [entry.strip() for entry in re.split(r"^(?=- )", changes, flags=re.M) if entry.strip()]
+    entries = [
+        entry.strip()
+        for entry in re.split(r"^(?=- )", changes, flags=re.MULTILINE)
+        if entry.strip()
+    ]
     return "\n".join(sorted(entries, key=rank))
 
 
 def notes(changelog: str, plist: str, version: str) -> str:
+    """Return the text of the page of a release, failing where the release is not ready."""
     found = section(changelog, version)
     if not found:
-        fail(f"CHANGELOG.md has no section [{version}]: was the tag set without just release publish?")
-    if not re.search(r"^- ", found.group(1), re.M):
+        fail(
+            f"CHANGELOG.md has no section [{version}]: was the tag set without just release publish?"
+        )
+    if not re.search(r"^- ", found.group(1), re.MULTILINE):
         fail(f"The section [{version}] of CHANGELOG.md has no entry")
     if plist_version(plist) != version:
-        fail(f"Info.plist has the version {plist_version(plist)}, not {version}: was the tag set without just release publish?")
+        fail(
+            f"Info.plist has the version {plist_version(plist)}, not {version}: was the tag set without just release publish?"
+        )
     minimum = PLIST_MINIMUM.search(plist)
     if not minimum:
         fail("Info.plist has no LSMinimumSystemVersion on one line")
@@ -117,28 +150,39 @@ def notes(changelog: str, plist: str, version: str) -> str:
     )
     text = unwrap(found.group(1).strip())
     # When a change was made says nothing to somebody who gets them all with this version.
-    text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.M)
-    start = re.search(r"^- ", text, re.M).start()
+    text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.MULTILINE)
+    start = re.search(r"^- ", text, re.MULTILINE).start()
     # The website has the same heading between the two (Website/src/changelog.ts).
     text = text[:start] + "### All changes in detail\n\n" + by_kind(text[start:])
     # Freeze these values at the tag. A later website build may be on a different version.
     info = plistlib.loads(plist.encode())
-    levels = {"reader": info.get("GPeeksReaderLevel"), "writer": info.get("GPeeksWriterLevel")}
-    if not all(type(level) is int and 1 <= level <= 999999999 for level in levels.values()):
+    levels = {
+        "reader": info.get("GPeeksReaderLevel"),
+        "writer": info.get("GPeeksWriterLevel"),
+    }
+    if not all(
+        type(level) is int and 1 <= level <= HIGHEST_SUPPORT_LEVEL
+        for level in levels.values()
+    ):
         fail("Missing or invalid GPX support levels in Info.plist")
-    metadata = json.dumps({"minimumMacOS": minimum.group(1), **levels}, separators=(",", ":"))
+    metadata = json.dumps(
+        {"minimumMacOS": minimum.group(1), **levels}, separators=(",", ":")
+    )
     return f"{install}\n\n{privacy}\n\n<!-- gpeeks-update {metadata} -->\n\n## Changelog\n\n{text}\n"
 
 
 def cut(text: str, version: str, today: str) -> str:
+    """Return the changelog with [Unreleased] released as the section of a version."""
     if section(text, version):
         fail(f"CHANGELOG.md has a section [{version}] already")
     unreleased = section(text, "Unreleased")
-    if not unreleased or not re.search(r"^- ", unreleased.group(1), re.M):
+    if not unreleased or not re.search(r"^- ", unreleased.group(1), re.MULTILINE):
         fail("CHANGELOG.md has nothing under [Unreleased] to release")
     if unreleased.group(1).lstrip().startswith(("- ", "#")):
-        fail("[Unreleased] in CHANGELOG.md has no summary above its list: write it and commit it first")
-    before = re.search(rf"^### \[({NUMBERS})\]", text[unreleased.end() :], re.M)
+        fail(
+            "[Unreleased] in CHANGELOG.md has no summary above its list: write it and commit it first"
+        )
+    before = re.search(rf"^### \[({NUMBERS})\]", text[unreleased.end() :], re.MULTILINE)
     head = f"### [Unreleased]\n\n### [{version}] - {today}\n\n{unreleased.group(1).strip()}\n\n"
     text = text[: unreleased.start()] + head + text[unreleased.end() :]
 
@@ -148,7 +192,7 @@ def cut(text: str, version: str, today: str) -> str:
         else f"{REPOSITORY}/releases/tag/v{version}"
     )
     # Keep the link definitions at the end in label order.
-    definition = re.compile(r"^\[([^\]]+)\]: \S+\n?", re.M)
+    definition = re.compile(r"^\[([^\]]+)\]: \S+\n?", re.MULTILINE)
     links = {m.group(1).lower(): m.group(0).strip() for m in definition.finditer(text)}
     links["unreleased"] = f"[unreleased]: {REPOSITORY}/compare/v{version}...HEAD"
     links[version] = f"[{version}]: {link}"
@@ -157,13 +201,18 @@ def cut(text: str, version: str, today: str) -> str:
 
 
 def main() -> None:
-    arguments = sys.argv[1:]
-    if arguments == ["version"]:
-        print(plist_version(PLIST.read_text()))
-        return
-    if len(arguments) != 2 or arguments[0] not in ("cut", "notes"):
-        fail(__doc__.strip())
-    command, version = arguments
+    """Run the command given on the command line, or fail with the usage text."""
+    match sys.argv[1:]:
+        case ["version"]:
+            print(plist_version(PLIST.read_text()))
+        case ["cut" | "notes" as command, version]:
+            run(command, version)
+        case _:
+            fail(__doc__.strip())
+
+
+def run(command: str, version: str) -> None:
+    """Print the notes of a version, or write the release files for it."""
     if not VERSION.match(version):
         fail(f"a version is two or three numbers, as 1.0 or 1.0.1, not {version}")
     changelog, plist = CHANGELOG.read_text(), PLIST.read_text()
@@ -171,8 +220,14 @@ def main() -> None:
         sys.stdout.write(notes(changelog, plist, version))
     else:
         plist_version(plist)
-        CHANGELOG.write_text(cut(changelog, version, datetime.date.today().isoformat()))
-        PLIST.write_text(PLIST_VERSION.sub(lambda m: m.group(1) + version + m.group(3), plist, count=1))
+        CHANGELOG.write_text(
+            cut(changelog, version, dt.datetime.now().astimezone().date().isoformat())
+        )
+        PLIST.write_text(
+            PLIST_VERSION.sub(
+                lambda m: m.group(1) + version + m.group(3), plist, count=1
+            )
+        )
 
 
 if __name__ == "__main__":

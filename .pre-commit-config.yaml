@@ -51,6 +51,12 @@ repos:
     hooks:
       - id: shellcheck
 
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+
   - repo: local
     hooks:
       - id: swift-format

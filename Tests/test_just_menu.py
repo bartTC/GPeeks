@@ -6,13 +6,19 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar, Literal
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class MenuTests(unittest.TestCase):
+    """Run the Justfile menus, completions and imports in temporary projects."""
+
+    base: ClassVar[Path]
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
+        """Copy the Justfiles into a temporary project with stub recipes."""
         project = tempfile.TemporaryDirectory()
         cls.addClassCleanup(project.cleanup)
         cls.base = Path(project.name)
@@ -46,8 +52,20 @@ class MenuTests(unittest.TestCase):
         )
 
     def menu(
-        self, *args, width=120, color=False, status=0, command="companion", cwd=None
-    ):
+        self,
+        *args: str,
+        width: int = 120,
+        color: bool | Literal["disabled"] = False,
+        status: int = 0,
+        command: str = "companion",
+        cwd: Path | None = None,
+    ) -> str:
+        """
+        Run just in the test project and return its stdout.
+
+        A run that is expected to fail returns stderr instead. A color of
+        "disabled" sets NO_COLOR.
+        """
         env = dict(os.environ, COLUMNS=str(width), TERM="xterm-256color")
         for key in ("COLORTERM", "NO_COLOR", "FORCE_COLOR", "TTY_COMPATIBLE"):
             env.pop(key, None)
@@ -67,7 +85,8 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(result.returncode, status, result.stderr)
         return result.stderr if status else result.stdout
 
-    def test_help_without_app(self):
+    def test_help_without_app(self) -> None:
+        """Show every companion command, with the same help for each help flag."""
         help_text = self.menu()
         for arg in ("help", "-h", "--help"):
             self.assertEqual(self.menu(arg), help_text)
@@ -87,7 +106,8 @@ class MenuTests(unittest.TestCase):
         ):
             self.assertIn("just companion " + name, help_text)
 
-    def test_help_for_an_intermediate_command(self):
+    def test_help_for_an_intermediate_command(self) -> None:
+        """Show only the subcommands of a group, under its usage line."""
         output = self.menu("translation", "-h", command="mac")
         self.assertEqual(self.menu("translation", "--help", command="mac"), output)
         self.assertIn("just mac translation <command> [arguments]", output)
@@ -96,7 +116,8 @@ class MenuTests(unittest.TestCase):
         self.assertNotIn("just mac run", output)
         self.assertNotIn("Screenshots", output)
 
-    def test_help_for_a_runnable_parent(self):
+    def test_help_for_a_runnable_parent(self) -> None:
+        """Show a runnable parent's own usage along with its subcommands."""
         output = self.menu("test", "--help")
         self.assertIn("just companion test [all]", output)
         self.assertIn("just companion test fast", output)
@@ -107,7 +128,8 @@ class MenuTests(unittest.TestCase):
         self.assertIn("just mac build test", build)
         self.assertNotIn("just mac ui", build)
 
-    def test_help_for_one_command(self):
+    def test_help_for_one_command(self) -> None:
+        """Show the usage and description of one subcommand and nothing else."""
         check = self.menu("translation", "check", "-h", command="mac")
         self.assertEqual(
             " ".join(check.split()),
@@ -124,7 +146,8 @@ class MenuTests(unittest.TestCase):
         self.assertIn("just mac translation new <language>", new)
         self.assertNotIn("translation check", new)
 
-    def test_command_help_uses_the_longest_match_without_running_it(self):
+    def test_command_help_uses_the_longest_match_without_running_it(self) -> None:
+        """Print help for the longest matching command without running it."""
         output = self.menu("test", "browser", "-h")
         self.assertIn("just companion test browser [filters...]", output)
         self.assertIn("Test the built app in WebKit.", output)
@@ -135,14 +158,16 @@ class MenuTests(unittest.TestCase):
         self.assertIn("Ctrl+C", run)
         self.assertLessEqual(max(map(len, run.splitlines())), 48)
 
-    def test_terminal_colors(self):
+    def test_terminal_colors(self) -> None:
+        """Color the menu only on request, and drop the colors with NO_COLOR."""
         output = self.menu(color=True)
         self.assertIn("\033[1;36mrun\033", output)
         self.assertIn("\033[38;5;248mStart Companion", output)
         self.assertIn("[ngrok]", output)
         self.assertEqual(self.menu(color="disabled"), self.menu())
 
-    def test_groups(self):
+    def test_groups(self) -> None:
+        """List the groups in order and show only the commands of the requested group."""
         headings = [
             line.split(" ─")[0] for line in self.menu().splitlines() if " ─" in line
         ]
@@ -154,7 +179,8 @@ class MenuTests(unittest.TestCase):
         self.assertNotIn("just companion format", build)
         self.assertNotIn("just companion run", build)
 
-    def test_wrapping_and_paragraphs(self):
+    def test_wrapping_and_paragraphs(self) -> None:
+        """Wrap descriptions within the width and indent them under the command."""
         for width in (48, 112, 240):
             with self.subTest(width=width):
                 lines = self.menu(width=width).splitlines()
@@ -178,7 +204,8 @@ class MenuTests(unittest.TestCase):
                     )
                     self.assertTrue(70 < longest <= 80)
 
-    def test_errors_show_help(self):
+    def test_errors_show_help(self) -> None:
+        """Print the matching usage line and exit with status 2 after a bad argument."""
         for args, usage in [
             (("typo",), "just companion <command>"),
             (("help", "typo"), "just companion help <command|group>"),
@@ -189,7 +216,8 @@ class MenuTests(unittest.TestCase):
             self.assertIn("typo", error)
             self.assertIn(usage, error)
 
-    def test_forwarding(self):
+    def test_forwarding(self) -> None:
+        """Pass the arguments of each command to its recipe unchanged and in order."""
         for command, recipe, *args in [
             ("run", "_companion-preview", "ngrok"),
             ("sim", "_companion-preview"),
@@ -206,7 +234,8 @@ class MenuTests(unittest.TestCase):
             prefix = [recipe, command] if recipe == "_companion-preview" else [recipe]
             self.assertEqual(self.menu(command, *args).splitlines(), prefix + args)
 
-    def test_overview_expanded_and_tree(self):
+    def test_overview_expanded_and_tree(self) -> None:
+        """Show every menu and example in the overview, expanded help and tree."""
         overview = self.menu(command="")
         expanded = self.menu(command="help")
         tree = self.menu("--tree", command="default")
@@ -240,7 +269,8 @@ class MenuTests(unittest.TestCase):
         self.assertNotIn("\033", tree)
         self.assertIn("\033", self.menu(command="help", color=True))
 
-    def test_completion_scripts(self):
+    def test_completion_scripts(self) -> None:
+        """Emit fish and zsh completion scripts without private or internal recipes."""
         for shell in ("fish", "zsh"):
             script = self.menu(shell, command="completions")
             self.assertIn("Run all checks except the WebKit browser tests.", script)
@@ -250,7 +280,8 @@ class MenuTests(unittest.TestCase):
         self.assertIn("fish", error)
         self.assertIn("zsh", error)
 
-    def assert_root_completions(self, output, separator):
+    def assert_root_completions(self, output: str, separator: str) -> str:
+        """Check the top-level completions and return the output after the ---."""
         root, rest = output.split("---\n", 1)
         self.assertCountEqual(
             [line.split(separator, 1)[0] for line in root.splitlines()],
@@ -270,7 +301,8 @@ class MenuTests(unittest.TestCase):
         return rest
 
     @unittest.skipUnless(shutil.which("fish"), "Fish is not installed")
-    def test_fish_completion(self):
+    def test_fish_completion(self) -> None:
+        """Complete commands, recipes and options in fish, inside and outside a project."""
         script = self.menu("fish", command="completions")
         with tempfile.TemporaryDirectory() as other:
             (Path(other) / "Justfile").write_text("elsewhere:\n    @echo elsewhere\n")
@@ -330,7 +362,8 @@ complete -C 'just companion test bro'
         )
 
     @unittest.skipUnless(shutil.which("fish"), "Fish is not installed")
-    def test_fish_autoload(self):
+    def test_fish_autoload(self) -> None:
+        """Install fish completions that follow each checkout's Justfile and leave other files alone."""
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)
             other = home / "other checkout"
@@ -352,7 +385,7 @@ complete -C 'just companion test bro'
                 base = os.environ.get(f"XDG_{kind}_HOME") or Path.home() / fallback
                 env.setdefault(f"MISE_{kind}_DIR", str(Path(base) / "mise"))
 
-            def install(action):
+            def install(action: str) -> subprocess.CompletedProcess[str]:
                 return subprocess.run(
                     ["just", "completions", "fish", action],
                     cwd=self.base,
@@ -363,7 +396,7 @@ complete -C 'just companion test bro'
                     check=False,
                 )
 
-            def fresh_shell(commands):
+            def fresh_shell(commands: str) -> list[str]:
                 result = subprocess.run(
                     ["fish", "-c", commands],
                     cwd=self.base,
@@ -429,7 +462,8 @@ complete -C 'just other-pro'
             self.assertEqual(target.read_text(), "# existing completion\n")
 
     @unittest.skipUnless(shutil.which("zsh"), "Zsh is not installed")
-    def test_zsh_completion(self):
+    def test_zsh_completion(self) -> None:
+        """Complete commands and recipes in zsh and list their descriptions."""
         script = self.menu("zsh", command="completions")
         # A group-writable directory on fpath normally triggers an interactive prompt.
         extra = self.base / "site-functions"
@@ -466,7 +500,8 @@ ${_comps[just]}
         self.assertIn("ui automation:", result.stdout)
         self.assertNotIn("publish:", result.stdout)
 
-    def test_other_menus(self):
+    def test_other_menus(self) -> None:
+        """Forward the arguments of each group's commands to the right recipe."""
         self.assertIn("just release publish", self.menu(command="release"))
         cases = [
             (
@@ -494,7 +529,8 @@ ${_comps[just]}
             with self.subTest(name=name, args=args):
                 self.assertEqual(self.menu(*args, command=name).splitlines(), expected)
 
-    def test_invalid_arguments_never_start_another_recipe(self):
+    def test_invalid_arguments_never_start_another_recipe(self) -> None:
+        """Reject missing or extra arguments with status 2 before any recipe starts."""
         for name, args, reason in [
             ("mac", ("run-language",), "Missing required argument <language>"),
             (
@@ -510,7 +546,8 @@ ${_comps[just]}
             with self.subTest(name=name, args=args):
                 self.assertIn(reason, self.menu(*args, command=name, status=2))
 
-    def test_swift_filter_reaches_the_tool_as_one_argument(self):
+    def test_swift_filter_reaches_the_tool_as_one_argument(self) -> None:
+        """Pass a filter containing spaces to swift test as a single argument."""
         swift = self.base / "swift"
         swift.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
         swift.chmod(0o755)
@@ -526,7 +563,8 @@ ${_comps[just]}
         )
         self.assertEqual(result.stdout.splitlines(), ["test", "--filter", "two words"])
 
-    def test_imported_menu_in_another_project(self):
+    def test_imported_menu_in_another_project(self) -> None:
+        """Show and run a menu imported from another project's Justfile, including nested names."""
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
             (base / "Justfile").write_text("import 'Just/Justfile.docs'\n")

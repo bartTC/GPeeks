@@ -3,13 +3,15 @@
 import hashlib
 import json
 import sys
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+MAX_DESCRIPTION_LENGTH = 1024
 
-def package_markdown(source):
+
+def package_markdown(source: bytes) -> bytes:
     """Fold a wrapped description into one line in the downloadable SKILL.md."""
     lines = source.decode("utf-8").splitlines(keepends=True)
     error = "The skill needs a description of 1 to 1024 characters in SKILL.md."
@@ -21,7 +23,9 @@ def package_markdown(source):
 
     # Oxfmt may move the entire value below the key or wrap only its tail.
     # Only indented lines belong to it. Leave the other fields and body intact.
-    start = next((i for i in range(1, end) if lines[i].startswith("description:")), None)
+    start = next(
+        (i for i in range(1, end) if lines[i].startswith("description:")), None
+    )
     if start is None:
         sys.exit(error)
     first = lines[start].partition(":")[2].strip()
@@ -31,21 +35,26 @@ def package_markdown(source):
         parts.append(lines[stop].strip())
         stop += 1
     description = " ".join(part for part in parts if part)
-    if not 1 <= len(description) <= 1024:
+    if not 1 <= len(description) <= MAX_DESCRIPTION_LENGTH:
         sys.exit(error)
     newline = "\r\n" if lines[start].endswith("\r\n") else "\n"
     lines[start:stop] = [f"description: {description}{newline}"]
     return "".join(lines).encode("utf-8")
 
 
-def pack(root):
+def pack(root: Path) -> None:
+    """Write gpeeks.zip and manifest.json into root from the gpeeks folder in it."""
     folder = root / "gpeeks"
     manifest = folder / "manifest.json"
     files = {
         path.relative_to(folder).as_posix(): path.read_bytes()
         for path in sorted(folder.rglob("*"))
-        if path.is_file() and path != manifest
-        and not any(part.startswith(".") or part == "__pycache__" for part in path.relative_to(folder).parts)
+        if path.is_file()
+        and path != manifest
+        and not any(
+            part.startswith(".") or part == "__pycache__"
+            for part in path.relative_to(folder).parts
+        )
     }
 
     # Hash exactly what goes into the ZIP. Rewrapping alone keeps the version.
@@ -56,7 +65,12 @@ def pack(root):
     if previous.get("files") == hashes:
         release = previous
     else:
-        release = {"version": previous.get("version", 0) + 1, "updated": date.today().isoformat(), "files": hashes}
+        release = {
+            "version": previous.get("version", 0) + 1,
+            # The release date is the local calendar date, as date.today() gives it.
+            "updated": datetime.now(UTC).astimezone().date().isoformat(),
+            "files": hashes,
+        }
     files[manifest.name] = (json.dumps(release, indent=2) + "\n").encode()
 
     # Use the release date for every entry so checkout timestamps do not change the ZIP.
@@ -66,7 +80,9 @@ def pack(root):
         with ZipFile(archive, "w") as package:
             for name, data in files.items():
                 entry = ZipInfo(f"gpeeks/{name}", stamp)
-                entry.external_attr = (0o100755 if name.endswith(".py") else 0o100644) << 16
+                entry.external_attr = (
+                    0o100755 if name.endswith(".py") else 0o100644
+                ) << 16
                 package.writestr(entry, data, compress_type=ZIP_DEFLATED)
         metadata = Path(work) / manifest.name
         metadata.write_bytes(files[manifest.name])
