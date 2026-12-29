@@ -9,7 +9,7 @@ Tests, builds and publishes GPeeks on the Mac of the maintainer.
 Tools/publish.py release 1.4   makes the release 1.4: the release commit (Tools/release.py cut), every
                                test of the repository on it, GPeeks.dmg built, signed and notarized,
                                then one question, and after a yes main and the tag v1.4 pushed, the
-                               release on GitHub and a new build of the website. Where the tag v1.4 is
+                               release on GitHub and the deploy hooks called. Where the tag v1.4 is
                                there already and its release is not, it finishes that release.
 Tools/publish.py preview       the same for main as it is, without a release commit: published as a
                                pre-release named after today, which the website and the update check
@@ -42,8 +42,9 @@ VERSION = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
 SECRETS = "Sources/GPeeks/.env.local"
 # What Tools/notarize.sh asks for.
 NOTARY_KEYS = ("APPLE_ID", "APPLE_TEAM_ID", "APPLE_APP_PASSWORD")
-# The address of a deploy hook of Cloudflare Workers Builds: a POST to it builds the website anew.
-HOOK_KEY = "CLOUDFLARE_DEPLOY_HOOK"
+# The addresses of deploy hooks of Cloudflare Workers Builds, separated by commas: a POST to one
+# builds its Worker anew. The website has to be built after a release to show it.
+HOOK_KEY = "CLOUDFLARE_DEPLOY_HOOKS"
 COMMANDS = ("git", "gh", "just", "uv", "swift", "node", "npm", "xcrun")
 # Of a failed step, this much of the end of its output is shown; the log has the rest.
 TAIL = 30
@@ -190,6 +191,9 @@ class Quiet:
 
     def say(self, text: str = "") -> None:
         """Take a line that is not of a step."""
+
+    def show(self, text: str) -> None:
+        """Take text that is shown as it is: the output of a command, the page of a release."""
 
     def start(self, number: int, step: Step) -> None:
         """Say that a step begins."""
@@ -585,14 +589,32 @@ def release(
     return made.stdout.strip()
 
 
-def rebuild_website(checkout: pathlib.Path) -> bool:
-    """Have Cloudflare build the website anew; false where no deploy hook is known here."""
-    address = setting(checkout, SECRETS, HOOK_KEY)
-    if not address.startswith("https://"):
-        return False
-    request = urllib.request.Request(address, method="POST")  # noqa: S310
-    with urllib.request.urlopen(request, timeout=30):  # noqa: S310
-        return True
+def deploy_hooks(checkout: pathlib.Path) -> list[str]:
+    """Return the addresses of the deploy hooks that are known here, in their order."""
+    addresses = setting(checkout, SECRETS, HOOK_KEY).split(",")
+    return [
+        address.strip()
+        for address in addresses
+        if address.strip().startswith("https://")
+    ]
+
+
+def call_hooks(addresses: list[str]) -> list[int]:
+    """
+    Call each deploy hook and return the numbers, from 1, of those that failed.
+
+    A hook that fails does not keep the others from being called. The numbers stand for the
+    addresses, which are passwords and are not shown.
+    """
+    failed = []
+    for number, address in enumerate(addresses, start=1):
+        request = urllib.request.Request(address, method="POST")  # noqa: S310
+        try:
+            with urllib.request.urlopen(request, timeout=30):  # noqa: S310
+                pass
+        except OSError:
+            failed.append(number)
+    return failed
 
 
 def tidy(checkout: pathlib.Path, folder: pathlib.Path, logs: pathlib.Path) -> None:
@@ -634,6 +656,10 @@ def screen() -> Quiet:  # noqa: C901
         def say(self, text: str = "") -> None:
             """Print a line."""
             console.print(text)
+
+        def show(self, text: str) -> None:
+            """Print text as it is; square brackets in it are no markup."""
+            console.print(text, markup=False)
 
         def start(self, number: int, step: Step) -> None:
             """Show the step with a line that follows its output."""
@@ -702,7 +728,7 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
             "One question: publish?",
             f"Push main and the tag {run.tag}",
             "Make the release on GitHub with GPeeks.dmg",
-            "Have Cloudflare build the website anew",
+            "Call the deploy hooks: Cloudflare builds what they stand for anew",
         ),
         "preview": (
             "One question: publish?",
@@ -724,7 +750,26 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
     display.say()
 
 
-def main() -> None:  # noqa: C901, PLR0915
+def rebuild(checkout: pathlib.Path, display: Quiet) -> None:
+    """Call the deploy hooks after a release and say what came of it."""
+    hooks = deploy_hooks(checkout)
+    failed = call_hooks(hooks)
+    if not hooks:
+        display.say(
+            f"[yellow]The website was not built anew:[/] no {HOOK_KEY} in the "
+            f"environment or in {SECRETS}. Start a build in the Cloudflare dashboard."
+        )
+    elif failed:
+        numbers = ", ".join(str(number) for number in failed)
+        display.say(
+            f"[yellow]Deploy hook {numbers} of {len(hooks)} failed:[/] start that "
+            "build in the Cloudflare dashboard."
+        )
+    else:
+        display.say(f"Cloudflare builds anew: {len(hooks)} deploy hooks called.")
+
+
+def main() -> None:
     """Run the command given on the command line, or fail with the usage text."""
     match sys.argv[1:]:
         case ["release", version]:
@@ -755,7 +800,7 @@ def main() -> None:  # noqa: C901, PLR0915
         )
         if failed:
             lines = failed.read_text().splitlines()[-TAIL:]
-            display.say("\n" + "\n".join(lines))
+            display.show("\n" + "\n".join(lines))
             fail(
                 f"\nThe whole output: {failed}\n"
                 "Nothing was published and main is as it was. Give the command again when it is "
@@ -779,7 +824,7 @@ def main() -> None:  # noqa: C901, PLR0915
             f"and notarized: build {build}, commit {commit[:7]}.\n\nThe page on GitHub, "
             f"“{run.title}”:\n"
         )
-        display.say("\n".join("    " + line for line in text.read_text().splitlines()))
+        display.show("\n".join("    " + line for line in text.read_text().splitlines()))
         display.say(
             f"\nA yes pushes main and the tag {run.tag} and publishes this page with GPeeks.dmg."
         )
@@ -793,13 +838,7 @@ def main() -> None:  # noqa: C901, PLR0915
         address = release(checkout, run, image, text)
         display.say(f"\n[green]Published:[/] {address}")
         if run.mode == "release":
-            if rebuild_website(checkout):
-                display.say("Cloudflare builds the website anew.")
-            else:
-                display.say(
-                    f"[yellow]The website was not built anew:[/] no {HOOK_KEY} in the "
-                    f"environment or in {SECRETS}. Start a build in the Cloudflare dashboard."
-                )
+            rebuild(checkout, display)
         tidy(checkout, folder, logs)
     except RefusalError as refusal:
         fail(str(refusal))

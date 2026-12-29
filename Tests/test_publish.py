@@ -433,10 +433,56 @@ class PublishTests(unittest.TestCase):
             publish.setting(self.checkout, "local.env", "APPLE_TEAM_ID"), "OTHER"
         )
 
-    def test_without_a_deploy_hook_the_website_is_not_built(self) -> None:
-        """Say that no build of the website was started where no hook is known."""
+    def test_the_deploy_hooks_are_a_list_separated_by_commas(self) -> None:
+        """Read every address of the list, in its order, and none where there is no list."""
         os.environ.pop(publish.HOOK_KEY, None)
-        self.assertFalse(publish.rebuild_website(self.checkout))
+        self.assertEqual(publish.deploy_hooks(self.checkout), [])
+        os.environ[publish.HOOK_KEY] = "https://example.com/a, https://example.com/b,,"
+        self.addCleanup(os.environ.pop, publish.HOOK_KEY, None)
+        self.assertEqual(
+            publish.deploy_hooks(self.checkout),
+            ["https://example.com/a", "https://example.com/b"],
+        )
+
+    def test_every_deploy_hook_is_called_also_after_one_that_fails(self) -> None:
+        """Send a POST to each address and name by number the ones that failed."""
+        called = []
+
+        class Answer:
+            """What a hook that works answers with."""
+
+            def __enter__(self) -> None:
+                """Open nothing."""
+
+            def __exit__(self, *_: object) -> None:
+                """Close nothing."""
+
+        def urlopen(request: publish.urllib.request.Request, timeout: int) -> Answer:  # noqa: ARG001
+            """Write down the call, and fail for the hook named broken."""
+            called.append((request.get_method(), request.full_url))
+            if "broken" in request.full_url:
+                raise OSError
+            return Answer()
+
+        original = publish.urllib.request.urlopen
+        publish.urllib.request.urlopen = urlopen
+        self.addCleanup(setattr, publish.urllib.request, "urlopen", original)
+        failed = publish.call_hooks(
+            [
+                "https://example.com/a",
+                "https://example.com/broken",
+                "https://example.com/c",
+            ]
+        )
+        self.assertEqual(failed, [2])
+        self.assertEqual(
+            called,
+            [
+                ("POST", "https://example.com/a"),
+                ("POST", "https://example.com/broken"),
+                ("POST", "https://example.com/c"),
+            ],
+        )
 
 
 if __name__ == "__main__":
