@@ -280,6 +280,36 @@ The first release.
             "The first release.\n\n### All changes in detail\n\n- The route on a map.\n",
         )
 
+    def test_the_page_of_a_preview_lists_what_is_unreleased_and_nothing_released(
+        self,
+    ) -> None:
+        """List the unreleased changes by kind and without dates, and none of an earlier release."""
+        entries = "- [2026-12-23] Fixed the search.\n- [2026-12-22] Added stages."
+        root = self.folder(
+            SECOND.replace(
+                "- [2026-12-22] Fixed opening a track without heights.", entries
+            ),
+            version="1.0",
+        )
+        result = self.run_script(root, "preview", "2026-12-29")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.split("## Changes since GPeeks 1.0\n\n")[1],
+            "Tracks open in every case.\n\n- Added stages.\n- Fixed the search.\n",
+        )
+        self.assertIn("2026-12-29", result.stdout.split("## Changes")[0])
+        # The website reads this comment from releases; a preview is none.
+        self.assertNotIn("gpeeks-update", result.stdout)
+
+    def test_a_preview_with_nothing_unreleased_still_has_its_page(self) -> None:
+        """Print the page of a preview where the changelog has no unreleased entry."""
+        root = self.folder(FIRST)
+        self.run_script(root, "cut", "1.0")
+        result = self.run_script(root, "preview", "2026-12-29")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("\n- ", result.stdout)
+        self.assertEqual(self.run_script(root, "preview", "today").returncode, 1)
+
     def test_a_tag_without_its_changelog_or_its_version_makes_no_page(self) -> None:
         """Print no page and fail for a tag whose changelog section or version is missing."""
         cut = self.folder(FIRST)

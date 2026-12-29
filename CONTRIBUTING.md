@@ -288,8 +288,7 @@ just mac ui stop
   [Companion tests](Companion/README.md#tests) on Linux.
 - [Test Parity](.github/workflows/test-parity.yml) checks that both apps read
   the same GPX files alike, as
-  [`just gpx parity`](Companion/README.md#gpx-parity) does. The app release
-  calls only Test Mac.
+  [`just gpx parity`](Companion/README.md#gpx-parity) does.
 - [Test Website](.github/workflows/test-website.yml) builds the website and
   checks release history, metadata, interactions and accessibility. Run
   `just website test` locally with [WebKit installed](Website/README.md#tests).
@@ -327,22 +326,55 @@ The name and the icon are no part of this: see
 ## Releasing
 
 First write the [summary of the release](#changelog) and commit it. Without one,
-`just release publish` stops before it changes anything. The GitHub release
-notes have the summary and the list of the Mac app, without the dates. The
-heading “All changes in detail” between the two is added on GitHub and on the
-website and is not in the file. What is new in Companion and the skill never
-appears there.
+`just release publish` stops before it tests anything. The GitHub release notes
+have the summary and the list of the Mac app, without the dates. The heading
+“All changes in detail” between the two is added on GitHub and on the website
+and is not in the file. What is new in Companion and the skill never appears
+there.
 
-Run `just release publish 1.0` on `main` with nothing uncommitted. The shorter
-`just release 1.0` still runs the same recipe. It turns what is under
-`[Unreleased]` in `CHANGELOG.md` into the section `[1.0]` of today, sets the
-version 1.0 in `Info.plist`, commits both as “GPeeks 1.0” and tags that commit
-`v1.0`. It then shows the page of the release and what GitHub will do, and asks
-whether to push `main` and the tag. If the answer is no, the commit and tag stay
-local. The recipe prints the commands to push or undo them later.
+A release is made on the Mac of the maintainer, with one command. Run
+`just release publish 1.0` on `main` with nothing uncommitted. The shorter
+`just release 1.0` runs the same recipe. It asks one question, before it
+publishes. Until then nothing leaves the Mac, and `main` is as it was.
 
-So one commit holds the version in all its places, and nothing is committed
-after it.
+1. **Copy**: a checkout of its own, `.worktrees/release-1.0`, of the commit
+   `main` is on. It has none of the ignored files of the working checkout. The
+   release commit is made there: what is under `[Unreleased]` in `CHANGELOG.md`
+   becomes the section `[1.0]` of today, `Info.plist` gets the version 1.0, and
+   both are committed as “GPeeks 1.0”.
+2. **Tests**: every test of the repository on that commit, with the commands of
+   the [workflows](#style-and-commits): the tools (release, skill, schemas,
+   menus), the Mac app (linter, tests, every fixture in the test app),
+   Companion, the website, and the comparison of the Mac app with Companion.
+3. **Build**: `GPeeks.app` for Apple silicon and Intel, with the number of
+   commits as its build number, the hardened runtime and the Developer ID. Apple
+   notarizes it and its ticket is stapled to it. It is packed into `GPeeks.dmg`
+   beside a link to the Applications folder, and the disk image is notarized
+   too.
+4. **Question**: the page of the release is shown, with the question whether to
+   publish it. After a no, the same command asks again without testing or
+   building a second time.
+5. **Publish**: `main` moves to the release commit, which gets the tag `v1.0`,
+   and both are pushed in one push. The release `v1.0`, titled “GPeeks 1.0”, is
+   made on GitHub with `GPeeks.dmg` and its installation instructions, map
+   privacy notice and version-specific changelog. The list has Added, Improved,
+   Changed, Removed and Fixed in this order. Keep the notice above “Changelog”
+   so the website imports only the changes. `just release notes 1.0` prints that
+   text. Last, a deploy hook has Cloudflare build the website anew, so that what
+   it says of the newest release is right.
+
+So one commit holds the version in all its places, nothing is committed after
+it, and what is published is the commit that was tested.
+
+A step that fails ends the run, with the end of its output and the path of its
+log in `.worktrees/release-1.0.logs`. Run the same command again once it is
+repaired: a step that passed is not run again for the same commit. A repair that
+is committed to `main` makes another release commit, which is tested from the
+start.
+
+A version whose tag is there without a release on GitHub was begun and not
+finished. `just release publish` with that version finishes it on the commit of
+the tag, also when `main` has moved on.
 
 Keep `GPeeksReaderLevel` and `GPeeksWriterLevel` in `Info.plist` in sync with
 the GPX features supported by the Mac app. The release notes carry those levels
@@ -350,76 +382,69 @@ and the minimum macOS version in a hidden `gpeeks-update` comment. Preserve it
 when editing a release. The [update feed](Website/README.md#mac-update-checks)
 uses the values from the published release.
 
-The tag starts `.github/workflows/release.yml`, five jobs one after the other:
+### Previews
 
-1. **check**: the tag, `Info.plist` and the changelog must name the same
-   version, and the tag must be on `main`. A tag pushed without
-   `just release publish`, with the changelog or `Info.plist` forgotten, ends
-   the run here, within seconds.
-2. **tests**: the workflow Test Mac (`test-app.yml`), whatever files changed:
-   the tests, the linter, and every fixture in the app.
-3. **build**: `just release build` builds `GPeeks.app` for Apple silicon and
-   Intel, with the number of commits as its build number, the hardened runtime
-   and the Developer ID. `just release notarize GPeeks.app` has Apple notarize
-   it and staples the ticket to it, `just release dmg` packs it into
-   `GPeeks.dmg` beside a link to the Applications folder, and
-   `just release notarize GPeeks.dmg` does the same for the disk image.
-4. **publish**: the release `v1.0`, titled “GPeeks 1.0”, with `GPeeks.dmg` and
-   its installation instructions, map privacy notice and version-specific
-   changelog. The list has Added, Improved, Changed, Removed and Fixed in this
-   order. Keep the notice above “Changelog” so the website imports only the
-   changes. `just release notes 1.0` prints that text.
-5. **website**: a deploy hook has Cloudflare build the website anew, so that
-   what it says of the newest release is right. Without its secret the job only
-   warns: the release is out by then.
+`just release preview` publishes `main` as it is, between two releases. It runs
+the same tests and the same build, without a release commit: the changelog and
+`Info.plist` stay as they are, so the app has the version of the last release
+and a higher build number. After the question it pushes `main` with the tag
+`preview-2026-12-29`, named after the day, and makes a pre-release “GPeeks
+Preview 2026-12-29” with what is under `[Unreleased]`. A second preview on the
+same day replaces the first.
 
-A pull request that changes what builds a release (the workflow, `build.sh`,
-`dmg.sh`, `notarize.sh`, the entitlements, `QuickLook.plist`) is a rehearsal: it
-builds, signs and notarizes with the version in `Info.plist` and keeps
-`GPeeks.dmg` as an artifact of the run, without publishing anything. So is a run
-by hand of a branch (Actions › Release › Run workflow).
+The website and the update check of the app leave pre-releases out. Somebody who
+runs a preview is offered the next release as an update.
 
-The workflow needs these secrets of the repository:
+### Rehearsal
 
-**Secret**
+`just release rehearse` runs the tests and the build of the commit that is
+checked out, on any branch, and publishes nothing. `GPeeks.dmg`, signed and
+notarized, is put into the checkout. It is how a change to what builds a release
+(`Tools/publish.py`, `build.sh`, `dmg.sh`, `notarize.sh`, the entitlements,
+`QuickLook.plist`) is tried.
 
-: **What it is**
+### What the Mac needs
 
-`APPLE_CERTIFICATE_BASE64`
+**What**
 
-: The certificate _Developer ID Application_ with its private key, exported from
-Keychain Access as `.p12` and encoded with `base64 -i file.p12`. Certificate and
-key must be in the same keychain, or the `.p12` format cannot be chosen.
+: **Where it comes from**
 
-`APPLE_CERTIFICATE_PASSWORD`
+The certificate _Developer ID Application_
 
-: The password given to the `.p12` at its export.
+: In the keychain, with its private key. It signs the app and the disk image.
 
-`APPLE_ID`
+Full Xcode
 
-: The Apple Account of the developer team.
+: The app icon is compiled with `actool`, which the command line tools alone do
+not have.
 
-`APPLE_TEAM_ID`
+`gh`, signed in
 
-: The ID of the team, ten characters, as in the name of the certificate.
+: `gh auth login`, with an account that may push to the repository and make
+releases.
 
-`APPLE_APP_SPECIFIC_PASSWORD`
+`APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`
 
-: An app-specific password of that Apple Account, for the notary service.
+: The Apple Account of the developer team, the ID of the team (ten characters,
+as in the name of the certificate) and an app-specific password of that account,
+for the notary service.
 
 `CLOUDFLARE_DEPLOY_HOOK`
 
 : The address of a deploy hook of the Worker `gpeeks-website` for the branch
 `main`: in the Cloudflare dashboard under Workers & Pages › gpeeks-website ›
 Settings › Builds › Deploy Hooks. The address is the password; a hook that
-leaked is deleted there and made anew.
+leaked is deleted there and made anew. Without it the release is published all
+the same, and the run says that the website was not built.
 
-`just release build` and `just release dmg` work on a Mac whose keychain holds
-the Developer ID too; `just release notarize` there needs `APPLE_ID`,
-`APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` in the environment or in
+The four settings are read from the environment or from
 `Sources/GPeeks/.env.local`, which git ignores; `.env.example` beside it is its
-template. Run `just release test` to check release notes and version changes in
-temporary copies of the changelog and `Info.plist`. GitHub runs the same tests.
+template. `just release build`, `just release dmg` and `just release notarize`
+run single steps of the build in the working checkout.
+
+Run `just release test` to test the release tools on temporary copies: what
+`Tools/release.py` makes of the changelog and `Info.plist`, and what
+`Tools/publish.py` does with a checkout. GitHub runs the same tests.
 
 ## The recipes
 
@@ -658,9 +683,18 @@ stays.
 
 `just release publish 1.0`
 
-: Turns `[Unreleased]` in the changelog into `[1.0]`, sets the version in
-`Info.plist`, commits and tags `v1.0`, and asks whether to push; the pushed tag
-publishes the release. See [Releasing](#releasing).
+: Makes the release 1.0 of `main`: the release commit, every test, the build and
+its notarization on this Mac, then the question whether to publish it. See
+[Releasing](#releasing).
+
+`just release preview`
+
+: The same for `main` as it is, published as a pre-release named after the day.
+
+`just release rehearse`
+
+: The tests and the build of the commit that is checked out; publishes nothing
+and leaves `GPeeks.dmg` in the checkout.
 
 `just release notes 1.0`
 

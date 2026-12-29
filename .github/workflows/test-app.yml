@@ -7,21 +7,23 @@
 #   Tests/GPXFixtures.json. What the app writes is held against the schemas in
 #   Documentation/schemas, which uv runs the validator for.
 # - The linter holds the code to the rules in .swift-format.
-# - The test of the release script covers what Tools/release.py makes of the
-#   changelog and Info.plist, so that a mistake shows before a release needs it.
+# - The tests of the release tools cover what Tools/release.py makes of the
+#   changelog and Info.plist and what Tools/publish.py does with a checkout, so
+#   that a mistake shows before a release needs it.
 # - The smoke test starts the real app, as GPeeksTest.app, and opens one fixture
 #   after the other. The app has to answer after each. This finds crashes that
 #   only happen in a window.
 #
-# A release calls this workflow first and builds nothing if it fails. Companion
-# has its own workflow, Test Companion, and Test Parity compares the two apps.
+# `just release publish` runs the same steps on the Mac of the maintainer before
+# it builds a release. Companion has its own workflow, Test Companion, and Test
+# Parity compares the two apps.
 #
 # Overview
 # ========
 #
 #     ┌──────────────────────────────┐  ┌──────────────────────────────┐
-#     │  Push to main, pull request  │  │  Call from release.yml       │
-#     │                              │  │  Run by hand                 │
+#     │  Push to main, pull request  │  │  Run by hand                 │
+#     │                              │  │                              │
 #     │  only if `paths` match       │  │  always, whatever changed    │
 #     └──────────────┬───────────────┘  └──────────────┬───────────────┘
 #                    └────────────────┬────────────────┘
@@ -31,7 +33,7 @@
 #     │                                                                │
 #     │  ├─ swift build, swift test  ──▶ Tests/GPeeksTests             │
 #     │  ├─ swift format lint        ──▶ Sources, Tests                │
-#     │  ├─ Tests/test_release.py    ──▶ Tools/release.py              │
+#     │  ├─ just _release_test       ──▶ Tools/release.py, publish.py  │
 #     │  │                                                             │
 #     │  │  These two also run after a failed step above:              │
 #     │  ├─ just _mac_test-app       ──▶ builds GPeeksTest.app         │
@@ -70,8 +72,10 @@ on:
       - Sources/**
       - Tests/GPeeksTests/**
       - Tests/GPXFixtures.json
+      - Tests/test_publish.py
       - Tests/test_release.py
       - Tools/build.sh
+      - Tools/publish.py
       - Tools/release.py
       - Tools/uitest
       # SavedSurfaceTests compares its cases with the table in this article.
@@ -82,7 +86,6 @@ on:
   pull_request:
     paths: *inputs
   workflow_dispatch:
-  workflow_call:
 
 # A new push stops the run of the one before it on the same branch.
 concurrency:
@@ -119,9 +122,9 @@ jobs:
       - name: Lint
         run: swift format lint --strict --recursive Sources Tests
 
-      # What Tools/release.py makes of a changelog and Info.plist.
-      - name: Release script
-        run: python3 -I Tests/test_release.py
+      # What Tools/release.py makes of a changelog and Info.plist, and Tools/publish.py of a checkout.
+      - name: Release tools
+        run: just _release_test
 
       # The smoke test also runs after a failed step above, so that one run
       # reports both results.

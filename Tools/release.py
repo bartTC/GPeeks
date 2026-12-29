@@ -10,6 +10,9 @@ release.py notes 1.0   prints the text of the page of the release: how to instal
                        section [1.0] under "Changelog", its changes grouped by kind and without their dates.
                        Refuses where the section is missing or has no entry, or Info.plist has another
                        version: a release whose three places disagree is not made.
+release.py preview 2026-12-29
+                       prints the text of the page of a preview built on that day: that it is no
+                       release, how to install it, and what is under [Unreleased].
 release.py version     prints the version in Info.plist.
 
 The files are those of the repository; ROOT in the environment names another folder, for trying it on
@@ -28,6 +31,7 @@ from typing import NoReturn
 REPOSITORY = "https://github.com/bartTC/GPeeks"
 NUMBERS = r"\d+\.\d+(?:\.\d+)?"
 VERSION = re.compile(rf"^{NUMBERS}$")
+DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # A section runs to the next heading of its level or above, the links at the end, or the end of the file.
 END = r"(?=^#{2,3} |^\[[^\]]+\]: |\Z)"
 # The lines of Info.plist, read and written by hand: plutil would write the whole file anew.
@@ -121,6 +125,56 @@ def by_kind(changes: str) -> str:
     return "\n".join(sorted(entries, key=rank))
 
 
+def minimum_system(plist: str) -> str:
+    """Return the oldest macOS that Info.plist names, failing where it has no such line."""
+    minimum = PLIST_MINIMUM.search(plist)
+    if not minimum:
+        fail("Info.plist has no LSMinimumSystemVersion on one line")
+    return minimum.group(1)
+
+
+def install(minimum: str) -> str:
+    """Say which file to download and what to do with it, for somebody who has never been on GitHub."""
+    system = re.sub(r"(\.0)+$", "", minimum)
+    return (
+        "Download **GPeeks.dmg** from “Assets” at the end of this page, open it and drag GPeeks into "
+        f"your Applications folder. GPeeks runs on macOS {system} or later, on Apple silicon and Intel."
+    )
+
+
+def changes_of(section_text: str) -> tuple[str, str]:
+    """
+    Return the summary of a section and its entries, grouped by kind and without their dates.
+
+    When a change was made says nothing to somebody who gets them all with one download. The
+    summary ends with an empty line where there is one; a section without entries has none.
+    """
+    text = unwrap(section_text.strip())
+    text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.MULTILINE)
+    first = re.search(r"^- ", text, re.MULTILINE)
+    if not first:
+        return text, ""
+    return text[: first.start()], by_kind(text[first.start() :])
+
+
+def preview(changelog: str, plist: str, day: str) -> str:
+    """Return the text of the page of a preview: what it is, how to install it, what is unreleased."""
+    version = plist_version(plist)
+    unreleased = section(changelog, "Unreleased")
+    summary, changes = changes_of(unreleased.group(1)) if unreleased else ("", "")
+    what = (
+        f"A preview of GPeeks, built on {day} from the main branch, after GPeeks {version}. "
+        "It is not a release: the website does not list it, and GPeeks does not offer it as an update."
+    )
+    listed = (
+        summary + changes
+    ).strip() or "No changes are listed in the changelog yet."
+    return (
+        f"{what}\n\n{install(minimum_system(plist))}\n\n"
+        f"## Changes since GPeeks {version}\n\n{listed}\n"
+    )
+
+
 def notes(changelog: str, plist: str, version: str) -> str:
     """Return the text of the page of a release, failing where the release is not ready."""
     found = section(changelog, version)
@@ -134,26 +188,15 @@ def notes(changelog: str, plist: str, version: str) -> str:
         fail(
             f"Info.plist has the version {plist_version(plist)}, not {version}: was the tag set without just release publish?"
         )
-    minimum = PLIST_MINIMUM.search(plist)
-    if not minimum:
-        fail("Info.plist has no LSMinimumSystemVersion on one line")
-    system = re.sub(r"(\.0)+$", "", minimum.group(1))
-    # For somebody who has never been on a page of GitHub: which file, and what to do with it.
-    install = (
-        "Download **GPeeks.dmg** from “Assets” at the end of this page, open it and drag GPeeks into "
-        f"your Applications folder. GPeeks runs on macOS {system} or later, on Apple silicon and Intel."
-    )
+    minimum = minimum_system(plist)
     # Keep GitHub-only notices above the changelog imported by the website.
     privacy = (
         "GPeeks uses Apple Maps by default. "
         "See [Privacy Policy](https://gpeeks.app/go/privacy) for details."
     )
-    text = unwrap(found.group(1).strip())
-    # When a change was made says nothing to somebody who gets them all with this version.
-    text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.MULTILINE)
-    start = re.search(r"^- ", text, re.MULTILINE).start()
+    summary, changes = changes_of(found.group(1))
     # The website has the same heading between the two (Website/src/changelog.ts).
-    text = text[:start] + "### All changes in detail\n\n" + by_kind(text[start:])
+    text = summary + "### All changes in detail\n\n" + changes
     # Freeze these values at the tag. A later website build may be on a different version.
     info = plistlib.loads(plist.encode())
     levels = {
@@ -165,10 +208,8 @@ def notes(changelog: str, plist: str, version: str) -> str:
         for level in levels.values()
     ):
         fail("Missing or invalid GPX support levels in Info.plist")
-    metadata = json.dumps(
-        {"minimumMacOS": minimum.group(1), **levels}, separators=(",", ":")
-    )
-    return f"{install}\n\n{privacy}\n\n<!-- gpeeks-update {metadata} -->\n\n## Changelog\n\n{text}\n"
+    metadata = json.dumps({"minimumMacOS": minimum, **levels}, separators=(",", ":"))
+    return f"{install(minimum)}\n\n{privacy}\n\n<!-- gpeeks-update {metadata} -->\n\n## Changelog\n\n{text}\n"
 
 
 def cut(text: str, version: str, today: str) -> str:
@@ -207,6 +248,10 @@ def main() -> None:
             print(plist_version(PLIST.read_text()))
         case ["cut" | "notes" as command, version]:
             run(command, version)
+        case ["preview", day]:
+            if not DAY.match(day):
+                fail(f"a day is written as 2026-12-29, not {day}")
+            sys.stdout.write(preview(CHANGELOG.read_text(), PLIST.read_text(), day))
         case _:
             fail(__doc__.strip())
 

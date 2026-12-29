@@ -54,8 +54,8 @@ repeatedly and invoke it through that recipe.
 ```sh
 just repo hooks           # run all pre-commit hooks
 just skill zip            # rebuild Contrib/Skills/gpeeks.zip after every change to the skill
-just release publish 1.0  # update CHANGELOG.md and Info.plist, commit and tag v1.0,
-                          # then ask before pushing to start the GitHub release build
+just release publish 1.0  # test and build the release 1.0 of main on this Mac, then ask
+                          # before pushing main and v1.0 and publishing it on GitHub
 ```
 
 Run `just repo format-docs` for Markdown. Each project guide lists its build and
