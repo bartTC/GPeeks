@@ -172,7 +172,8 @@ class MenuTests(unittest.TestCase):
             line.split(" ─")[0] for line in self.menu().splitlines() if " ─" in line
         ]
         self.assertEqual(
-            headings, ["Preview", "Build", "Tests", "Screenshots", "Code Quality"]
+            headings,
+            ["Preview", "Build", "Publishing", "Tests", "Screenshots", "Code Quality"],
         )
         build = self.menu("help", "build")
         self.assertIn("just companion build sim", build)
