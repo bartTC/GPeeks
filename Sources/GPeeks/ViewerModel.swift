@@ -805,6 +805,47 @@ final class ViewerModel: ObservableObject {
         fileChanged()
     }
 
+    /// The stretches of the surface a part of the track stands for: those whose middle lies in
+    /// it, or the one its own middle lies in where it is too short to hold the middle of any.
+    private func surfaceStretches(in range: ClosedRange<Double>, of track: GPXTrack) -> ClosedRange<Int> {
+        let count = track.stretchCount
+        let step = track.totalDistance / Double(count)
+        let first = max(0, Int((range.lowerBound / step - 0.5).rounded(.up)))
+        let last = min(count, Int((range.upperBound / step - 0.5).rounded(.up))) - 1
+        if first <= last { return first...last }
+        let one = min(count - 1, Int((range.lowerBound + range.upperBound) / 2 / step))
+        return one...one
+    }
+
+    /// A part of the track moved to the ends of the stretches changeSurface sets for it, in metres.
+    func surfaceRange(for range: ClosedRange<Double>) -> ClosedRange<Double>? {
+        guard let track, track.totalDistance > 0 else { return nil }
+        let step = track.totalDistance / Double(track.stretchCount)
+        let stretches = surfaceStretches(in: range, of: track)
+        return (Double(stretches.lowerBound) * step)...(Double(stretches.upperBound + 1) * step)
+    }
+
+    /// Puts a class of ground on parts of the track, over what is matched there: for ground
+    /// that somebody knows better than the map data. The stretches of a part take its class,
+    /// from the later of two parts that overlap. Every other stretch keeps its class, and is
+    /// unknown where nothing was matched. One step to undo.
+    func changeSurface(_ parts: [(range: ClosedRange<Double>, kind: SurfaceKind)]) {
+        guard !readOnly, let track, track.totalDistance > 0 else { return }
+        let count = track.stretchCount
+        var kinds = surface.count == count ? surface : Array(repeating: SurfaceKind.unknown, count: count)
+        for part in parts {
+            for index in surfaceStretches(in: part.range, of: track) { kinds[index] = part.kind }
+        }
+        // Stretches that are all unknown are no surface, as in a file.
+        if !kinds.contains(where: { $0 != .unknown }) { kinds = [] }
+        guard kinds != surface else { return }
+        endEditing()
+        recorded.surface = surface
+        restoreSurface(kinds)
+        record(L("Change Surface"))
+        fileChanged()
+    }
+
     private func restoreSurface(_ kinds: [SurfaceKind]) {
         surfaceTask?.cancel()
         surfaceTask = nil

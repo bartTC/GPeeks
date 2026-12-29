@@ -474,6 +474,164 @@ extension AllTests {
             #expect(try number(try #require(section["surface_pct"] as? [String: Any]), "gravel") == 100)
         }
 
+        /// The line with its first 4 km asphalt and the other 6 gravel, in 100 stretches of 100 m.
+        private func openedWithSurface() async throws -> ViewerModel {
+            let model = ViewerModel()
+            model.surfaceOnDisk = { track in
+                (0..<track.stretchCount).map { $0 < track.stretchCount * 4 / 10 ? .asphalt : .gravel }
+            }
+            model.open(url: try Fixture.file(Fixture.line()))
+            await model.surfaceDiskTask?.value
+            return model
+        }
+
+        /// Kilometre 2 to 3 becomes cobbles: the asphalt before and after it stays, and so does the gravel.
+        @Test func aPartOfTheSurfaceIsSetOverWhatWasMatched() async throws {
+            let model = try await openedWithSurface()
+            let moving = try number(
+                try #require(try call("get_overview", model)["totals"] as? [String: Any]), "moving_s")
+            let answer = try call("set_surface", model, ["parts": [["from_km": 2, "to_km": 3, "kind": "cobbles"]]])
+            // Before, the part was inside the 4 km of asphalt.
+            #expect(try rows(answer, "before").map { $0["kind"] as? String } == ["asphalt"])
+            let now = try rows(answer, "surface")
+            #expect(now.map { $0["kind"] as? String } == ["cobbles"])
+            #expect(abs(try number(now[0], "from_km") - 2) < 0.05)
+            #expect(abs(try number(now[0], "to_km") - 3) < 0.05)
+            #expect(answer["unsaved"] as? Bool == true)
+            // Cobbles roll harder than asphalt: the route takes longer.
+            #expect(try number(try #require(answer["totals"] as? [String: Any]), "moving_s") > moving)
+            let whole = try rows(try call("get_surface", model), "surface")
+            #expect(whole.map { $0["kind"] as? String } == ["asphalt", "cobbles", "asphalt", "gravel"])
+            let shares = try #require(try call("get_surface", model)["shares_pct"] as? [String: Any])
+            #expect(try number(shares, "asphalt") == 30)
+            #expect(try number(shares, "cobbles") == 10)
+            #expect(try number(shares, "gravel") == 60)
+        }
+
+        @Test func aSetSurfaceIsOneStepOfUndoAndIsSaved() async throws {
+            let model = try await openedWithSurface()
+            _ = try call("set_surface", model, ["parts": [["from_km": 2, "to_km": 3, "kind": "cobbles"]]])
+            #expect(model.undoName == L("Change Surface"))
+            model.saveNow()
+            // In the file: stretches 20 to 29 of 100, and their neighbours as they were.
+            let saved = try GPXLoader.load(url: try #require(model.fileURL)).savedSurface
+            #expect(saved.count == 100)
+            #expect(saved[19] == .asphalt)
+            #expect(saved[20..<30].allSatisfy { $0 == .cobbles })
+            #expect(saved[30] == .asphalt)
+            #expect(saved[40] == .gravel)
+            model.undo()
+            let back = try rows(try call("get_surface", model), "surface")
+            #expect(back.map { $0["kind"] as? String } == ["asphalt", "gravel"])
+            model.redo()
+            #expect(try rows(try call("get_surface", model), "surface").count == 4)
+        }
+
+        /// Where nothing is matched, the parts are all there is and the rest is unknown.
+        @Test func aSurfaceIsSetWhereNoneIsKnown() throws {
+            let model = try opened()
+            let answer = try call("set_surface", model, ["parts": [["from_km": 0, "to_km": 4, "kind": "gravel"]]])
+            #expect(answer["before"] == nil)
+            #expect(answer["surface_known"] as? Bool == true)
+            #expect(try rows(answer, "surface").map { $0["kind"] as? String } == ["gravel"])
+            let whole = try rows(try call("get_surface", model), "surface")
+            #expect(whole.map { $0["kind"] as? String } == ["gravel", "unknown"])
+            #expect(abs(try number(whole[0], "to_km") - 4) < 0.05)
+            // Unknown alone is no surface.
+            let none = try call("set_surface", model, ["parts": [["from_km": 0, "to_km": 99, "kind": "unknown"]]])
+            #expect(none["surface_known"] as? Bool == false)
+            #expect(none["surface"] == nil)
+            #expect(model.surfaceSpans.isEmpty)
+        }
+
+        /// The later of two parts counts where they overlap, and a part of 10 m sets the one
+        /// stretch of 100 m it lies in.
+        @Test func partsOfTheSurfaceOverlapAndSnapToStretches() async throws {
+            let model = try await openedWithSurface()
+            _ = try call(
+                "set_surface", model,
+                [
+                    "parts": [
+                        ["from_km": 5, "to_km": 7, "kind": "dirt"], ["from_km": 6, "to_km": 8, "kind": "compacted"],
+                        ["from_km": 1.01, "to_km": 1.02, "kind": "cobbles"],
+                    ]
+                ])
+            let spans = try rows(try call("get_surface", model), "surface")
+            #expect(
+                spans.map { $0["kind"] as? String } == [
+                    "asphalt", "cobbles", "asphalt", "gravel", "dirt", "compacted", "gravel",
+                ])
+            #expect(abs(try number(spans[1], "from_km") - 1.0) < 0.01)
+            #expect(abs(try number(spans[1], "to_km") - 1.1) < 0.01)
+            #expect(abs(try number(spans[4], "to_km") - 6) < 0.01)
+            #expect(abs(try number(spans[5], "to_km") - 8) < 0.01)
+        }
+
+        @Test func aSurfaceThatCannotBeSetChangesNothing() async throws {
+            let model = try await openedWithSurface()
+            let good: [String: Any] = ["from_km": 2, "to_km": 3, "kind": "cobbles"]
+            #expect(problem("set_surface", model, [:])?.contains("parts") == true)
+            #expect(
+                problem("set_surface", model, ["parts": [good, ["from_km": 4, "to_km": 5, "kind": "mud"]]])?
+                    .contains("asphalt") == true)
+            #expect(problem("set_surface", model, ["parts": [good, ["from_km": 4, "kind": "gravel"]]]) != nil)
+            #expect(
+                problem("set_surface", model, ["parts": [good, ["from_km": 11, "to_km": 12, "kind": "gravel"]]]) != nil)
+            #expect(
+                problem("set_surface", model, ["parts": [["from_km": 2, "to_km": 3, "kind": "gravel", "width": 3]]])?
+                    .contains("width") == true)
+            #expect(model.surfaceSpans.map(\.kind) == [.asphalt, .gravel])
+            #expect(!model.hasUnsavedChanges)
+            #expect(model.undoName == nil)
+        }
+
+        // MARK: The name and the direction
+
+        @Test func theNameOfARouteIsSet() throws {
+            let model = try opened()
+            let answer = try call("set_name", model, ["name": "  Round the lakes "])
+            #expect(answer["before"] as? String == "Line")
+            #expect(answer["name"] as? String == "Round the lakes")
+            #expect(answer["unsaved"] as? Bool == true)
+            #expect(try call("get_overview", model)["name"] as? String == "Round the lakes")
+            model.undo()
+            #expect(model.trackName == "Line")
+            #expect(problem("set_name", model, ["name": "   "]) != nil)
+            #expect(problem("set_name", model, [:]) != nil)
+            #expect(problem("set_name", model, ["name": 7]) != nil)
+            #expect(model.trackName == "Line")
+        }
+
+        /// The line the other way round: 3 km up at 5 %, 5 km down at 8 %, 2 km flat. The waypoint
+        /// of kilometre 2 is at 8, the checkpoint of kilometre 7 at 3, each with the id it had.
+        @Test func theTrackIsReversedAndTurnedBack() throws {
+            let model = try opened()
+            let before = try rows(try call("get_waypoints", model), "waypoints")
+            #expect(try before.map { try number($0, "km") }.map { ($0 * 10).rounded() / 10 } == [2, 7])
+            let answer = try call("reverse_track", model)
+            let totals = try #require(answer["totals"] as? [String: Any])
+            #expect(try number(totals, "ascent_m") == 150)
+            #expect(try number(totals, "descent_m") == 400)
+            #expect(answer["unsaved"] as? Bool == true)
+            let turned = try rows(try call("get_waypoints", model), "waypoints")
+            #expect(try turned.map { try number($0, "km") }.map { ($0 * 10).rounded() / 10 } == [3, 8])
+            #expect(turned.map { $0["id"] as? String } == before.reversed().map { $0["id"] as? String })
+            let back = try #require(try call("reverse_track", model)["totals"] as? [String: Any])
+            #expect(try number(back, "ascent_m") == 400)
+            let again = try rows(try call("get_waypoints", model), "waypoints")
+            #expect(again.map { $0["id"] as? String } == before.map { $0["id"] as? String })
+            #expect(problem("reverse_track", model, ["again": true])?.contains("again") == true)
+        }
+
+        /// The surface turns with the track: the 4 km of asphalt at the start are the last 4 km.
+        @Test func aReversedTrackHasItsSurfaceTheOtherWayRound() async throws {
+            let model = try await openedWithSurface()
+            _ = try call("reverse_track", model)
+            let spans = try rows(try call("get_surface", model), "surface")
+            #expect(spans.map { $0["kind"] as? String } == ["gravel", "asphalt"])
+            #expect(abs(try number(spans[0], "to_km") - 6) < 0.05)
+        }
+
         // MARK: Places of supply
 
         /// Places as the map data gives them, beside the line: a point of the line every 0.0009°

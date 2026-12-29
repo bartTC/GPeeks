@@ -331,6 +331,51 @@ enum MCPTools {
                     required: true, nullable: true),
             ], readOnly: false, destructive: true),
         Definition(
+            name: "set_name", title: "Set the name of a route",
+            description: """
+                Gives a route another name, as Rename in GPeeks does: the name the window and the route \
+                plan show, `name` in list_routes and get_overview. The file keeps its own name and its \
+                place. One step that the user can undo in GPeeks. \(changes) The answer has the name as it \
+                was before and as it is now.
+                """,
+            arguments: [
+                route,
+                Argument(name: "name", type: "string", description: "The new name; not empty.", required: true),
+            ], readOnly: false, destructive: true),
+        Definition(
+            name: "reverse_track", title: "Reverse the track",
+            description: """
+                Turns a route round, as Reverse Track in GPeeks does: start and finish change places, \
+                every climb becomes a descent, and every kilometre is counted from the other end. The \
+                waypoints keep their ids and their places; their kilometres, the stages, the climbs, the \
+                surface and every time are worked out anew, so read them again before going on. The \
+                start, the cut-offs and the planned stops stay as they are set, and may no longer fit \
+                the other direction. Only when the user asks for the other direction. It is no step of \
+                Undo in GPeeks: calling it again turns the route back. \(changes) The answer has the new \
+                totals.
+                """,
+            arguments: [route], readOnly: false, destructive: true),
+        Definition(
+            name: "set_surface", title: "Set the surface of parts of a route",
+            description: """
+                Sets the surface of parts of a route, over what GPeeks has matched from OpenStreetMap or \
+                where nothing is known: for ground the user, an organiser or a road book knows better. \
+                Each part is `from_km` to `to_km` with its `kind`; of two parts that overlap the later \
+                counts, and the rest of the route keeps what it has. Set what a source says, not a \
+                guess. GPeeks keeps the surface in stretches of 100 m or a little more, so the ends of a \
+                part move to the nearest of them; the answer has the stretches as they are. The time \
+                estimate follows at once: rougher ground is slower. One step that the user can undo in \
+                GPeeks. When the user removes the surface data in GPeeks and loads it again, the route \
+                has what OpenStreetMap says once more. \(changes) The answer has the stretches of the \
+                parts as they were before and as they are now, and the new totals.
+                """,
+            arguments: [
+                route,
+                Argument(
+                    name: "parts", type: "object", description: "The parts to set.", required: true, list: true,
+                    fields: surfaceFields),
+            ], readOnly: false, destructive: true),
+        Definition(
             name: "show", title: "Show something in the window",
             description: """
                 Shows the user something in GPeeks' window, which they have beside this conversation: a part \
@@ -532,6 +577,20 @@ enum MCPTools {
         Argument(name: "ends_stage", type: "boolean", description: "Whether a stage ends there, whatever its kind."),
     ]
 
+    /// What a part of set_surface has.
+    private static let surfaceFields = [
+        Argument(
+            name: "from_km", type: "number", description: "Where the part begins, in kilometres from the start.",
+            required: true),
+        Argument(
+            name: "to_km", type: "number", description: "Where it ends. Beyond the finish: at the finish.",
+            required: true),
+        Argument(
+            name: "kind", type: "string",
+            description: "The ground there; unknown takes away what was matched and leaves it open.", required: true,
+            values: SurfaceKind.allCases.map(RouteInfo.name)),
+    ]
+
     /// Why a tool could not be carried out, said to the assistant.
     struct Problem: Error, Equatable {
         let text: String
@@ -600,7 +659,10 @@ enum MCPTools {
         let model = try chosen(arguments, among: routes)
         guard let track = model.track else { return "{}" }
         if model.readOnly
-            && ["add_waypoints", "update_waypoints", "delete_waypoints", "set_settings", "set_notes"].contains(name)
+            && [
+                "add_waypoints", "update_waypoints", "delete_waypoints", "set_settings", "set_notes", "set_name",
+                "reverse_track", "set_surface",
+            ].contains(name)
         {
             throw Problem(text: "This route is read-only. Update GPeeks to edit it.")
         }
@@ -623,6 +685,9 @@ enum MCPTools {
         case "delete_waypoints": return try deleteWaypoints(of: model, arguments)
         case "set_settings": return try setSettings(of: model, track, arguments)
         case "set_notes": return try setNotes(of: model, arguments)
+        case "set_name": return try setName(of: model, arguments)
+        case "reverse_track": return try reverseTrack(of: model, arguments)
+        case "set_surface": return try setSurface(of: model, track, arguments)
         case "show": return try show(in: model, track, arguments)
         case "estimate_with": return try estimateWith(of: model, track, arguments)
         // The one tool that does not answer at once: the map has to draw first.
@@ -1141,6 +1206,59 @@ enum MCPTools {
         // A text of nothing but spaces is no note.
         model.setNotes(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : text)
         if model.hasNotes { answer.append(part("notes", RouteInfo.quoted(model.notes))) }
+        return object(answer + saving(model))
+    }
+
+    @MainActor private static func setName(of model: ViewerModel, _ arguments: [String: Any]) throws -> String {
+        try check(arguments, takes: ["route", "name"], of: "set_name")
+        guard let name = try text(arguments, "name")?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty
+        else { throw Problem(text: "The argument `name` is missing: the new name of the route, not empty.") }
+        let before = model.trackName
+        model.rename(to: name)
+        return object(
+            [part("before", RouteInfo.quoted(before)), part("name", RouteInfo.quoted(model.trackName))] + saving(model))
+    }
+
+    @MainActor private static func reverseTrack(of model: ViewerModel, _ arguments: [String: Any]) throws -> String {
+        try check(arguments, takes: ["route"], of: "reverse_track")
+        // The heights on their way are for the points in the order they have now.
+        if case .loading = model.elevationState {
+            throw Problem(text: "GPeeks is loading the heights of this route. Try again when it has them.")
+        }
+        model.reverseTrack()
+        guard let track = model.track else { return "{}" }
+        return object([part("reversed", "true"), part("totals", model.infoTotals(of: track).json)] + saving(model))
+    }
+
+    @MainActor private static func setSurface(of model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any])
+        throws -> String
+    {
+        try check(arguments, takes: ["route", "parts"], of: "set_surface")
+        let names = SurfaceKind.allCases.map(RouteInfo.name)
+        var parts: [(range: ClosedRange<Double>, kind: SurfaceKind)] = []
+        for entry in try objects(arguments, "parts") {
+            try check(entry, takes: surfaceFields.map(\.name), of: "A part")
+            let range = try range(entry, of: track, needed: true)
+            guard let name = try text(entry, "kind"),
+                let kind = SurfaceKind.allCases.first(where: { RouteInfo.name($0) == name })
+            else { throw Problem(text: "The `kind` of a part has to be one of: \(names.joined(separator: ", ")).") }
+            parts.append((range, kind))
+        }
+        // Where the parts lie once they are on whole stretches: a neighbour that ends just inside
+        // a part as it was asked for is not of it.
+        let set = parts.compactMap { model.surfaceRange(for: $0.range) }
+        let lower = (set.map(\.lowerBound).min() ?? 0) + 0.001
+        let upper = (set.map(\.upperBound).max() ?? 0) - 0.001
+        func stretches() -> String? {
+            let spans = model.surfaceSpans.filter { $0.range.upperBound > lower && $0.range.lowerBound < upper }
+            return spans.isEmpty || spans.count > rowLimit ? nil : RouteInfo.list(spans.map(model.infoSurface))
+        }
+        var answer: [String] = []
+        if let before = stretches() { answer.append(part("before", before)) }
+        model.changeSurface(parts)
+        answer.append(part("surface_known", model.surfaceSpans.isEmpty ? "false" : "true"))
+        if let after = stretches() { answer.append(part("surface", after)) }
+        answer.append(part("totals", model.infoTotals(of: track).json))
         return object(answer + saving(model))
     }
 

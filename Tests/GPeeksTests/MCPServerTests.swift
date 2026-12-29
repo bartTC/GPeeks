@@ -81,15 +81,17 @@ extension AllTests {
                 tools.map { $0["name"] as? String } == [
                     "list_routes", "get_overview", "get_section", "get_profile", "get_waypoints", "get_stages",
                     "get_climbs", "get_daylight", "get_surface", "find_supply", "get_route_plan", "add_waypoints",
-                    "update_waypoints", "delete_waypoints", "set_settings", "set_notes", "show", "estimate_with",
+                    "update_waypoints", "delete_waypoints", "set_settings", "set_notes", "set_name",
+                    "reverse_track", "set_surface", "show", "estimate_with",
                     "take_picture", "set_display",
                 ])
-            // The first eleven only read; of the five that change a route, adding alone takes
+            // The first eleven only read; of the eight that change a route, adding alone takes
             // nothing away; show, take_picture and set_display change the window and no route. None
             // reaches beyond GPeeks.
             let changing = [
                 "add_waypoints": false, "update_waypoints": true, "delete_waypoints": true, "set_settings": true,
-                "set_notes": true, "show": false, "take_picture": false, "set_display": false,
+                "set_notes": true, "set_name": true, "reverse_track": true, "set_surface": true, "show": false,
+                "take_picture": false, "set_display": false,
             ]
             for tool in tools {
                 #expect((tool["description"] as? String)?.isEmpty == false)

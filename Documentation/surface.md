@@ -267,6 +267,28 @@ estimate to 480 seconds.
 | Changed track coordinates           | Matches saved for other coordinates are not used, even when the length is the same.     | The file supplies no surface data.                            |
 | Reversed loop                       | The two directions of a closed track have different cache keys.                         | Local results for one direction are not reused for the other. |
 
+### Ground set over the matches
+
+An assistant connected to GPeeks can set the kind of ground on a part of the
+route with [`set_surface`](mcp-server.md#changing), for ground an organiser or a
+road book describes better than OpenStreetMap. The plan then holds these kinds
+like matched ones: the estimate uses them and a save writes them. Nothing in the
+plan or the file marks them as set.
+
+- The part is applied to whole stretches. A stretch takes the kind when its
+  midpoint lies in the part, from the start of the part up to but not including
+  its end. A part too short to contain a midpoint sets the one stretch that
+  contains the middle of the part. With stretches of 100 m, a part from 2.03 km
+  to 2.97 km sets the ten stretches from 2.0 km to 3.0 km, a part from 2.06 km
+  to 2.94 km sets the eight from 2.1 km to 2.9 km, and a part from 1.01 km to
+  1.02 km sets the stretch from 1.0 km to 1.1 km.
+- Stretches outside the parts keep their kind. Without matches they become
+  `unknown`, and the estimate treats them as it treats unknown ground.
+- Setting a part is one step of Undo. When every stretch is `unknown`
+  afterwards, the plan holds no matches, as after a removal.
+- A new lookup replaces the kinds that were set. It runs only after the matches
+  were removed, so kinds saved in the file stay through opening and saving.
+
 ## What is kept
 
 The GPX file keeps the surface kinds and their distances, as `kind` values

@@ -17,6 +17,9 @@ and lets you know if your device will shorten or omit them. On Hammerhead Karoo,
 cut-off times and stop details now appear at the start of each waypoint’s
 description, keeping names easy to read at a glance.
 
+- [2026-12-29] Added three tools for an assistant connected over MCP: setting
+  the name of a route, reversing its track and setting the surface of parts of
+  it.
 - [2026-12-29] Fixed a scroll bar that Settings › Display showed although
   everything fits in the window.
 - [2026-12-29] Moved the units and the distance from which a waypoint counts as

@@ -75,6 +75,19 @@ extension AllTests {
             #expect(throws: Error.self) {
                 try MCPTools.call("set_notes", arguments: ["notes": "Edit"], models: [model])
             }
+            let route = try #require(MCPTools.routeID(of: model))
+            let edits: [(String, [String: Any])] = [
+                ("set_name", ["name": "Edit"]), ("reverse_track", [:]),
+                ("set_surface", ["parts": [["from_km": 0, "to_km": 1, "kind": "gravel"]]]),
+            ]
+            for (tool, more) in edits {
+                var arguments = more
+                arguments["route"] = route
+                #expect(throws: MCPTools.Problem(text: "This route is read-only. Update GPeeks to edit it.")) {
+                    try MCPTools.call(tool, arguments: arguments, models: [model])
+                }
+            }
+            #expect(model.surfaceSpans.isEmpty)
             model.open(url: old)
             #expect(!model.readOnly)
             model.setNotes("Writable")

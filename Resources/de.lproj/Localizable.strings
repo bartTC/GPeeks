@@ -229,6 +229,7 @@
 "Load Surface Data…" = "Untergrunddaten laden …";
 "Loading Surface Data…" = "Untergrunddaten werden geladen …";
 "Remove Surface Data" = "Untergrunddaten entfernen";
+"Change Surface" = "Untergrund ändern";
 "Color descents" = "Gefälle einfärben";
 "Average grade" = "Durchschnitt der Steigung";
 "On: every climb and descent has one colour from start to end, that of its average gradient. Off: the colour changes along the way with how steep it is at each place." = "An: Jeder Anstieg und jedes Gefälle hat von Anfang bis Ende eine Farbe, die seiner Durchschnittssteigung. Aus: Die Farbe wechselt unterwegs, je nachdem, wie steil es an der Stelle ist.";

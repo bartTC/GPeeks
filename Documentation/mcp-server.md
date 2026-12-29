@@ -17,10 +17,6 @@ changes takes effect at once, and each change is one step of Undo. The assistant
 never saves: GPeeks saves by itself where its setting says so, and otherwise the
 user does.
 
-For a [read-only plan](file-format.md#file-compatibility), the assistant can
-inspect the route and change display settings. Calls that would change
-waypoints, notes or route settings fail before editing the plan.
-
 GPeeks sends nothing of the route anywhere for this. What the assistant reads
 goes where that assistant sends it. A map that `show`, `take_picture` or
 `set_display` brings up is loaded from its provider as the window loads it: see
@@ -185,6 +181,9 @@ file's path, such as `78e44345`.
 | `delete_waypoints` | `route`, `ids`                                                                                                                                               | deletes them; answers each in full                                                                                                                                                                                                                                                                                                                                                                         |
 | `set_settings`     | `route`; `start`, `cutoff`, `daynight`, `sport`; by bike `power`, `mass`, `bike`, `maxspeed`; on foot `flatspeed`, `climbrate`; `pause`, `fatigue`, `offset` | sets what is given, under the names of `gpeeks:settings` in [the file](file-format.md#the-settings-of-the-route); answers the settings before and now, and the new totals                                                                                                                                                                                                                                  |
 | `set_notes`        | `route`, `notes`                                                                                                                                             | puts the text in the place of the notes on the route, all of them: to add a line, the old text is given with it. `null` or an empty text takes them away; answers the notes before and now                                                                                                                                                                                                                 |
+| `set_name`         | `route`, `name`                                                                                                                                              | gives the route another name, the one `list_routes` and `get_overview` answer as `name`; an empty name is refused; answers the name before and now                                                                                                                                                                                                                                                         |
+| `reverse_track`    | `route`                                                                                                                                                      | turns the track round: start and finish change places and every kilometre is counted from the other end. The waypoints keep their ids; the start, the cut-offs and the stops stay as they are set. Answers the new totals                                                                                                                                                                                  |
+| `set_surface`      | `route`, `parts`: each with `from_km`, `to_km` and `kind` (`asphalt`, `compacted`, `gravel`, `cobbles`, `dirt`, `unknown`)                                   | puts that ground on those parts, over the matches or where there are none; of two parts that overlap the later counts. Answers the stretches of the parts before and now, and the new totals                                                                                                                                                                                                               |
 
 ### Showing
 
@@ -247,10 +246,23 @@ change or show a waypoint take it.
   map, the profile, the lists and every time follow at once.
 - **One call is one step of Undo**, whatever it changes: ten waypoints added are
   taken back together. The step is in the Edit menu as any other.
+- **Reversing the track is no step of Undo**, by a tool as from the menu: a
+  second `reverse_track` turns the route back. The steps before it stay, with
+  their waypoints and surface turned too.
+- **A part of the surface moves to whole stretches.** `set_surface` sets the
+  [stretches](surface.md#ground-set-over-the-matches) whose middle lies in a
+  part, so a part from 2.03 km to 2.97 km on stretches of 100 m becomes 2.0 km
+  to 3.0 km. The answer has the stretches as they are. A route whose parts are
+  all `unknown` has no surface.
 - **No tool saves.** A change leaves the route as a change by hand does: with
   "Save all changes to the GPX file immediately" GPeeks writes the file within
   seconds, otherwise it stays unsaved until the user saves. Every answer of a
   changing tool says which: `autosave` and `unsaved`.
+- **A read-only plan is not changed.** A file that a later GPeeks wrote can be
+  [read-only](file-format.md#file-compatibility) in this one. The assistant can
+  read such a route and set the display. A call that would change waypoints,
+  notes, route settings, the name, the direction of the track or the surface is
+  refused before anything changes.
 - **The answer has what was before.** There is no tool to undo: an assistant
   takes a change back by setting the values of before again, or adding what it
   deleted, and the user with Undo.
@@ -338,8 +350,8 @@ it, and for the user to look at.
 ## What it does not do
 
 - Open, close or save a file: it works on the routes that are open.
-- Change the track: reversing it, replacing its heights or the track itself is
-  for the menus.
+- Replace the heights of the track or the track itself: that is for the menus.
+  Replacing the heights cannot be undone and fetches them from the network.
 - Change the settings of the app beyond what the window draws (`set_display`):
   units, the width of the line, what counts as a climb, the rider and the bike
   of a route without settings, saving by itself.
