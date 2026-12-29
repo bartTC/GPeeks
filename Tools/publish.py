@@ -14,7 +14,7 @@ Tools/publish.py release 1.4   makes the release 1.4: the release commit (Tools/
 Tools/publish.py preview       the same for main as it is, without a release commit: published as a
                                pre-release named after today, which the website and the update check
                                of the app leave out. A second one on a day replaces the first.
-Tools/publish.py rehearsal     the tests and the build of the commit that is checked out, and nothing
+Tools/publish.py dry-run       the tests and the build of the commit that is checked out, and nothing
                                more: GPeeks.dmg is put into this checkout.
 
 Nothing leaves the Mac before the question is answered with yes, and until then the branch main is
@@ -264,14 +264,14 @@ def survey(checkout: pathlib.Path, mode: str, version: str | None, today: str) -
     Look at the checkout and say what the run is of, refusing where it cannot be made.
 
     A release and a preview are of main, with nothing uncommitted and nothing on GitHub that is
-    missing here. A rehearsal is of whatever commit is checked out.
+    missing here. A dry run is of whatever commit is checked out.
     """
     if out(["git", "status", "--porcelain"], checkout):
         message = "the tree has changes: commit them first"
         raise RefusalError(message)
     head = out(["git", "rev-parse", "HEAD"], checkout)
-    if mode == "rehearsal":
-        return Run(mode, "rehearsal", head)
+    if mode == "dry-run":
+        return Run(mode, "dry-run", head)
     if out(["git", "branch", "--show-current"], checkout) != "main":
         message = f"a {mode} is made on main"
         raise RefusalError(message)
@@ -707,7 +707,7 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
     kinds = {
         "release": f"Release of GPeeks {run.version}",
         "preview": f"Preview of GPeeks, {run.name.removeprefix('preview-')}",
-        "rehearsal": "Rehearsal: tests and build, nothing is published",
+        "dry-run": "Dry run: tests and build, nothing is published",
     }
     display.say(f"\n[bold]{kinds[run.mode]}[/]")
     if run.cut:
@@ -735,7 +735,7 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
             f"Push main and the tag {run.tag}",
             "Make the pre-release on GitHub with GPeeks.dmg",
         ),
-        "rehearsal": ("Put GPeeks.dmg into this checkout",),
+        "dry-run": ("Put GPeeks.dmg into this checkout",),
     }
     display.say("[bold]What happens[/]")
     heading = ""
@@ -744,7 +744,7 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
             heading = part(step)
             display.say(f"  [bold]{heading}[/]")
         display.say(f"  [dim]{number:>2}[/]  {step.title}")
-    display.say("  [bold]Then[/]" if run.mode == "rehearsal" else "  [bold]Publish[/]")
+    display.say("  [bold]Then[/]" if run.mode == "dry-run" else "  [bold]Publish[/]")
     for line in after[run.mode]:
         display.say(f"   [dim]→[/]  {line}")
     display.say()
@@ -769,12 +769,34 @@ def rebuild(checkout: pathlib.Path, display: Quiet) -> None:
         display.say(f"Cloudflare builds anew: {len(hooks)} deploy hooks called.")
 
 
+def suggest(display: Quiet) -> None:
+    """Say what can follow a run that published nothing."""
+    display.say(
+        "\n[bold]What can follow[/]\n"
+        "  [cyan]open GPeeks.dmg[/]                  try the app that was built\n"
+        "  [cyan]just release preview[/]             publish main as a pre-release\n"
+        "  [cyan]just release publish <version>[/]   make a release of main\n"
+        "Both publish the main branch, whatever was built here."
+    )
+
+
+def after_publishing(checkout: pathlib.Path, run: Run, display: Quiet) -> None:
+    """Call the deploy hooks after a release; say how a preview is taken back."""
+    if run.mode == "preview":
+        display.say(
+            "The website and the update check do not show it. It is taken back with "
+            f"[cyan]gh release delete {run.tag} --cleanup-tag[/]."
+        )
+    else:
+        rebuild(checkout, display)
+
+
 def main() -> None:
     """Run the command given on the command line, or fail with the usage text."""
     match sys.argv[1:]:
         case ["release", version]:
             mode = "release"
-        case ["preview" | "rehearsal" as mode]:
+        case ["preview" | "dry-run" as mode]:
             version = None
         case _:
             fail(str(__doc__).strip())
@@ -808,13 +830,14 @@ def main() -> None:
             )
         image = folder / "GPeeks.dmg"
         megabytes = image.stat().st_size / 1_000_000
-        if run.mode == "rehearsal":
+        if run.mode == "dry-run":
             shutil.copy2(image, checkout / "GPeeks.dmg")
             tidy(checkout, folder, logs)
             display.say(
                 f"\n[green]Everything passed.[/] {checkout / 'GPeeks.dmg'} ({megabytes:.0f} MB) "
                 "is built, signed and notarized. Nothing was published."
             )
+            suggest(display)
             return
         text = logs / "notes.md"
         text.write_text(notes(folder, run))
@@ -837,8 +860,7 @@ def main() -> None:
         land(checkout, run, commit)
         address = release(checkout, run, image, text)
         display.say(f"\n[green]Published:[/] {address}")
-        if run.mode == "release":
-            rebuild(checkout, display)
+        after_publishing(checkout, run, display)
         tidy(checkout, folder, logs)
     except RefusalError as refusal:
         fail(str(refusal))

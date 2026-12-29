@@ -196,15 +196,15 @@ class PublishTests(unittest.TestCase):
         self.assertIn("made on main", self.refused("release", "1.1"))
         self.assertIn("made on main", self.refused("preview"))
         (self.checkout / "Info.plist").write_text(PLIST + "\n")
-        for mode in ("release", "preview", "rehearsal"):
+        for mode in ("release", "preview", "dry-run"):
             with self.subTest(mode=mode):
                 self.assertIn("tree has changes", self.refused(mode, "1.1"))
 
-    def test_a_rehearsal_is_of_whatever_is_checked_out(self) -> None:
-        """Take the commit of another branch for a rehearsal, with no tag to set."""
+    def test_a_dry_run_is_of_whatever_is_checked_out(self) -> None:
+        """Take the commit of another branch for a dry run, with no tag to set."""
         git(self.checkout, "checkout", "--quiet", "-b", "side")
         commit = self.commit()
-        run = publish.survey(self.checkout, "rehearsal", None, TODAY)
+        run = publish.survey(self.checkout, "dry-run", None, TODAY)
         self.assertEqual((run.base, run.tag, run.cut), (commit, None, False))
 
     def test_a_preview_is_named_after_the_day_and_replaces_that_days(self) -> None:
@@ -274,9 +274,9 @@ class PublishTests(unittest.TestCase):
         self.assertIn("no summary above its list", str(refusal.exception))
         self.assertEqual(self.head(), before)
 
-    def test_a_rehearsal_is_copied_as_it_is(self) -> None:
-        """Check out the commit itself for a rehearsal, with no commit added."""
-        run = publish.survey(self.checkout, "rehearsal", None, TODAY)
+    def test_a_dry_run_is_copied_as_it_is(self) -> None:
+        """Check out the commit itself for a dry run, with no commit added."""
+        run = publish.survey(self.checkout, "dry-run", None, TODAY)
         folder, commit = publish.copy(self.checkout, run, TODAY)
         self.assertEqual((self.head(folder), commit), (self.head(), self.head()))
 

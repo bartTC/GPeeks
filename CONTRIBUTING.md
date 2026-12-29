@@ -395,9 +395,9 @@ same day replaces the first.
 The website and the update check of the app leave pre-releases out. Somebody who
 runs a preview is offered the next release as an update.
 
-### Rehearsal
+### Dry run
 
-`just release rehearse` runs the tests and the build of the commit that is
+`just release dry-run` runs the tests and the build of the commit that is
 checked out, on any branch, and publishes nothing. `GPeeks.dmg`, signed and
 notarized, is put into the checkout. It is how a change to what builds a release
 (`Tools/publish.py`, `build.sh`, `dmg.sh`, `notarize.sh`, the entitlements,
@@ -693,7 +693,7 @@ its notarization on this Mac, then the question whether to publish it. See
 
 : The same for `main` as it is, published as a pre-release named after the day.
 
-`just release rehearse`
+`just release dry-run`
 
 : The tests and the build of the commit that is checked out; publishes nothing
 and leaves `GPeeks.dmg` in the checkout.

@@ -28,8 +28,8 @@ release *args:
     args = "<file>"
     help = "Submit the app or disk image to Apple and staple its notarization ticket."
 
-    [Publishing.rehearse]
-    recipe = "_release_rehearse"
+    [Publishing.dry-run]
+    recipe = "_release_dry-run"
     help = "Test, build and notarize the checked-out commit. Publish nothing."
 
     [Publishing.preview]
@@ -48,8 +48,8 @@ _release_publish version:
     @Tools/publish.py release "$1"
 
 [private]
-_release_rehearse:
-    @Tools/publish.py rehearsal
+_release_dry-run:
+    @Tools/publish.py dry-run
 
 [private]
 _release_preview:
