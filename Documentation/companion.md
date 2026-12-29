@@ -27,10 +27,11 @@ Companion reads the character encoding from the XML declaration, a byte order
 mark or, by default, UTF-8. It rejects malformed XML, a document type
 declaration and a root element other than `gpx`.
 
-Valid track points (`trkpt`) take precedence over route points (`rtept`). Only a
-file with no valid track points falls back to its routes (`rte`). At least one
-segment or route must contain two valid points for the file to open as a ride.
-Two isolated points in separate segments do not form a line.
+As [the format](file-format.md#the-track-and-its-name) has it, valid track
+points (`trkpt`) take precedence over route points (`rtept`). Only a file with
+no valid track points falls back to its routes (`rte`). At least one segment or
+route must contain two valid points for the file to open as a ride. Two isolated
+points in separate segments do not form a line.
 
 A point needs a latitude between −90° and 90° and a longitude between −180° and
 180°. An elevation outside −500 to 9,000 m is discarded. The point itself still
@@ -71,9 +72,11 @@ still delays later arrivals.
 ## Ride and waypoint notes
 
 Companion reads the [ride notes](file-format.md#the-notes-on-the-route) from
-`gpeeks:notes` and each waypoint note from its GPX `<desc>`. The original text
-stays in the file. Companion formats Markdown locally, including offline; the
-Mac shows the notes on the route as they were typed.
+`gpeeks:notes` and each [waypoint note](file-format.md#waypoint-notes) from the
+`desc` attribute of `gpeeks:waypoint`, or from the GPX `<desc>` where that
+attribute is missing. The original text stays in the file. Companion formats
+Markdown locally, including offline; the Mac shows the notes on the route as
+they were typed.
 
 For example, `**Last ferry** at *18:30* [Timetable](https://example.org/ferry)`
 gives the departure a bold label, an italic time and a link named Timetable. A

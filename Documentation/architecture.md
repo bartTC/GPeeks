@@ -65,8 +65,9 @@ implementation.
    join the worker before changing the document. Explicit saves are synchronous,
    so a discard decision can depend on their result. `GPXWriter.write`
    (`GPXWriter.swift`) takes the text of the file on disk and replaces only what
-   GPeeks owns. [Reading and writing the GPX file](reading-and-writing-gpx.md)
-   covers the writer and what it keeps of the file.
+   GPeeks owns.
+   [Opening and saving a GPX file on the Mac](reading-and-writing-gpx.md) covers
+   the writer and what it keeps of the file.
 
 ## One model for each window
 
@@ -287,7 +288,8 @@ Companion preview (`TimelineRow`).
 
 : Writes the FIT course that Export for Device adds to the GPX file for a Garmin
 Edge: the track as records, the waypoints as course points with their stops and
-cut-offs.
+cut-offs. [The FIT course for a Garmin Edge](fit-course.md) lists its messages
+and fields.
 
 `WaypointMapping.swift`
 

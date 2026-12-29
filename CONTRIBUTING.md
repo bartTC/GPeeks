@@ -88,6 +88,10 @@ the file format
 : `Documentation/file-format.md` and `Contrib/Skills/gpeeks` (the skill's text
 and its two scripts)
 
+the FIT course for a Garmin Edge (`FITCourse.swift`)
+
+: `Documentation/fit-course.md`
+
 a number of the time estimate (`RideModel.swift`: `RideModel`, `FootModel`)
 
 : `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks/set_settings.py`

@@ -126,8 +126,9 @@ every change at once, `agentAccess` for the MCP server.
 Waypoints, route settings, notes, saved surface matches and compatibility
 requirements are saved into the GPX file itself: by Save, or two seconds after
 each change where "Save all changes to the GPX file immediately" is on.
-[The GPeeks file format](file-format.md) says what GPeeks writes and what it
-leaves alone. Nothing is written next to it.
+[The GPeeks file format](file-format.md) says what stands in the file, and
+[Opening and saving a GPX file on the Mac](reading-and-writing-gpx.md#what-a-save-changes)
+what a save changes and what it leaves alone. Nothing is written next to it.
 
 ### The socket for assistants: `~/Library/Application Support/GPeeks`
 

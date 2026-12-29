@@ -44,6 +44,12 @@ work out how the app arrived at a result without reading the source. Use
   only when its data or behaviour affects the result being explained. Keep
   website demos and the settings of their sample GPX files on the website. Make
   worked examples self-contained by stating the inputs in the article.
+- [The GPeeks file format](file-format.md) is the one reference shared by the
+  Mac app, Companion and the skill. Write its rules for a reader and a writer,
+  and name a product only where the three differ. What one app does beyond the
+  format belongs in that app's article:
+  [Opening and saving a GPX file on the Mac](reading-and-writing-gpx.md) or
+  [How Companion handles GPX files](companion.md).
 - Name articles and sections after the data, calculation or behaviour they
   explain. “How Companion handles GPX files” covers which points count, which
   settings the file supplies and what can be calculated when data is missing.
@@ -224,7 +230,8 @@ Use the following headings in order where relevant. Omit sections that have no
 observed behaviour to describe. Keep device import results separate from GPeeks
 export substitutions. For a GPX import, pair the actual fields in the file with
 the observed result. A value inserted into a name or comment is evidence of text
-display only. Document export conventions in the file format reference.
+display only. Document export conventions in the file format reference, and
+those of a FIT course in [The FIT course for a Garmin Edge](fit-course.md).
 
 ```markdown
 ## File formats

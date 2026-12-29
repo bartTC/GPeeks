@@ -102,6 +102,13 @@ For the web projects, see the setup and test instructions for
 
 ## Documentation
 
+### File formats
+
+- [The GPeeks file format](Documentation/file-format.md): the GPX extensions
+  that hold a plan, for the Mac app, Companion and the skill alike.
+- [The FIT course for a Garmin Edge](Documentation/fit-course.md): what the
+  export for the device writes beside the GPX file.
+
 ### GPeeks for Mac
 
 #### Calculations
@@ -116,8 +123,7 @@ For the web projects, see the setup and test instructions for
 
 #### Files and services
 
-- [The GPeeks file format](Documentation/file-format.md) and
-  [reading and writing the GPX file](Documentation/reading-and-writing-gpx.md)
+- [Opening and saving a GPX file on the Mac](Documentation/reading-and-writing-gpx.md)
 - [Data on the Mac and on the network](Documentation/data-on-disk.md)
 - [GPeeks and an AI assistant: the MCP server](Documentation/mcp-server.md)
 - [External services](Documentation/external-services.md) and their terms

@@ -81,10 +81,11 @@ choices that matter to people using the apps.
   the skill. Of the track it changes only its direction, the heights and the
   name, each only when the user asked for it.
   `Documentation/reading-and-writing-gpx.md` has the whole of it. The format
-  itself (every element and attribute, what is in the file and what is not) is
-  in `Documentation/file-format.md`, and again in `Contrib/Skills/gpeeks`, a
-  skill for users with two Python scripts that write it: a change to the format
-  is a change in both.
+  itself (every element and attribute, what is in the file and what is not, and
+  the rules for every reader and writer) is in `Documentation/file-format.md`,
+  which holds for Companion and the skill too, and again in
+  `Contrib/Skills/gpeeks`, a skill for users with two Python scripts that write
+  it: a change to the format is a change in both.
 - **The time estimate.** A route has a sport (`Sport`: cycling, hiking,
   running), which says which model gives the speed. Every number it assumes is
   in `RideModel.swift` (`RideModel` for a bike, `FootModel` on foot), explained
@@ -126,7 +127,7 @@ choices that matter to people using the apps.
   (`DeviceRows.swift`) works out what is written from the same code that writes
   the file, so the two cannot disagree. For a Garmin Edge the export adds a FIT
   course (`FITCourse.swift`), which Garmin Connect imports with stops and
-  cut-offs.
+  cut-offs; `Documentation/fit-course.md` lists its messages and fields.
 - **App text.** SwiftUI localises text in views automatically. Pass other
   user-facing strings through `L("…")`. A new text needs its line in every
   translation.

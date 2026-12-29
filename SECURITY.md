@@ -23,7 +23,7 @@ The newest build the project published, and `main`. Older builds get no fixes.
 
 - **Files.** A GPX file is read with Foundation's `XMLParser` and written by
   replacing parts of its text, as
-  [Reading and writing the GPX file](Documentation/reading-and-writing-gpx.md)
+  [Opening and saving a GPX file on the Mac](Documentation/reading-and-writing-gpx.md)
   says. An OpenStreetMap extract is read with a parser of GPeeks' own
   (`OSMData.swift`). A file that makes GPeeks read or write another file than
   the one opened, or run something, is a problem.
