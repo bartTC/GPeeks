@@ -91,7 +91,7 @@ export class Preview {
 
   /** Keep serving the last successful snapshot while dist is empty. */
   async build(signal: AbortSignal) {
-    const args = this.sim ? ['companion-build', 'sim'] : ['companion-build'];
+    const args = this.sim ? ['_companion_build', 'sim'] : ['_companion_build'];
     await run('just', args, { cwd: this.base, signal });
     const dir = join(this.base, 'Companion', this.sim ? 'dist-demo' : 'dist');
     const files = new Map<string, Buffer>();

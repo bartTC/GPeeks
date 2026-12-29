@@ -3,17 +3,17 @@
 [script("just-more")]
 skill *args:
     [Development.test]
-    recipe = "skill-test"
+    recipe = "_skill_test"
     help = "Check both GPX scripts and the downloadable package without changing it."
 
     [Distribution.zip]
-    recipe = "skill-zip"
+    recipe = "_skill_zip"
     help = "Rebuild gpeeks.zip and the version manifest for the website."
 
 [private]
-skill-test:
+_skill_test:
     @python3 -I Tests/test_skill.py
 
 [private]
-skill-zip:
+_skill_zip:
     @python3 -I Tools/skill-zip.py Contrib/Skills

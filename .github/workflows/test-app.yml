@@ -34,8 +34,8 @@
 #     │  ├─ Tests/test_release.py    ──▶ Tools/release.py              │
 #     │  │                                                             │
 #     │  │  These two also run after a failed step above:              │
-#     │  ├─ just test-app            ──▶ builds GPeeksTest.app         │
-#     │  └─ just smoke               ──▶ opens the fixtures in it      │
+#     │  ├─ just _mac_test-app       ──▶ builds GPeeksTest.app         │
+#     │  └─ just _mac_smoke          ──▶ opens the fixtures in it      │
 #     └───────────────────────────────┬────────────────────────────────┘
 #                                     │ if a step failed
 #                                     ▼
@@ -128,11 +128,11 @@ jobs:
       - name: Build GPeeksTest.app
         id: test-app
         if: ${{ !cancelled() }}
-        run: just test-app
+        run: just _mac_test-app
 
       - name: Smoke
         if: ${{ !cancelled() && steps.test-app.outcome == 'success' }}
-        run: just smoke
+        run: just _mac_smoke
 
       # What the system wrote down about a crash of the tests or of GPeeksTest.app.
       - name: Crash reports

@@ -461,9 +461,11 @@ Use `[positional-arguments]` and `[script("just-more")]` on a menu recipe. Add
 its group and summary to `default` in the root Justfile. The `--overview` option
 on `default` keeps the listing short.
 
-Mark target recipes `[private]` to keep them callable by scripts and CI without
-listing them twice. For example, `just test-app` builds the same test app as
-`just mac build test` and works without `just-more`. Use
+Name the recipe behind a command `_<menu>_<command>`, such as `_mac_test-app`,
+and mark it `[private]`. The underscore and the name of the menu keep a short
+name such as `just test` from running the recipe of one app by accident. Scripts
+and CI call these recipes, since they work without `just-more`: for example,
+`just _mac_test-app` builds the same test app as `just mac build test`. Use
 `just --list --include-private` to see these recipes. Run `just repo test menu`
 to check the menus without building the apps.
 

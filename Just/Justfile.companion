@@ -3,7 +3,7 @@
 [script("just-more")]
 companion *args:
     [Preview.run]
-    recipe = "_companion-preview run"
+    recipe = "_companion_preview run"
     flags = ["ngrok"]
     help = """
     Start Companion on port 8766. Open the local link on your Mac or scan the QR code with a phone on the same Wi-Fi network.
@@ -13,69 +13,69 @@ companion *args:
     """
 
     [Preview.sim]
-    recipe = "_companion-preview sim"
+    recipe = "_companion_preview sim"
     flags = ["ngrok", "fonts"]
     help = "Simulate a ride on port 8767. Open the timeline to control playback, time and GPS reception."
 
     [Preview.fonts]
-    recipe = "_companion-preview fonts"
+    recipe = "_companion_preview fonts"
     flags = ["ngrok", "sim"]
     help = "Adjust font sizes by label in the simulator on port 8768. Compare with the defaults and copy the CSS."
 
     [Preview.ngrok]
-    recipe = "_companion-preview ngrok"
+    recipe = "_companion_preview ngrok"
     flags = ["sim", "fonts"]
     help = "Use a private HTTPS tunnel for GPS and offline tests. Requires a configured ngrok CLI. Keep the link and QR code private."
 
     [Build.build]
-    recipe = "companion-build"
+    recipe = "_companion_build"
     help = "Build Companion in Companion/dist/ without starting a server."
 
     [Build."build sim"]
-    recipe = "companion-build sim"
+    recipe = "_companion_build sim"
     help = "Build the standalone simulator in Companion/dist-demo/."
 
     [Tests."test setup"]
-    recipe = "companion-test setup"
+    recipe = "_companion_test setup"
     help = "Install WebKit for browser tests and screenshots. Run once before the first browser test."
 
     [Tests.test]
-    recipe = "companion-test"
+    recipe = "_companion_test"
     flags = ["all"]
     help = "Run static checks, builds, unit tests, preview server tests and browser tests."
 
     [Tests."test fast"]
-    recipe = "companion-test fast"
+    recipe = "_companion_test fast"
     help = "Run all checks except the WebKit browser tests."
 
     [Tests."test browser"]
-    recipe = "companion-test browser"
+    recipe = "_companion_test browser"
     args = "[filters...]"
     help = "Test the built app in WebKit. Filter by file or test name, e.g. fonts.test.ts or -t location."
 
     [Tests."test watch"]
-    recipe = "companion-test watch"
+    recipe = "_companion_test watch"
     args = "[filters...]"
     help = "Keep Vitest running and rerun affected tests after edits. Accepts the same filters as test browser."
 
     [Screenshots.screenshots]
-    recipe = "companion-screenshots"
+    recipe = "_companion_screenshots"
     args = "[device] [words...]"
     help = "Open light and dark screenshots for se, pro (default) or pro-max. Filter by scene name, e.g. se timeline."
 
     ["Code Quality".format]
-    recipe = "format-companion"
+    recipe = "_companion_format"
     help = "Format Companion source and test files with oxfmt."
 
 [private]
 [positional-arguments]
-_companion-preview *options:
+_companion_preview *options:
     @node Companion/tools/preview.ts "$@"
 
 # Build the installable app or the isolated simulator (sim).
 [private]
 [positional-arguments]
-companion-build mode="": _companion-install
+_companion_build mode="": _companion_install
     #!/usr/bin/env bash
     set -eu
     cd Companion
@@ -88,13 +88,13 @@ companion-build mode="": _companion-install
 # Takes pictures of Companion on se, pro (default), pro-max; words pick scenes.
 [private]
 [positional-arguments]
-companion-screenshots *device_and_words: _companion-install
+_companion_screenshots *device_and_words: _companion_install
     node Tools/companion-screenshots.mjs "$@"
 
 # Run all Companion tests or choose fast, browser, setup or watch.
 [private]
 [positional-arguments]
-companion-test *args: _companion-install
+_companion_test *args: _companion_install
     #!/usr/bin/env bash
     set -eu
     suite="${1:-all}"
@@ -125,10 +125,10 @@ companion-test *args: _companion-install
     esac
 
 [private]
-_companion-install:
+_companion_install:
     @cd Companion && { [ -x node_modules/.bin/vite ] && [ -x node_modules/.bin/svelte-check ] && [ -x node_modules/.bin/vitest ] && [ -x node_modules/.bin/playwright ] || npm ci; }
 
 # Format the Companion code with the repository's oxfmt settings.
 [private]
-format-companion:
+_companion_format:
     pre-commit run oxfmt-companion --all-files

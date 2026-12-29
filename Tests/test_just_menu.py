@@ -25,23 +25,23 @@ class MenuTests(unittest.TestCase):
         shutil.copytree(ROOT / "Just", cls.base / "Just")
         # Print the arguments that would reach each recipe, including spaces in filters.
         recipes = (
-            "_companion-preview",
-            "companion-build",
-            "companion-test",
-            "companion-screenshots",
-            "format-companion",
-            "run-language",
-            "test-app",
-            "ui",
-            "screenshot-window",
-            "website-test",
-            "fixture",
-            "parity",
-            "skill-zip",
-            "worktree",
-            "dmg-window",
-            "_release-publish",
-            "clean",
+            "_companion_preview",
+            "_companion_build",
+            "_companion_test",
+            "_companion_screenshots",
+            "_companion_format",
+            "_mac_run-language",
+            "_mac_test-app",
+            "_mac_ui",
+            "_mac_screenshot-window",
+            "_website_test",
+            "_gpx_fixture",
+            "_gpx_parity",
+            "_skill_zip",
+            "_repo_worktree",
+            "_release_dmg-window",
+            "_release_publish",
+            "_repo_clean",
         )
         stubs = "".join(
             f'\n[private]\n[positional-arguments]\n{name} *args:\n    @printf "%s\\n" {name} "$@"\n'
@@ -152,7 +152,7 @@ class MenuTests(unittest.TestCase):
         self.assertIn("just companion test browser [filters...]", output)
         self.assertIn("Test the built app in WebKit.", output)
         self.assertNotIn("just companion test [all]", output)
-        self.assertNotIn("companion-test", output)
+        self.assertNotIn("_companion_test", output)
         run = self.menu("run", "--help", width=48)
         self.assertIn("just companion run [ngrok]", run)
         self.assertIn("Ctrl+C", run)
@@ -219,19 +219,19 @@ class MenuTests(unittest.TestCase):
     def test_forwarding(self) -> None:
         """Pass the arguments of each command to its recipe unchanged and in order."""
         for command, recipe, *args in [
-            ("run", "_companion-preview", "ngrok"),
-            ("sim", "_companion-preview"),
-            ("fonts", "_companion-preview", "ngrok"),
-            ("ngrok", "_companion-preview", "sim"),
-            ("ngrok", "_companion-preview", "sim", "fonts"),
-            ("fonts", "_companion-preview", "ngrok", "sim"),
-            ("sim", "_companion-preview", "fonts", "ngrok"),
-            ("build", "companion-build", "sim"),
-            ("test", "companion-test", "browser", "-t", "two words"),
-            ("screenshots", "companion-screenshots", "se", "timeline"),
-            ("format", "format-companion"),
+            ("run", "_companion_preview", "ngrok"),
+            ("sim", "_companion_preview"),
+            ("fonts", "_companion_preview", "ngrok"),
+            ("ngrok", "_companion_preview", "sim"),
+            ("ngrok", "_companion_preview", "sim", "fonts"),
+            ("fonts", "_companion_preview", "ngrok", "sim"),
+            ("sim", "_companion_preview", "fonts", "ngrok"),
+            ("build", "_companion_build", "sim"),
+            ("test", "_companion_test", "browser", "-t", "two words"),
+            ("screenshots", "_companion_screenshots", "se", "timeline"),
+            ("format", "_companion_format"),
         ]:
-            prefix = [recipe, command] if recipe == "_companion-preview" else [recipe]
+            prefix = [recipe, command] if recipe == "_companion_preview" else [recipe]
             self.assertEqual(self.menu(command, *args).splitlines(), prefix + args)
 
     def test_overview_expanded_and_tree(self) -> None:
@@ -263,8 +263,8 @@ class MenuTests(unittest.TestCase):
             self.assertIn(example, tree)
             self.assertIn(f"just {name} {example}", self.menu(command=name))
         self.assertRegex(tree, r"benchmark\n[ │├─└]+file <file>")
-        self.assertNotIn("_companion-preview", tree)
-        self.assertNotIn("companion-build", tree)
+        self.assertNotIn("_companion_preview", tree)
+        self.assertNotIn("_companion_build", tree)
         self.assertIn("├", tree)
         self.assertNotIn("\033", tree)
         self.assertIn("\033", self.menu(command="help", color=True))
@@ -274,8 +274,8 @@ class MenuTests(unittest.TestCase):
         for shell in ("fish", "zsh"):
             script = self.menu(shell, command="completions")
             self.assertIn("Run all checks except the WebKit browser tests.", script)
-            self.assertNotIn("_companion-preview", script)
-            self.assertNotIn("companion-build", script)
+            self.assertNotIn("_companion_preview", script)
+            self.assertNotIn("_companion_build", script)
         error = self.menu("unknown", command="completions", status=2)
         self.assertIn("fish", error)
         self.assertIn("zsh", error)
@@ -507,23 +507,27 @@ ${_comps[just]}
             (
                 "mac",
                 ("run-language", "de", "My ride.gpx"),
-                ["run-language", "de", "My ride.gpx"],
+                ["_mac_run-language", "de", "My ride.gpx"],
             ),
-            ("mac", ("build", "test"), ["test-app"]),
-            ("mac", ("ui", "commands"), ["ui", "help"]),
-            ("mac", ("screenshots", "window", "map"), ["screenshot-window", "map"]),
+            ("mac", ("build", "test"), ["_mac_test-app"]),
+            ("mac", ("ui", "commands"), ["_mac_ui", "help"]),
+            (
+                "mac",
+                ("screenshots", "window", "map"),
+                ["_mac_screenshot-window", "map"],
+            ),
             (
                 "website",
                 ("test", "live", "-t", "two words"),
-                ["website-test", "live", "-t", "two words"],
+                ["_website_test", "live", "-t", "two words"],
             ),
-            ("gpx", ("list",), ["fixture"]),
-            ("gpx", ("parity", "swift"), ["parity", "swift"]),
-            ("skill", ("zip",), ["skill-zip"]),
-            ("repo", ("worktree", "example"), ["worktree", "example"]),
-            ("release", ("dmg", "window"), ["dmg-window"]),
-            ("release", ("publish", "1.2.3"), ["_release-publish", "1.2.3"]),
-            ("release", ("1.2",), ["_release-publish", "1.2"]),
+            ("gpx", ("list",), ["_gpx_fixture"]),
+            ("gpx", ("parity", "swift"), ["_gpx_parity", "swift"]),
+            ("skill", ("zip",), ["_skill_zip"]),
+            ("repo", ("worktree", "example"), ["_repo_worktree", "example"]),
+            ("release", ("dmg", "window"), ["_release_dmg-window"]),
+            ("release", ("publish", "1.2.3"), ["_release_publish", "1.2.3"]),
+            ("release", ("1.2",), ["_release_publish", "1.2"]),
         ]
         for name, args, expected in cases:
             with self.subTest(name=name, args=args):

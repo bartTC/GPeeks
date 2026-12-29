@@ -22,8 +22,8 @@ just companion fonts   # http://localhost:8768/sim/fonts.html
 [Just/Justfile.companion](../Just/Justfile.companion) defines the commands and
 their help. `just companion`, `just companion help` and `just companion --help`
 print the same menu. Use `just companion help preview` to see only the preview
-commands. The existing recipes `companion-build`, `companion-test`,
-`companion-screenshots` and `format-companion` remain available for scripts.
+commands. Scripts call the recipes behind them: `_companion_build`,
+`_companion_test`, `_companion_screenshots` and `_companion_format`.
 
 [The preview server](tools/preview.ts) serves the last successful build and
 rebuilds on changes. Use the printed URL if the port is busy. Ctrl+C stops the

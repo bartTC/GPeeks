@@ -26,7 +26,7 @@
 #     ┌────────────────────────────────────────────────┐
 #     │  companion (Linux)                             │
 #     │                                                │
-#     │  just companion-test                           │
+#     │  just _companion_test                          │
 #     │  ├─ type checks                                │
 #     │  ├─ build and preview server                   │
 #     │  ├─ unit tests in Node                         │
@@ -86,7 +86,7 @@ jobs:
         run: npm install --global rust-just
 
       - name: Install WebKit
-        run: just companion-test setup
+        run: just _companion_test setup
 
       - name: Build, preview and app tests
-        run: just companion-test
+        run: just _companion_test

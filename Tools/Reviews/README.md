@@ -332,9 +332,9 @@ of them against each other. A tool writes them into the files.
 - **[docs-summary.md](docs-summary.md):** The brief of the subagent: what a
   summary says, how long it is and how it opens.
 - **`docs-summary.mjs`:** Writes a text file as the summary of an article. The
-  prompt calls it as `just _summary-write`. It leaves every other field of the
-  frontmatter and the text of the article byte for byte, and refuses a text that
-  is too long or has markup.
+  prompt calls it as `just _repo_summary-write`. It leaves every other field of
+  the frontmatter and the text of the article byte for byte, and refuses a text
+  that is too long or has markup.
 
 ### Starting a run
 

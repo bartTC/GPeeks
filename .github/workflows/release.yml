@@ -183,7 +183,7 @@ jobs:
           security find-identity -v -p codesigning "$KEYCHAIN"
 
       - name: Build
-        run: just release-build
+        run: just _release_build
 
       # The app first, so that the copy in the disk image has its ticket; then the image itself.
       - name: Notarize the app
@@ -191,17 +191,17 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-        run: just notarize GPeeks.app
+        run: just _release_notarize GPeeks.app
 
       - name: Disk image
-        run: just dmg
+        run: just _release_dmg
 
       - name: Notarize the disk image
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-        run: just notarize GPeeks.dmg
+        run: just _release_notarize GPeeks.dmg
 
       - uses: actions/upload-artifact@v7
         with:

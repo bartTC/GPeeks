@@ -1,8 +1,8 @@
 /**
  * Writes a text as the summary of an article, into the frontmatter of its file.
  *
- *   just _summary-write Documentation/surface.md surface.txt
- *   just _summary-write Documentation/surface.md surface.txt --replace
+ *   just _repo_summary-write Documentation/surface.md surface.txt
+ *   just _repo_summary-write Documentation/surface.md surface.txt --replace
  *
  * The text file holds plain text: one or two paragraphs with an empty line
  * between them. Every other field of the frontmatter and the text of the
@@ -80,7 +80,7 @@ const unknown = args.find((argument) => argument.startsWith('--') && argument !=
 if (unknown) fail('Unknown option ' + unknown);
 const replace = args.includes('--replace');
 const [file, source, ...more] = args.filter((argument) => argument !== '--replace');
-if (!source || more.length) fail('Usage: just _summary-write <article> <text file> [--replace]');
+if (!source || more.length) fail('Usage: just _repo_summary-write <article> <text file> [--replace]');
 if (!file.endsWith('.md') || path.basename(file) === 'AGENTS.md') fail(file + ' is not an article');
 
 const paragraphs = read(source)

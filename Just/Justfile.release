@@ -3,40 +3,40 @@
 [script("just-more")]
 release *args:
     [Preparation.test]
-    recipe = "release-test"
+    recipe = "_release_test"
     help = "Check release notes and version changes in temporary copies."
 
     [Preparation.notes]
-    recipe = "release-notes"
+    recipe = "_release_notes"
     args = "<version>"
     help = "Print the GitHub release text for the version in Info.plist."
 
     [Build.build]
-    recipe = "release-build"
+    recipe = "_release_build"
     help = "Build the universal Mac app signed with the Developer ID."
 
     [Build.dmg]
-    recipe = "dmg"
+    recipe = "_release_dmg"
     help = "Package the release build as a signed GPeeks.dmg."
 
     [Build."dmg window"]
-    recipe = "dmg-window"
+    recipe = "_release_dmg-window"
     help = "Regenerate the disk image background and Finder layout."
 
     [Signing.notarize]
-    recipe = "notarize"
+    recipe = "_release_notarize"
     args = "<file>"
     help = "Submit the app or disk image to Apple and staple its notarization ticket."
 
     [Publishing.publish]
-    recipe = "_release-publish"
+    recipe = "_release_publish"
     args = "<version>"
     shorthand = '\d+\.\d+(?:\.\d+)?'
     help = "On a clean main branch, update the changelog and Info.plist, commit and tag the release. Ask before pushing to GitHub for publication."
 
 [private]
 [positional-arguments]
-_release-publish version:
+_release_publish version:
     #!/bin/sh
     set -eu
     version="$1"
@@ -93,25 +93,25 @@ _release-publish version:
     esac
 
 [private]
-release-test:
+_release_test:
     @python3 -I Tests/test_release.py
 
 [private]
-release-notes version:
+_release_notes version:
     @python3 -I Tools/release.py notes {{ quote(version) }}
 
 [private]
-release-build:
+_release_build:
     Tools/build.sh --release "$(git rev-list --count HEAD)"
 
 [private]
-dmg:
+_release_dmg:
     Tools/dmg.sh
 
 [private]
-dmg-window:
+_release_dmg-window:
     Tools/dmg-window.sh
 
 [private]
-notarize file:
+_release_notarize file:
     Tools/notarize.sh {{ quote(file) }}

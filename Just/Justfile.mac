@@ -3,107 +3,107 @@
 [script("just-more")]
 mac *args:
     [Development.run]
-    recipe = "run"
+    recipe = "_mac_run"
     args = "[file]"
     help = "Build and open GPeeks with a GPX file or the last route."
 
     [Development.run-language]
-    recipe = "run-language"
+    recipe = "_mac_run-language"
     args = "<language> [file]"
     help = "Launch in another language for this session, e.g. de route.gpx."
 
     [Development.build]
-    recipe = "build"
+    recipe = "_mac_build"
     help = "Build and sign GPeeks.app without launching it."
 
     [Development.quicklook]
-    recipe = "quicklook"
+    recipe = "_mac_quicklook"
     args = "<file>"
     help = "Build GPeeks.app and show its Quick Look preview of a GPX file."
 
     [Tests.test]
-    recipe = "test"
+    recipe = "_mac_test"
     args = "[args...]"
     help = "Run Swift tests. Pass --filter MapUpdate to select tests by name."
 
     [Tests.coverage]
-    recipe = "coverage"
+    recipe = "_mac_coverage"
     args = "[report|html]"
     help = "Measure Swift test coverage. Print a summary or open the HTML report."
 
     [Tests.smoke]
-    recipe = "smoke"
+    recipe = "_mac_smoke"
     help = "Open each standard fixture in the test app and check that it responds."
 
     [Tests.check]
-    recipe = "check"
+    recipe = "_mac_check"
     help = "Format and lint Swift, run the tests and open the fixtures in the test app."
 
     ["UI Automation"."build test"]
-    recipe = "test-app"
+    recipe = "_mac_test-app"
     help = "Build GPeeksTest.app with the hooks for UI automation."
 
     ["UI Automation".ui]
-    recipe = "ui"
+    recipe = "_mac_ui"
     args = "<command...>"
     help = "Drive the test app. Start it with just mac ui start route.gpx."
 
     ["UI Automation"."ui commands"]
-    recipe = "ui help"
+    recipe = "_mac_ui help"
     help = "List the commands supported by the running test app."
 
     [Screenshots.screenshots]
-    recipe = "screenshots"
+    recipe = "_mac_screenshots"
     args = "[scenes...]"
     help = "Capture all scenes in Screenshots/scenes.txt or only the scenes named."
 
     [Screenshots."screenshots window"]
-    recipe = "screenshot-window"
+    recipe = "_mac_screenshot-window"
     args = "[scene]"
     help = "Open the English test app for a manual screenshot. The default scene is map."
 
     [Performance."benchmark file"]
-    recipe = "benchmark-file"
+    recipe = "_mac_benchmark-file"
     args = "<file>"
     help = "Time GPX reading and writing without modifying the input."
 
     [Performance."benchmark calculations"]
-    recipe = "benchmark-calculations"
+    recipe = "_mac_benchmark-calculations"
     help = "Measure calculations on the UI actor with a large temporary plan."
 
     [Translations."translation check"]
-    recipe = "translation-check"
+    recipe = "_mac_translation-check"
     args = "[languages...]"
     help = "Compare translations with the English source. Pass e.g. de fr or sort with --asc or --desc."
 
     [Translations."translation new"]
-    recipe = "translation-new"
+    recipe = "_mac_translation-new"
     args = "<language>"
     help = "Create files with the English source text for a new translation."
 
     ["Code Quality".format]
-    recipe = "format"
+    recipe = "_mac_format"
     help = "Format Swift sources and tests using .swift-format."
 
     ["Code Quality".lint]
-    recipe = "lint"
+    recipe = "_mac_lint"
     help = "Check Swift formatting and report remaining violations."
 
 [private]
-build:
+_mac_build:
     Tools/build.sh
 
 [private]
-run file="": build
-    @just _open {{ quote(file) }}
+_mac_run file="": _mac_build
+    @just _mac_open {{ quote(file) }}
 
 [private]
-run-language language file="": build
-    @just _open {{ quote(file) }} {{ quote(language) }}
+_mac_run-language language file="": _mac_build
+    @just _mac_open {{ quote(file) }} {{ quote(language) }}
 
 # Quits GPeeks and opens the build, with a file and a language or none.
 [private]
-_open file="" language="":
+_mac_open file="" language="":
     #!/bin/sh
     set -eu
     file={{ quote(file) }}
@@ -123,7 +123,7 @@ _open file="" language="":
 
 # Registers the build's Quick Look extension and shows its preview of a file.
 [private]
-quicklook file: build
+_mac_quicklook file: _mac_build
     #!/bin/sh
     set -eu
     extension="{{ app }}/Contents/PlugIns/QuickLook.appex"
@@ -138,20 +138,20 @@ quicklook file: build
     qlmanage -p {{ quote(file) }} >/dev/null 2>&1
 
 [private]
-benchmark-file file:
+_mac_benchmark-file file:
     swift run -c release GPeeks --benchmark-file {{ quote(file) }}
 
 [private]
-benchmark-calculations: test-app
+_mac_benchmark-calculations: _mac_test-app
     python3 Tools/benchmark-plan.py
 
 [private]
 [positional-arguments]
-test *args:
+_mac_test *args:
     swift test "$@"
 
 [private]
-coverage format="report":
+_mac_coverage format="report":
     #!/bin/sh
     set -eu
     swift test --enable-code-coverage
@@ -171,11 +171,11 @@ coverage format="report":
     esac
 
 [private]
-test-app:
+_mac_test-app:
     Tools/build.sh --test-hooks
 
 [private]
-smoke: test-app
+_mac_smoke: _mac_test-app
     #!/bin/sh
     set -eu
     Tools/uitest start
@@ -194,35 +194,35 @@ smoke: test-app
 
 [private]
 [positional-arguments]
-ui *command:
+_mac_ui *command:
     Tools/uitest "$@"
 
 [private]
-check: format lint test smoke
+_mac_check: _mac_format _mac_lint _mac_test _mac_smoke
 
 [private]
 [positional-arguments]
-screenshots *scenes: test-app
+_mac_screenshots *scenes: _mac_test-app
     Tools/screenshots "$@"
 
 [private]
 [positional-arguments]
-screenshot-window scene="map": test-app
+_mac_screenshot-window scene="map": _mac_test-app
     Tools/screenshots --open "$1"
 
 [private]
-format:
+_mac_format:
     swift format format --in-place --recursive Sources Tests
 
 [private]
-lint:
+_mac_lint:
     swift format lint --strict --recursive Sources Tests
 
 [private]
 [positional-arguments]
-translation-check *languages:
+_mac_translation-check *languages:
     @uv run --quiet --script Tools/check-translation.py check "$@"
 
 [private]
-translation-new language:
+_mac_translation-new language:
     @uv run --quiet --script Tools/check-translation.py new {{ quote(language) }}

@@ -3,51 +3,51 @@
 [script("just-more")]
 repo *args:
     [Workspace.worktree]
-    recipe = "worktree"
+    recipe = "_repo_worktree"
     args = "<name>"
     help = "Create .worktrees/<name> from main or an existing branch and install dependencies."
 
     [Workspace.clean]
-    recipe = "clean"
+    recipe = "_repo_clean"
     help = "Remove Mac and website build output, including the disk image."
 
     ["Code Quality".hooks]
-    recipe = "hooks"
+    recipe = "_repo_hooks"
     help = "Run every pre-commit hook across the repository."
 
     ["Code Quality".format-docs]
-    recipe = "format-docs"
+    recipe = "_repo_format-docs"
     help = "Format tracked Markdown files outside Fixtures/."
 
     ["Code Quality".compare-docs]
-    recipe = "compare-docs"
+    recipe = "_repo_compare-docs"
     args = "<article> [options...]"
     help = "Write a changed article beside its committed version as HTML."
 
     ["Code Quality".review-docs]
-    recipe = "review-docs"
+    recipe = "_repo_review-docs"
     args = "<article...> [--out <folder>]"
     help = "Start Claude Code to review and rewrite articles, with a page for each."
 
     ["Code Quality".summarise-docs]
-    recipe = "summarise-docs"
+    recipe = "_repo_summarise-docs"
     args = "<article...> [--replace]"
     help = "Start Claude Code to give each article a summary in its frontmatter."
 
     ["Shared Assets".icons]
-    recipe = "icons"
+    recipe = "_repo_icons"
     help = "Export the shared Apple touch icon for Companion and the website."
 
     [Tooling."test reviews"]
-    recipe = "reviews-test"
+    recipe = "_repo_reviews-test"
     help = "Test the tools of Tools/Reviews on articles in a temporary folder."
 
     [Tooling."test menu"]
-    recipe = "menu-test"
+    recipe = "_repo_menu-test"
     help = "Check command help, the tree and argument forwarding in an isolated project."
 
 [private]
-icons:
+_repo_icons:
     #!/usr/bin/env bash
     set -euo pipefail
     tmp=$(mktemp -d)
@@ -60,21 +60,21 @@ icons:
     sips -c 180 180 "$tmp/icon.png" --out Shared/Icons/apple-touch-icon.png >/dev/null
 
 [private]
-menu-test:
+_repo_menu-test:
     @python3 -I Tests/test_just_menu.py
 
 [private]
-format-docs:
+_repo_format-docs:
     pre-commit run oxfmt-markdown --all-files
 
 [private]
 [positional-arguments]
-compare-docs *args: _website-install
+_repo_compare-docs *args: _website_install
     @node Tools/Reviews/docs-compare.mjs "$@"
 
 [private]
 [positional-arguments]
-review-docs *args:
+_repo_review-docs *args:
     #!/usr/bin/env bash
     set -euo pipefail
     pages=""
@@ -105,7 +105,7 @@ review-docs *args:
 
 [private]
 [positional-arguments]
-summarise-docs *args:
+_repo_summarise-docs *args:
     #!/usr/bin/env bash
     set -euo pipefail
     replace=""
@@ -133,20 +133,20 @@ summarise-docs *args:
 # Tools/Reviews/docs-summarise.md calls it.
 [private]
 [positional-arguments]
-_summary-write *args:
+_repo_summary-write *args:
     @node Tools/Reviews/docs-summary.mjs "$@"
 
 [private]
-reviews-test:
+_repo_reviews-test:
     @python3 -I Tests/test_reviews.py
 
 [private]
-hooks:
+_repo_hooks:
     pre-commit run --all-files
 
 [private]
 [positional-arguments]
-worktree name:
+_repo_worktree name:
     #!/usr/bin/env bash
     set -euo pipefail
     # The main checkout, also when this is run inside another worktree.
@@ -165,10 +165,10 @@ worktree name:
             cp -p "$file" "$dir/$file"
         done
     cd "$dir"
-    just _companion-install _website-install
+    just _companion_install _website_install
     echo
     echo "Ready: cd $PWD"
 
 [private]
-clean:
+_repo_clean:
     rm -rf .build GPeeks.app GPeeksTest.app GPeeks.dmg Website/dist Website/.astro

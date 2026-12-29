@@ -49,7 +49,7 @@ function fixture() {
   writeFileSync(
     join(base, 'Justfile'),
     [
-      'companion-build mode="":',
+      '_companion_build mode="":',
       '    mkdir -p Companion/dist',
       '    cp Companion/src/* Companion/dist/',
       '    test ! -f Companion/src/broken',

@@ -86,7 +86,7 @@ Change the text files where they disagree.
 For each article, with `--replace` at the end if the request says to replace:
 
 ```sh
-just _summary-write <article> <texts>/<name>.txt
+just _repo_summary-write <article> <texts>/<name>.txt
 ```
 
 The tool writes the summary into the frontmatter and leaves every other field

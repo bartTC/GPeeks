@@ -3,64 +3,64 @@
 [script("just-more")]
 gpx *args:
     [Inspection.stats]
-    recipe = "stats"
+    recipe = "_gpx_stats"
     args = "<file>"
     help = "Print the Mac app's GPX parser results without opening a window."
 
     [Inspection.fit]
-    recipe = "gpx-fit"
+    recipe = "_gpx_fit"
     args = "<source.gpx> <output.fit>"
     help = "Convert a timed GPeeks cycling plan to a Garmin FIT course."
 
     [Schema.validate]
-    recipe = "gpx-validate"
+    recipe = "_gpx_validate"
     args = "<file>..."
     help = "Check the GPeeks elements of GPX files against the schemas."
 
     [Schema.schema-test]
-    recipe = "schema-test"
+    recipe = "_gpx_schema-test"
     help = "Hold the schemas against the fixtures, the skill and the article."
 
     [Fixtures.list]
-    recipe = "fixture"
+    recipe = "_gpx_fixture"
     help = "List the available GPX fixtures."
 
     [Fixtures.open]
-    recipe = "fixture"
+    recipe = "_gpx_fixture"
     args = "<name>"
     help = "Open a temporary copy of the first matching fixture in GPeeks."
 
     [Fixtures.generate]
-    recipe = "fixtures"
+    recipe = "_gpx_fixtures"
     help = "Regenerate the standard GPX files and their index in Fixtures/."
 
     [Fixtures.large]
-    recipe = "fixture-large"
+    recipe = "_gpx_fixture-large"
     help = "Write a 3,262 km test route to Fixtures/large/monster.gpx."
 
     [Fixtures.reset]
-    recipe = "fixtures-reset"
+    recipe = "_gpx_fixtures-reset"
     help = "Discard unstaged edits to tracked fixtures and restore them from Git."
 
     [Parity.parity]
-    recipe = "parity"
+    recipe = "_gpx_parity"
     help = "Generate both reports and compare the Mac and Companion results."
 
     [Parity."parity swift"]
-    recipe = "parity swift"
+    recipe = "_gpx_parity swift"
     help = "Generate the Swift report on a Mac."
 
     [Parity."parity companion"]
-    recipe = "parity companion"
+    recipe = "_gpx_parity companion"
     help = "Generate the Companion report in WebKit."
 
     [Parity."parity compare"]
-    recipe = "parity compare"
+    recipe = "_gpx_parity compare"
     help = "Compare the two existing reports."
 
 # The copy is in its own folder in TMPDIR, so saving leaves Fixtures alone.
 [private]
-fixture name="":
+_gpx_fixture name="":
     #!/bin/sh
     set -eu
     if [ -z {{ quote(name) }} ]; then
@@ -81,18 +81,18 @@ fixture name="":
     open -a "{{ app }}" "$copy"
 
 [private]
-stats file:
+_gpx_stats file:
     "{{ app }}/Contents/MacOS/GPeeks" --stats {{ quote(file) }}
 
 [private]
 [positional-arguments]
-parity step="":
+_gpx_parity step="":
     #!/usr/bin/env bash
     set -eu
     report=Companion/parity-report
     case "$1" in
-      "") just parity swift; just parity companion; just parity compare ;;
-      # Apart from _companion-install: the macOS job in test-parity.yml has no Node set up.
+      "") just _gpx_parity swift; just _gpx_parity companion; just _gpx_parity compare ;;
+      # Apart from _companion_install: the macOS job in test-parity.yml has no Node set up.
       swift)
         rm -rf "$report/swift"
         mkdir -p "$report/swift"
@@ -100,7 +100,7 @@ parity step="":
         # A filter that matches no test succeeds too.
         [ -f "$report/swift/swift.json" ] || { echo "The Mac app wrote no report." >&2; exit 1; } ;;
       companion|compare)
-        just _companion-install
+        just _companion_install
         if [ "$1" = companion ]; then rm -rf "$report/companion"; test=report; else test=compare; fi
         cd Companion && node_modules/.bin/vitest run --config vitest.parity.config.ts "$test.test" ;;
       *) echo "Usage: just gpx parity [swift|companion|compare]" >&2; exit 2 ;;
@@ -108,25 +108,25 @@ parity step="":
 
 [private]
 [positional-arguments]
-gpx-validate *files:
+_gpx_validate *files:
     @uv run --quiet --script Tools/validate-gpx.py "$@"
 
 [private]
-schema-test:
+_gpx_schema-test:
     @python3 -I Tests/test_schema.py
 
 [private]
-fixtures:
+_gpx_fixtures:
     python3 -B Fixtures/make.py
 
 [private]
-gpx-fit source output:
+_gpx_fit source output:
     python3 -B Fixtures/garmin_fit.py {{ quote(source) }} {{ quote(output) }}
 
 [private]
-fixture-large:
+_gpx_fixture-large:
     python3 Fixtures/large.py
 
 [private]
-fixtures-reset:
+_gpx_fixtures-reset:
     git checkout -- Fixtures

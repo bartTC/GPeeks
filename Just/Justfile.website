@@ -3,96 +3,96 @@
 [script("just-more")]
 website *args:
     ["Development Server".start]
-    recipe = "website-start"
+    recipe = "_website_start"
     help = "Start the development server at http://localhost:4321 with live updates."
 
     ["Development Server".status]
-    recipe = "website-status"
+    recipe = "_website_status"
     help = "Check whether Astro is serving the website and show its address."
 
     ["Development Server".logs]
-    recipe = "website-logs"
+    recipe = "_website_logs"
     args = "[lines]"
     help = "Print the latest server log entries. Defaults to 50 lines."
 
     ["Development Server".stop]
-    recipe = "website-stop"
+    recipe = "_website_stop"
     help = "Stop the background development server."
 
     [Build.build]
-    recipe = "website-build"
+    recipe = "_website_build"
     help = "Build the static website in Website/dist/."
 
     [Build.preview]
-    recipe = "website-preview"
+    recipe = "_website_preview"
     help = "Build and serve the production output at http://localhost:4321."
 
     [Tests."test setup"]
-    recipe = "website-test setup"
+    recipe = "_website_test setup"
     help = "Install WebKit for browser tests."
 
     [Tests.test]
-    recipe = "website-test"
+    recipe = "_website_test"
     flags = ["all"]
     args = "[filters...]"
     help = "Check test types, build the website and run unit, build and WebKit tests. Use all before filters."
 
     [Tests."test unit"]
-    recipe = "website-test unit"
+    recipe = "_website_test unit"
     args = "[filters...]"
     help = "Run unit tests without building the website."
 
     [Tests."test fast"]
-    recipe = "website-test fast"
+    recipe = "_website_test fast"
     args = "[filters...]"
     help = "Check test types and run unit and build tests without WebKit."
 
     [Tests."test browser"]
-    recipe = "website-test browser"
+    recipe = "_website_test browser"
     args = "[filters...]"
     help = "Build the website and test it in WebKit. Filter by filename or use -t to match names."
 
     [Tests."test live"]
-    recipe = "website-test live"
+    recipe = "_website_test live"
     args = "[filters...]"
     help = "Run unit and browser tests against the running server at SITE_URL or localhost:4321."
 
     [Tests."test watch"]
-    recipe = "website-test watch"
+    recipe = "_website_test watch"
     args = "[filters...]"
     help = "Rerun unit and browser tests on edits using the running server."
 
     [Analysis.time-analysis]
-    recipe = "time-analysis"
+    recipe = "_website_time-analysis"
     help = "Check the time model and interactive analysis against the running website."
 
     ["Code Quality".format]
-    recipe = "format-website"
+    recipe = "_website_format"
     help = "Format website code, including Astro templates."
 
 [private]
-website-start: _website-install
+_website_start: _website_install
     cd Website && npm run dev
 
 [private]
-website-status:
+_website_status:
     cd Website && npx astro dev status
 
 [private]
-website-logs lines="50":
+_website_logs lines="50":
     cd Website && npx astro dev logs | tail -n {{ quote(lines) }}
 
 [private]
-website-stop:
+_website_stop:
     cd Website && npx astro dev stop
 
 [private]
-website-build: _website-install
+_website_build: _website_install
     cd Website && npm run build
 
 [private]
 [positional-arguments]
-website-test *args: _website-install
+_website_test *args: _website_install
     #!/usr/bin/env bash
     set -eu
     suite="${1:-all}"
@@ -101,7 +101,7 @@ website-test *args: _website-install
       setup) exec Website/node_modules/.bin/playwright install webkit ;;
       unit) set -- --project unit "$@" ;;
       all|fast|browser)
-        just website-build
+        just _website_build
         unset SITE_URL
         case "$suite" in
           all|fast) npm run check:tests --prefix Website ;;
@@ -120,18 +120,18 @@ website-test *args: _website-install
     exec node_modules/.bin/vitest run "$@"
 
 [private]
-website-preview: website-build
+_website_preview: _website_build
     cd Website && npm run preview
 
 # Installs what the website needs, where it is not there yet.
 [private]
-_website-install:
+_website_install:
     cd Website && { [ -x node_modules/.bin/astro ] && [ -x node_modules/.bin/vitest ] && [ -x node_modules/.bin/playwright ] || npm ci; }
 
 [private]
-format-website:
+_website_format:
     pre-commit run oxfmt-website --all-files
 
 [private]
-time-analysis:
-    just website-test live analysis.test.ts time-breakdown
+_website_time-analysis:
+    just _website_test live analysis.test.ts time-breakdown
