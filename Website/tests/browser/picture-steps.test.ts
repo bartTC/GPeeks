@@ -9,7 +9,15 @@ declare global {
 	}
 }
 
-const topics = ['map', 'profile', 'climbs', 'surface', 'gradient', 'section'];
+const topics = [
+	'map',
+	'profile',
+	'climbs',
+	'surface',
+	'gradient',
+	'section',
+	'quicklook',
+];
 
 // Hold the second picture even on a warm cache so the third can finish first.
 async function holdPictures(page: Page) {
@@ -237,7 +245,7 @@ for (const width of [1280, 810, 390, 320]) {
 					}
 				}
 			}
-			const picture = basics.locator('#section-picture img:visible');
+			const picture = basics.locator('img:visible');
 			await picture.click();
 			await expect(page.getByRole('dialog').locator('img')).toHaveAttribute(
 				'alt',
@@ -253,7 +261,7 @@ test('fragment links and swiping a map change the active topic', async ({
 }) => {
 	await page.setViewportSize({ width: 320, height: 800 });
 	const basics = page.locator('#analysis');
-	for (const topic of ['climbs', 'surface']) {
+	for (const topic of ['climbs', 'surface', 'quicklook']) {
 		await page.goto('/features/#' + topic);
 		await expect(basics.locator('#' + topic + '-picture img')).toBeVisible();
 	}

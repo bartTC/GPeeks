@@ -27,6 +27,7 @@ import surface from '../../Screenshots/en/mountain-quest/surface.png';
 import gradient from '../../Screenshots/en/alps/gradient.png';
 import average from '../../Screenshots/en/alps/average.png';
 import section from '../../Screenshots/en/section.png';
+import quickLook from '../../Screenshots/en/quicklook.png';
 import cycling from '../../Screenshots/en/sport-cycling.png';
 import hiking from '../../Screenshots/en/sport-hiking.png';
 import running from '../../Screenshots/en/sport-running.png';
@@ -223,6 +224,13 @@ export const analysis = [
 		image: section,
 		alt: 'A 44 km section selected from kilometre 78 to 122 with its own profile and figures.',
 		text: 'Drag across the profile to zoom both views. The figures now cover just that section, including distance, climbing, time in motion and the time you’ll get there.',
+	},
+	{
+		id: 'quicklook',
+		title: 'Quick Look in Finder',
+		image: quickLook,
+		alt: 'A red line traces Iceland’s Ring Road past six numbered checkpoints, shops and places to eat.',
+		text: 'Select a GPX file in Finder and press the space bar. Quick Look shows the route and its waypoints on Apple Maps without opening GPeeks.',
 	},
 ];
 
