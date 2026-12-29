@@ -372,9 +372,9 @@ repaired: a step that passed is not run again for the same commit. A repair that
 is committed to `main` makes another release commit, which is tested from the
 start.
 
-A version whose tag is there without a release on GitHub was begun and not
-finished. `just release publish` with that version finishes it on the commit of
-the tag, also when `main` has moved on.
+A version that has its tag, or its section in the changelog, is refused at once:
+a version is released once, by one run. To release it anew, delete the tag here
+and on GitHub and take the version out of `CHANGELOG.md` and `Info.plist` again.
 
 Keep `GPeeksReaderLevel` and `GPeeksWriterLevel` in `Info.plist` in sync with
 the GPX features supported by the Mac app. The release notes carry those levels

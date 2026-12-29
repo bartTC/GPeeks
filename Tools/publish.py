@@ -9,8 +9,8 @@ Tests, builds and publishes GPeeks on the Mac of the maintainer.
 Tools/publish.py release 1.4   makes the release 1.4: the release commit (Tools/release.py cut), every
                                test of the repository on it, GPeeks.dmg built, signed and notarized,
                                then one question, and after a yes main and the tag v1.4 pushed, the
-                               release on GitHub and the deploy hooks called. Where the tag v1.4 is
-                               there already and its release is not, it finishes that release.
+                               release on GitHub and the deploy hooks called. A version that has
+                               its tag or its section in the changelog already is refused.
 Tools/publish.py preview       the same for main as it is, without a release commit: published as a
                                pre-release named after today, which the website and the update check
                                of the app leave out. A second one on a day replaces the first.
@@ -30,6 +30,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -294,28 +295,33 @@ def survey(checkout: pathlib.Path, mode: str, version: str | None, today: str) -
 
 def release_run(checkout: pathlib.Path, version: str | None, head: str) -> Run:
     """
-    Say what a release of that version is of: a new release commit, or the commit of its tag.
+    Say what a release of that version is of: a release commit that is yet to be made on main.
 
-    A tag without a release on GitHub is a release that was begun and not finished, which this
-    run finishes on the commit of the tag.
+    A version that has its tag or its section in the changelog was released, or begun by hand.
+    Neither is gone on with: what is published is one commit, made, tested and built by one run.
     """
     if not version or not VERSION.match(version):
         message = f"a version is two or three numbers, as 1.0 or 1.0.1, not {version}"
         raise RefusalError(message)
     tag = f"v{version}"
-    name = f"release-{version}"
-    if not passes(
+    if passes(
         ["git", "rev-parse", "--quiet", "--verify", f"refs/tags/{tag}"], checkout
     ):
-        return Run("release", name, head, version=version, tag=tag, cut=True)
-    if published(checkout, tag):
-        message = f"GPeeks {version} is published already"
+        message = (
+            f"the tag {tag} is there already: a version is released once.\n"
+            f"To release {version} anew, delete the tag here and on GitHub and take the version "
+            "out of CHANGELOG.md and Info.plist again."
+        )
         raise RefusalError(message)
-    commit = out(["git", "rev-parse", f"{tag}^{{commit}}"], checkout)
-    if not passes(["git", "merge-base", "--is-ancestor", commit, "HEAD"], checkout):
-        message = f"the tag {tag} is on a commit that is not on main"
+    if f"### [{version}]" in (checkout / "CHANGELOG.md").read_text():
+        message = (
+            f"CHANGELOG.md has a section [{version}] already: the changes of a release are "
+            "under [Unreleased] until this command makes the section."
+        )
         raise RefusalError(message)
-    return Run("release", name, commit, version=version, tag=tag)
+    return Run(
+        "release", f"release-{version}", head, version=version, tag=tag, cut=True
+    )
 
 
 def missing(checkout: pathlib.Path, run: Run) -> list[str]:
@@ -513,19 +519,19 @@ def notes(folder: pathlib.Path, run: Run) -> str:
 
 def land(checkout: pathlib.Path, run: Run, commit: str) -> None:
     """
-    Bring the tested commit and its tag to main here and on GitHub, in one push.
+    Bring the tested commit and its tag to main on GitHub in one push, then to main here.
 
     Refuses where main is no longer the commit the tests started from: what would be published is
-    then not what was tested.
+    then not what was tested. A push that GitHub refuses leaves no tag and main where it was, so
+    that the command can be given again.
     """
     tag = str(run.tag)
-    if run.cut:
-        if out(["git", "rev-parse", "HEAD"], checkout) != run.base or out(
-            ["git", "status", "--porcelain"], checkout
-        ):
-            message = "main has changed since the tests ran: run the command again"
-            raise RefusalError(message)
-        out(["git", "merge", "--quiet", "--ff-only", commit], checkout)
+    if run.cut and (
+        out(["git", "rev-parse", "HEAD"], checkout) != run.base
+        or out(["git", "status", "--porcelain"], checkout)
+    ):
+        message = "main has changed since the tests ran: run the command again"
+        raise RefusalError(message)
     if run.mode == "preview":
         if run.replaces:
             unpublish(checkout, tag)
@@ -535,15 +541,14 @@ def land(checkout: pathlib.Path, run: Run, commit: str) -> None:
             capture_output=True,
             check=False,
         )
-    if run.cut or run.mode == "preview":
-        out(["git", "tag", "--annotate", tag, "--message", run.title, commit], checkout)
+    out(["git", "tag", "--annotate", tag, "--message", run.title, commit], checkout)
     pushed = subprocess.run(
         [
             "git",
             "push",
             "--atomic",
             "origin",
-            "main:refs/heads/main",
+            f"{commit if run.cut else 'main'}:refs/heads/main",
             f"refs/tags/{tag}",
         ],
         cwd=checkout,
@@ -552,11 +557,15 @@ def land(checkout: pathlib.Path, run: Run, commit: str) -> None:
         check=False,
     )
     if pushed.returncode:
+        out(["git", "tag", "--delete", tag], checkout)
         message = (
             f"GitHub refused the push:\n{pushed.stderr.strip()}\n"
-            f"The commit and the tag {tag} are here. Give the command again to push them and go on."
+            "Nothing was published and main is as it was. Give the command again to be asked "
+            "once more."
         )
         raise RefusalError(message)
+    if run.cut:
+        out(["git", "merge", "--quiet", "--ff-only", commit], checkout)
 
 
 def release(
@@ -583,7 +592,8 @@ def release(
     if made.returncode:
         message = (
             f"gh made no release:\n{made.stderr.strip()}\n"
-            f"The tag {run.tag} is on GitHub. Give the command again to go on from here."
+            f"main and the tag {run.tag} are on GitHub, and GPeeks.dmg is built. Make the release "
+            f"with this command:\n{shlex.join(arguments)}"
         )
         raise RefusalError(message)
     return made.stdout.strip()
@@ -713,10 +723,6 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
     if run.cut:
         display.say(
             f"The release commit {commit[:7]} is made in the copy; main is untouched."
-        )
-    elif run.mode == "release":
-        display.say(
-            f"The tag {run.tag} is there already: its commit {commit[:7]} is finished."
         )
     else:
         display.say(f"Commit {commit[:7]}.")

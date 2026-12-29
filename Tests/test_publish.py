@@ -166,29 +166,29 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(run.base, self.head())
         self.assertEqual((run.tag, run.cut, run.title), ("v1.1", True, "GPeeks 1.1"))
 
-    def test_a_tag_without_a_release_is_finished_on_its_own_commit(self) -> None:
-        """Take the commit of the tag, not main, where the tag is set and nothing is published."""
-        tagged = self.commit("release.txt")
-        git(self.checkout, "tag", "--annotate", "v1.1", "--message", "GPeeks 1.1")
-        self.commit()
-        git(self.checkout, "push", "--quiet", "origin", "main")
-        run = publish.survey(self.checkout, "release", "1.1", TODAY)
-        self.assertEqual((run.base, run.cut), (tagged, False))
-
-    def test_a_tag_whose_version_the_changelog_lacks_has_no_page(self) -> None:
-        """Refuse the page of a release whose tag was set without its section in the changelog."""
+    def test_a_version_that_has_its_tag_is_refused_also_without_a_release(
+        self,
+    ) -> None:
+        """Refuse a version whose tag is set, whether or not GitHub has a release of it."""
         self.commit("release.txt")
         git(self.checkout, "tag", "--annotate", "v1.1", "--message", "GPeeks 1.1")
+        git(self.checkout, "push", "--quiet", "origin", "main", "v1.1")
+        self.assertIn("v1.1", self.refused("release", "1.1"))
+
+    def test_a_version_that_is_in_the_changelog_is_refused(self) -> None:
+        """Refuse a version that has its section in the changelog and no tag."""
+        subprocess.run(
+            [sys.executable, "-I", "Tools/release.py", "cut", "1.1"],
+            cwd=self.checkout,
+            check=True,
+        )
+        git(self.checkout, "commit", "--quiet", "-am", "GPeeks 1.1")
         git(self.checkout, "push", "--quiet", "origin", "main")
-        run = publish.survey(self.checkout, "release", "1.1", TODAY)
-        folder, _ = publish.copy(self.checkout, run, TODAY)
-        with self.assertRaises(publish.RefusalError) as refusal:
-            publish.notes(folder, run)
-        self.assertIn("[1.1]", str(refusal.exception))
+        self.assertIn("[1.1]", self.refused("release", "1.1"))
 
     def test_nothing_is_released_twice(self) -> None:
-        """Refuse a version that GitHub has a release of."""
-        self.assertIn("published already", self.refused("release", "1.0"))
+        """Refuse a version that is released."""
+        self.assertIn("v1.0", self.refused("release", "1.0"))
 
     def test_a_release_needs_main_with_nothing_uncommitted_and_all_of_github(
         self,
@@ -398,15 +398,19 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(git(self.checkout, "tag", "--list"), "v1.0")
         self.assertEqual((self.on_github("main"), self.on_github("v1.1")), (before, ""))
 
-    def test_a_tag_that_was_never_pushed_is_pushed_with_main(self) -> None:
-        """Push the tag of a release that was begun, and main up to where it is here."""
-        tagged = self.commit("release.txt")
-        git(self.checkout, "tag", "--annotate", "v1.1", "--message", "GPeeks 1.1")
+    def test_a_push_that_github_refuses_leaves_no_tag_and_main_where_it_was(
+        self,
+    ) -> None:
+        """Take the tag back and leave main alone, so that the command can be given again."""
         run = publish.survey(self.checkout, "release", "1.1", TODAY)
-        publish.land(self.checkout, run, run.base)
-        self.assertEqual(
-            (self.on_github("v1.1"), self.on_github("main")), (tagged, tagged)
-        )
+        _, commit = publish.copy(self.checkout, run, self.cut_day())
+        before = self.head()
+        git(self.checkout, "remote", "set-url", "--push", "origin", "/nowhere.git")
+        with self.assertRaises(publish.RefusalError):
+            publish.land(self.checkout, run, commit)
+        self.assertEqual(self.head(), before)
+        self.assertEqual(git(self.checkout, "tag", "--list"), "v1.0")
+        self.assertEqual(publish.survey(self.checkout, "release", "1.1", TODAY), run)
 
     def test_a_second_preview_of_a_day_takes_the_place_of_the_first(self) -> None:
         """Tag and push a preview, and move its tag where a later one of the same day is made."""
