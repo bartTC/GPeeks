@@ -175,6 +175,17 @@ class PublishTests(unittest.TestCase):
         run = publish.survey(self.checkout, "release", "1.1", TODAY)
         self.assertEqual((run.base, run.cut), (tagged, False))
 
+    def test_a_tag_whose_version_the_changelog_lacks_has_no_page(self) -> None:
+        """Refuse the page of a release whose tag was set without its section in the changelog."""
+        self.commit("release.txt")
+        git(self.checkout, "tag", "--annotate", "v1.1", "--message", "GPeeks 1.1")
+        git(self.checkout, "push", "--quiet", "origin", "main")
+        run = publish.survey(self.checkout, "release", "1.1", TODAY)
+        folder, _ = publish.copy(self.checkout, run, TODAY)
+        with self.assertRaises(publish.RefusalError) as refusal:
+            publish.notes(folder, run)
+        self.assertIn("[1.1]", str(refusal.exception))
+
     def test_nothing_is_released_twice(self) -> None:
         """Refuse a version that GitHub has a release of."""
         self.assertIn("published already", self.refused("release", "1.0"))

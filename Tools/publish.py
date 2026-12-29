@@ -812,6 +812,9 @@ def main() -> None:
             raise RefusalError("\n".join(problems))  # noqa: TRY301
         folder, commit = copy(checkout, run, today)
         logs = folder.parent / f"{run.name}.logs"
+        # Before the tests: a changelog or Info.plist that does not fit the version ends the run
+        # here and not after the build.
+        page = "" if run.mode == "dry-run" else notes(folder, run)
         announce(display, run, commit, folder)
         notary = {key: setting(checkout, SECRETS, key) for key in NOTARY_KEYS}
         failed = work(
@@ -842,14 +845,13 @@ def main() -> None:
             suggest(display)
             return
         text = logs / "notes.md"
-        text.write_text(notes(folder, run))
-        build = out(["git", "rev-list", "--count", "HEAD"], folder)
+        text.write_text(page)
         display.say(
             f"\n[green]Everything passed.[/] GPeeks.dmg ({megabytes:.0f} MB) is built, signed "
-            f"and notarized: build {build}, commit {commit[:7]}.\n\nThe page on GitHub, "
+            f"and notarized: build {out(['git', 'rev-list', '--count', 'HEAD'], folder)}, commit {commit[:7]}.\n\nThe page on GitHub, "
             f"“{run.title}”:\n"
         )
-        display.show("\n".join("    " + line for line in text.read_text().splitlines()))
+        display.show("\n".join("    " + line for line in page.splitlines()))
         display.say(
             f"\nA yes pushes main and the tag {run.tag} and publishes this page with GPeeks.dmg."
         )
