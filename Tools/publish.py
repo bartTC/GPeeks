@@ -91,8 +91,8 @@ class Run:
 TESTS = (
     Step(
         "packages",
-        "npm packages and WebKit",
-        "Installs what Companion and the website need for their tests.",
+        "Set up: npm packages and WebKit",
+        "Installs what the tests of Companion and the website need.",
         (
             ("just", "_companion_install", "_website_install"),
             ("just", "_companion_test", "setup"),
@@ -178,6 +178,11 @@ BUILD = (
 )
 
 STEPS = TESTS + BUILD
+
+
+def part(step: Step) -> str:
+    """Return the part of a run a step belongs to, as its heading on the screen."""
+    return "Tests" if step in TESTS else "Build"
 
 
 class Quiet:
@@ -618,6 +623,13 @@ def screen() -> Quiet:  # noqa: C901
         """Each step on a line of its own: what it does, then how it ended and how long it took."""
 
         status = None
+        heading = ""
+
+        def head(self, step: Step) -> None:
+            """Print the heading of the part of the run that begins with this step."""
+            if part(step) != self.heading:
+                self.heading = part(step)
+                console.print(f"\n[bold underline]{self.heading}[/]")
 
         def say(self, text: str = "") -> None:
             """Print a line."""
@@ -625,6 +637,7 @@ def screen() -> Quiet:  # noqa: C901
 
         def start(self, number: int, step: Step) -> None:
             """Show the step with a line that follows its output."""
+            self.head(step)
             self.label = f"[bold]{number:>2}/{len(STEPS)}  {escape(step.title)}[/]"
             console.print(f"{self.label}\n       [dim]{escape(step.about)}[/]")
             self.status = console.status("       [dim]starting[/]")
@@ -643,6 +656,7 @@ def screen() -> Quiet:  # noqa: C901
                 self.status = None
             took = f"{int(seconds) // 60}:{int(seconds) % 60:02}"
             if state == "skipped":
+                self.head(step)
                 console.print(
                     f"[bold]{number:>2}/{len(STEPS)}  {escape(step.title)}[/]\n"
                     "       [green]✓[/] [dim]passed in an earlier run on this commit[/]"
@@ -698,8 +712,13 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
         "rehearsal": ("Put GPeeks.dmg into this checkout",),
     }
     display.say("[bold]What happens[/]")
+    heading = ""
     for number, step in enumerate(STEPS, start=1):
+        if part(step) != heading:
+            heading = part(step)
+            display.say(f"  [bold]{heading}[/]")
         display.say(f"  [dim]{number:>2}[/]  {step.title}")
+    display.say("  [bold]Then[/]" if run.mode == "rehearsal" else "  [bold]Publish[/]")
     for line in after[run.mode]:
         display.say(f"   [dim]→[/]  {line}")
     display.say()
