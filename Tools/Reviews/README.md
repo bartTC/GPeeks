@@ -17,6 +17,8 @@ prompt and the files that belong to it share a prefix, such as `docs-`.
   old text beside the new.
 - **[Summaries](#summaries):** Gives articles of `Documentation/` a short
   summary in their frontmatter.
+- **[Release notes](#release-notes):** Writes the introduction of a release from
+  the changes under `### [Unreleased]` in `CHANGELOG.md`.
 
 ## Documentation
 
@@ -357,3 +359,17 @@ in the conversation has the text for each article and what the main agent
 changed after a subagent.
 
 `just repo test reviews` runs the tests of the command and of the tool.
+
+## Release notes
+
+`release-notes.md` is the prompt for the paragraph that introduces a release of
+the Mac app. The paragraph goes above the list under `### [Unreleased]` in
+`CHANGELOG.md`, and a release shows it above “All changes in detail”. The prompt
+has no command. Give it to an agent yourself:
+
+> Read `Tools/Reviews/release-notes.md` and do what it says.
+
+The prompt names what the agent reads: the list under `### [Unreleased]` in
+`## Mac` of `CHANGELOG.md`, or the newest release section when that list is
+empty. Name a version in the request to get the paragraph for that release. The
+agent returns the paragraph in the conversation and changes no file.
