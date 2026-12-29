@@ -64,6 +64,12 @@ test commands.
 
 ## Tests
 
+- **Codex on macOS.** Request `require_escalated` on the first attempt for any
+  command that launches Playwright's WebKit, including `just test`,
+  `just companion test`, `just companion test browser`, `just website test`,
+  `just companion screenshots` and one-off scripts that call `webkit.launch()`.
+  The Codex sandbox blocks macOS services that WebKit needs at startup, so
+  WebKit aborts and macOS shows a crash dialog.
 - **Every bug gets a test.** Before fixing a bug, write a test that fails
   because of it, see it fail, then fix the bug; the test stays. A fix without a
   test is not done. Where a bug cannot be reached by a test yet, say so plainly
