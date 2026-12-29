@@ -438,6 +438,7 @@
 
 /* Software updates */
 "Automatically check for updates" = "Automatisch nach Updates suchen";
+"Default app for GPX files" = "Standardprogramm für GPX-Dateien";
 "GPeeks is up to date" = "GPeeks ist auf dem neuesten Stand";
 "You’re using GPeeks %@." = "Du verwendest GPeeks %@.";
 "The latest release cannot open this file." = "Auch die neueste Version kann diese Datei nicht öffnen.";

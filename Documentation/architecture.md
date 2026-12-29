@@ -470,6 +470,11 @@ the pictures and the quality of the JPEG are set there.
 
 : The settings window.
 
+`DefaultApp.swift`
+
+: The app macOS opens a GPX file with, and the apps it could be, for the choice
+in Settings › General. macOS keeps the choice, by bundle identifier.
+
 `UpdateCheck.swift`
 
 : Local version, macOS and GPX comparisons, the 24-hour interval and skipped

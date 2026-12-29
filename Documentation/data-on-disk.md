@@ -125,6 +125,10 @@ Each key is the value of a `…Key` constant on the type the setting belongs to.
 Examples: `tileCacheLimitMB` for the tile cache size, `autosave` for saving
 every change at once, `agentAccess` for the MCP server.
 
+The app that opens GPX files, chosen in Settings › General, is no setting of
+GPeeks. macOS keeps it with the default apps of every other file type, and the
+Finder's Get Info window changes the same choice.
+
 ### The GPX file
 
 Waypoints, route settings, notes, saved surface matches and compatibility

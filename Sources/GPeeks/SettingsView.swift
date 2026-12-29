@@ -21,13 +21,36 @@ struct SettingsView: View {
     @AppStorage(Units.key) private var units = Units.current.rawValue
     @ObservedObject private var cache = TileCache.shared
     @ObservedObject private var surface = SurfaceStore.shared
+    @ObservedObject private var defaultApp = DefaultApp.shared
 
     private static let limits = [250, 500, 1024, 2048, 5120]
+
+    /// The icon of an app at the size of a menu item: a menu shows an image at the size it has.
+    private static func icon(of app: URL) -> NSImage {
+        let icon = NSWorkspace.shared.icon(forFile: app.path)
+        icon.size = NSSize(width: 16, height: 16)
+        return icon
+    }
 
     var body: some View {
         TabView(selection: $tab) {
             Form {
                 Section {
+                    if !defaultApp.choices.isEmpty {
+                        Picker(
+                            "Default app for GPX files",
+                            selection: Binding(get: { defaultApp.current ?? "" }, set: { defaultApp.choose($0) })
+                        ) {
+                            ForEach(defaultApp.choices) { choice in
+                                Label {
+                                    Text(choice.name)
+                                } icon: {
+                                    Image(nsImage: Self.icon(of: choice.url))
+                                }
+                                .tag(choice.id)
+                            }
+                        }
+                    }
                     Toggle("Automatically check for updates", isOn: $automaticUpdates)
                     Picker("Units", selection: $units) {
                         ForEach(Units.allCases) { Text($0.title).tag($0.rawValue) }
@@ -167,6 +190,11 @@ struct SettingsView: View {
             .tag(Tab.agents.rawValue)
         }
         .onAppear { surface.refresh() }
+        .onAppear { defaultApp.refresh() }
+        // The Finder's Get Info window changes the same choice while the settings are open.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            defaultApp.refresh()
+        }
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear { cache.prune() }
