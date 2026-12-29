@@ -180,6 +180,8 @@ write protection.
 - **Sent:** IP address and requests for the visible map area when a route opens
   or the view changes with "Apple Maps", "Satellite" or "Hybrid". With the maps
   "OpenStreetMap" and "CyclOSM", GPeeks' own tiles replace Apple's map content.
+  A Quick Look preview of a GPX file always uses Apple Maps and sends the same
+  requests for the area of the route.
 - **Terms:** part of macOS and used under Apple's terms for it, which were not
   read for this list. MapKit shows Apple's own credit and legal link on the map.
   The map data is proprietary (Apple and its suppliers) and may not be copied
@@ -193,7 +195,8 @@ write protection.
 - **Sent:** the first point of the track, when a file is opened or its track is
   reversed, and only if no answer is kept for the area of half a degree around
   it. The answers are kept in the settings. This is the one place where a point
-  of the track leaves the Mac.
+  of the track leaves the Mac. A Quick Look preview asks in the same way and
+  keeps its answers apart from those of the app.
 - **Terms:** part of macOS, as MapKit. Apple limits how often an app may ask;
   GPeeks asks once for each area, and again only after a request that failed.
 

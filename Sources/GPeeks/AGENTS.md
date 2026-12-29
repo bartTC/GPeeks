@@ -10,6 +10,7 @@ just mac run                 # builds and signs GPeeks.app in the repo root, qui
                              # opens the new one with the file opened last; `just mac run file.gpx` with that file
 just mac run-language en     # the same, with the app in that language
 just mac build               # only builds GPeeks.app (Tools/build.sh)
+just mac quicklook file.gpx  # builds GPeeks.app, registers its Quick Look extension and shows the preview of the file
 just mac build test          # builds GPeeksTest.app instead, with the code under #if TESTHOOKS
 just mac ui start file.gpx   # starts GPeeksTest.app in the background, to drive and look at (Tools/uitest)
 just mac smoke               # opens every fixture in GPeeksTest.app

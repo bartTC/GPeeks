@@ -149,19 +149,21 @@ enum RoutePicture {
 
     /// The map as the window draws it, with the settings of the display panel, for a map of its
     /// own: the part to show is given, not the one the window is at, and nothing on it answers
-    /// the mouse.
+    /// the mouse. The kind of map is the one chosen in the app unless one is given.
     static func scene(
-        of model: ViewerModel, track: GPXTrack, zoom: ClosedRange<Double>?, active: Int?
+        of model: ViewerModel, track: GPXTrack, zoom: ClosedRange<Double>?, active: Int?, kind: MapKind? = nil,
+        relief: Bool = true
     ) -> TrackMapView {
         let defaults = UserDefaults.standard
-        let kind = defaults.string(forKey: MapKind.key).flatMap(MapKind.init(rawValue:)) ?? .standard
+        let kind = kind ?? defaults.string(forKey: MapKind.key).flatMap(MapKind.init(rawValue:)) ?? .standard
         let climbs = DisplaySetting.climbColours.isOn()
         let descents = DisplaySetting.descentColours.isOn()
         let byGrade = track.hasElevation && (climbs || descents)
         let width = defaults.object(forKey: ViewerModel.lineWidthKey) as? Double ?? ViewerModel.defaultLineWidth
         let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         return TrackMapView(
-            track: track, loadCount: model.mapRevision, kind: kind, units: model.units, timeZone: model.timeZone,
+            track: track, loadCount: model.mapRevision, kind: kind, relief: relief, units: model.units,
+            timeZone: model.timeZone,
             colorByGrade: byGrade,
             gradeSpans: byGrade
                 ? model.gradeSpans(detail: !DisplaySetting.averageGradient.isOn(), climbs: climbs, descents: descents)

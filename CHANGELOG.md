@@ -7,6 +7,8 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-29] Added a Quick Look preview: pressing Space on a GPX file in the
+  Finder shows the route on Apple Maps with its waypoints, cut-offs and stops.
 - [2026-12-28] Preserved original waypoint notes in the GPX extension, including
   empty notes, when a device needs a different description.
 - [2026-12-28] Moved Karoo cut-offs and stops from waypoint names to the start

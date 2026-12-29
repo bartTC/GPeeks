@@ -1095,6 +1095,9 @@ struct TrackMapView: NSViewRepresentable {
     /// Changes when the map is to go back to the part of the track that is shown.
     var fitCount = 0
     let kind: MapKind
+    /// Whether Apple's maps have their relief and can be tilted. A Quick Look preview shows them
+    /// flat, without the control for tilting.
+    var relief = true
     /// Kilometres or miles for the markers along the track, metres or feet on the climbs' labels.
     var units = Units.metric
     /// The time zone of the track: the cut-offs on the waypoints' markers are times of day there.
@@ -1197,8 +1200,9 @@ struct TrackMapView: NSViewRepresentable {
         let map = container.map
         // Only for the next fitting: opening or closing the panel does not move the map.
         container.leftInset = panelInset
-        if state.kind != kind {
+        if state.kind != kind || state.relief != relief {
             state.kind = kind
+            state.relief = relief
             apply(kind, to: map, state: state)
             // Apple's own maps keep their logo and legal link visible, so no margin there.
             container.margin = kind.tileSource == nil ? 0 : Self.tileMargin
@@ -1364,22 +1368,23 @@ struct TrackMapView: NSViewRepresentable {
             map.removeOverlay(old)
             state.tileOverlay = nil
         }
+        let elevation: MKMapConfiguration.ElevationStyle = relief ? .realistic : .flat
         switch kind {
-        case .standard: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .realistic)
-        case .satellite: map.preferredConfiguration = MKImageryMapConfiguration(elevationStyle: .realistic)
+        case .standard: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: elevation)
+        case .satellite: map.preferredConfiguration = MKImageryMapConfiguration(elevationStyle: elevation)
         // With the relief, MapKit lays the track onto the ground as a picture and stretches that
         // with the zoom, so that the line is broad and blurred when zoomed out. Both satellite
         // pictures have this fault and keep their relief all the same: flat, the plain one does
         // not zoom at all, and the hybrid one cannot be tilted (its control is there and dead).
-        case .hybrid: map.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: .realistic)
+        case .hybrid: map.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: elevation)
         case .osm, .cyclosm: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .flat)
         }
         // Tilting, with MapKit's own control for it, where the map has a relief to look at:
-        // on Apple's maps.
-        let relief = kind == .standard || kind == .satellite || kind == .hybrid
-        map.showsPitchControl = relief
-        map.isPitchEnabled = relief
-        if !relief, map.camera.pitch != 0, let camera = map.camera.copy() as? MKMapCamera {
+        // on Apple's maps, unless they are drawn flat.
+        let tilts = relief && (kind == .standard || kind == .satellite || kind == .hybrid)
+        map.showsPitchControl = tilts
+        map.isPitchEnabled = tilts
+        if !tilts, map.camera.pitch != 0, let camera = map.camera.copy() as? MKMapCamera {
             camera.pitch = 0
             map.camera = camera
         }
@@ -1518,6 +1523,7 @@ struct TrackMapView: NSViewRepresentable {
 
     final class Coordinator: NSObject, MKMapViewDelegate, NSGestureRecognizerDelegate {
         var kind: MapKind?
+        var relief: Bool?
         var loadCount = -1
         var colorByGrade: Bool?
         var surfaceKey = 0

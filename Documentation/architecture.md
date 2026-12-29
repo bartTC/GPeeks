@@ -159,6 +159,49 @@ large, too small to read.
 
 GPeeks is always dark, whatever the system is set to (`AppDelegate`).
 
+## The Quick Look preview
+
+`GPeeks.app/Contents/PlugIns/QuickLook.appex` is a Quick Look preview extension
+for GPX files (`com.topografix.gpx`), which the Finder shows for a selected file
+at the space bar. It shows the map of the window: `QuickLookPreview` reads the
+file into a `ViewerModel` and hands that to `TrackMapView`, as `RoutePicture`
+does for a picture. The model belongs to no window (`ViewerModel.all` does not
+list it), so the same file can be in a preview and in a window at once.
+
+The extension has no code of its own. `Tools/build.sh` puts a copy of the app's
+binary into it, and `main.swift` hands over to Foundation's `NSExtensionMain`
+where the binary runs inside an `.appex`. `QuickLook.plist` is the `Info.plist`
+of the extension and `QuickLook.entitlements` its entitlements. `GPeeksTest.app`
+is built without it, so that macOS knows one preview for GPX files.
+
+macOS runs a preview in a sandbox, which decides what it can show:
+
+- **Only the file is readable**, and only for reading. The settings of the app,
+  its caches and the map data are out of reach, so a preview can show neither
+  the surface nor places of supply.
+- **The map shows the line and the waypoints.** Whatever is set in the app, a
+  preview uses Apple's map, flat and without the control for tilting it
+  (`TrackMapView.relief`), and draws the line in one colour, without climbs and
+  without kilometre markers.
+- **MapKit and the network need rules of the extension's own.** The sandbox of a
+  preview has neither, and ignores the entitlement an ordinary app asks for the
+  network with. `QuickLook.entitlements` adds both as sandbox rules through
+  `com.apple.security.temporary-exception.sbpl`. Apple documents neither that
+  entitlement nor the rules, so a version of macOS that drops them leaves the
+  preview with its waypoints and labels on an empty map.
+- **The map is filled once it is in a window.** Quick Look asks for the preview
+  before its view is in one. With the track put on the map then, MapKit draws
+  neither its map nor the track, only the markers, so
+  `QuickLookPreviewController` waits for the first layout in a window.
+- **A preview changes nothing.** `QuickLookPreview.settings` turns off saving,
+  the list of recent files, every question and every lookup in map data, and
+  holds what the map shows.
+
+`QuickLookPreviewTests` covers the model, the map and the settings of a preview,
+and holds every file in `Fixtures` in a preview beside the same file in a
+window. Whether macOS finds the extension and MapKit draws inside the sandbox
+shows only in a preview itself: `just mac quicklook file.gpx`.
+
 ## OpenStreetMap data stays on the Mac
 
 `OSMData.swift` downloads the Geofabrik extracts of the regions a track runs
@@ -380,6 +423,11 @@ and by which `Tools/uitest` drives the test app (see
 `TileCache.swift`
 
 : The folder of map tiles and its size limit.
+
+`QuickLookPreview.swift`
+
+: The Quick Look preview of a GPX file: its model, its map, its settings, and
+the start of the extension it runs in.
 
 `ElevationPanel.swift`
 

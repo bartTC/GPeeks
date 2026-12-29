@@ -117,6 +117,10 @@ final class ViewerModel: ObservableObject {
         window?.close()
     }
 
+    /// Ends a model that has no window to close: what it has running stops, as it does when a
+    /// window closes.
+    func retire() { windowClosed() }
+
     private func windowClosed() {
         invalidateFileWork()
         Self.all.removeAll { $0 === self }
@@ -840,6 +844,7 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var autosaveFailed = false
     private var autosave: DispatchWorkItem?
     nonisolated static let autosaveKey = "autosave"
+    nonisolated static let skipRecentsKey = "skipRecents"
     /// The setting: write every change to the GPX file right away instead of asking.
     @Published private(set) var autosaveOn = UserDefaults.standard.bool(forKey: ViewerModel.autosaveKey)
     /// Set once the user has chosen where to save; saving again then goes there without asking.
@@ -892,7 +897,13 @@ final class ViewerModel: ObservableObject {
     private var settingsObserver: NSObjectProtocol?
     private var resignObserver: NSObjectProtocol?
 
-    init(surfaceDefaults: UserDefaults? = .standard) {
+    private let listed: Bool
+
+    /// A model that is not listed is that of no window, such as the one of a Quick Look preview: no
+    /// menu acts on it, and the file it holds counts as open in no window, so that a file can be
+    /// in a preview and in a window at once.
+    init(surfaceDefaults: UserDefaults? = .standard, listed: Bool = true) {
+        self.listed = listed
         // A nil store lets a test exercise the switch without starting lookups in other windows.
         self.surfaceDefaults = surfaceDefaults
         surfaceEnabled = surfaceDefaults?.bool(forKey: Self.showSurfaceKey) ?? false
@@ -929,6 +940,7 @@ final class ViewerModel: ObservableObject {
         timer.tolerance = 0.3
         RunLoop.main.add(timer, forMode: .common)
         watcher = timer
+        guard listed else { return }
         Self.all.append(self)
         if !Self.pending.isEmpty {
             let url = Self.pending.removeFirst()
@@ -1116,7 +1128,7 @@ final class ViewerModel: ObservableObject {
     }
 
     func open(url: URL) {
-        if let other = Self.holder(of: url, except: self) {
+        if listed, let other = Self.holder(of: url, except: self) {
             other.window?.makeKeyAndOrderFront(nil)
             return
         }
@@ -1309,8 +1321,8 @@ final class ViewerModel: ObservableObject {
     }
 
     private func noteRecent(_ url: URL) {
-        // Test runs are started with -skipRecents YES, so they leave the list alone.
-        if UserDefaults.standard.bool(forKey: "skipRecents") { return }
+        // Test runs and Quick Look previews leave the list alone.
+        if UserDefaults.standard.bool(forKey: Self.skipRecentsKey) { return }
         Self.keep(Self.recents(recentFiles, opening: url))
     }
 

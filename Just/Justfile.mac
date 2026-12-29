@@ -16,6 +16,11 @@ mac *args:
     recipe = "build"
     help = "Build and sign GPeeks.app without launching it."
 
+    [Development.quicklook]
+    recipe = "quicklook"
+    args = "<file>"
+    help = "Build GPeeks.app and show its Quick Look preview of a GPX file."
+
     [Tests.test]
     recipe = "test"
     args = "[args...]"
@@ -115,6 +120,22 @@ _open file="" language="":
         set -- "$@" --args -AppleLanguages "({{ language }})"
     fi
     open -a "{{ app }}" "$@"
+
+# Registers the build's Quick Look extension and shows its preview of a file.
+[private]
+quicklook file: build
+    #!/bin/sh
+    set -eu
+    extension="{{ app }}/Contents/PlugIns/QuickLook.appex"
+    # After a rebuild, the first pluginkit -a only drops the record of the build before.
+    for attempt in 1 2 3; do
+        pluginkit -a "$extension"
+        if pluginkit -m -i app.gpeeks.GPeeks.QuickLook | grep -q 'QuickLook('; then
+            break
+        fi
+    done
+    qlmanage -r >/dev/null 2>&1
+    qlmanage -p {{ quote(file) }} >/dev/null 2>&1
 
 [private]
 benchmark-file file:

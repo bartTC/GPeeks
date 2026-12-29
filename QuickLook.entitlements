@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- macOS loads an app extension only when it is sandboxed. -->
+    <key>com.apple.security.app-sandbox</key><true/>
+    <key>com.apple.security.files.user-selected.read-only</key><true/>
+    <!-- The sandbox of a Quick Look preview (/System/Library/Sandbox/Profiles/quicklook-preview.sb)
+         has neither the rules MapKit needs nor those for the network, and takes no notice of
+         com.apple.security.network.client. It does take rules of an extension's own. These two
+         are the ones the sandbox of an ordinary app has for MapKit and for the network; with
+         the first alone MapKit draws neither the map nor the track. -->
+    <key>com.apple.security.temporary-exception.sbpl</key>
+    <array>
+        <string>(geoservices)</string>
+        <string>(network-client)</string>
+    </array>
+</dict>
+</plist>

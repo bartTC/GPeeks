@@ -55,6 +55,8 @@ project.
 - **A route plan**: the route as a text to take along on the phone.
 - **Pictures**: the map or the elevation profile as a picture file, always at
   the same size, of what the window shows.
+- **Quick Look**: the route on the map with its waypoints, for a GPX file
+  selected in the Finder, at the space bar.
 
 ## What it does not do
 

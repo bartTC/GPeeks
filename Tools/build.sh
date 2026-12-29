@@ -62,12 +62,30 @@ if xcrun --find actool >/dev/null 2>&1; then
 else
     echo "warning: no actool (full Xcode needed): the app has the generic icon" >&2
 fi
+if [ "$APP" = GPeeks.app ]; then
+    # The Quick Look preview is an app extension, and its binary is the app's own: main.swift starts
+    # the extension where it finds itself inside one. GPeeksTest.app has none, so that macOS knows
+    # one preview for GPX files and not two.
+    EXT="$APP/Contents/PlugIns/QuickLook.appex"
+    mkdir -p "$EXT/Contents/MacOS" "$EXT/Contents/Resources"
+    cp "$APP/Contents/MacOS/GPeeks" "$EXT/Contents/MacOS/GPeeksQuickLook"
+    cp QuickLook.plist "$EXT/Contents/Info.plist"
+    for key in CFBundleShortVersionString CFBundleVersion; do
+        plutil -replace "$key" -string "$(plutil -extract "$key" raw "$APP/Contents/Info.plist")" \
+            "$EXT/Contents/Info.plist"
+    done
+    # The texts on the map are looked up in the bundle of the extension, not in that of the app.
+    cp -R Resources/. "$EXT/Contents/Resources/"
+fi
 if [ -n "$RELEASE" ]; then
     # What is published has its icon.
     if [ ! -f "$APP/Contents/Resources/Assets.car" ]; then
         echo "a release needs the app icon, and so full Xcode" >&2
         exit 1
     fi
+    # The extension is signed before the app, whose signature covers it.
+    codesign --force --options runtime --timestamp --entitlements QuickLook.entitlements \
+        --sign "${SIGN_IDENTITY:-Developer ID Application}" "$EXT"
     # The hardened runtime and a secure timestamp are what notarization asks for. The entitlement
     # lets GPeeks still send a route plan to Notes by Apple Events, which the runtime would block.
     codesign --force --options runtime --timestamp --entitlements GPeeks.entitlements \
@@ -75,6 +93,9 @@ if [ -n "$RELEASE" ]; then
     codesign --verify --strict --verbose=2 "$APP"
     echo "Built $APP $RELEASE ($BUILD) for $(lipo -archs "$APP/Contents/MacOS/GPeeks")"
     exit 0
+fi
+if [ "$APP" = GPeeks.app ]; then
+    codesign --force --sign - --entitlements QuickLook.entitlements "$EXT"
 fi
 codesign --force --sign - "$APP"
 echo "Built $APP"

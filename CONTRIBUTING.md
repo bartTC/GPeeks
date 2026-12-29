@@ -211,9 +211,10 @@ in `Fixtures/` the archive.
 `Fixtures/` is for trying things by hand as much as for the tests.
 `Fixtures/README.md` says what each file is and what to look at;
 `FixtureFilesTests` opens every one, all the way to the map, and says what
-GPeeks is to make of it. A situation that showed a bug, or that was tried by
-hand, becomes a file there: add it to `make.py`, run `just gpx generate`, and
-say in the test what is expected.
+GPeeks is to make of it; `QuickLookPreviewTests` holds each in a Quick Look
+preview beside the same file in a window. A situation that showed a bug, or that
+was tried by hand, becomes a file there: add it to `make.py`, run
+`just gpx generate`, and say in the test what is expected.
 
 `just gpx open <name>` opens a copy in a folder of its own, so that what GPeeks
 saves does not go into `Fixtures/`. A fixture opened some other way is written
@@ -373,10 +374,10 @@ The tag starts `.github/workflows/release.yml`, five jobs one after the other:
    warns: the release is out by then.
 
 A pull request that changes what builds a release (the workflow, `build.sh`,
-`dmg.sh`, `notarize.sh`, the entitlements) is a rehearsal: it builds, signs and
-notarizes with the version in `Info.plist` and keeps `GPeeks.dmg` as an artifact
-of the run, without publishing anything. So is a run by hand of a branch
-(Actions › Release › Run workflow).
+`dmg.sh`, `notarize.sh`, the entitlements, `QuickLook.plist`) is a rehearsal: it
+builds, signs and notarizes with the version in `Info.plist` and keeps
+`GPeeks.dmg` as an artifact of the run, without publishing anything. So is a run
+by hand of a branch (Actions › Release › Run workflow).
 
 The workflow needs these secrets of the repository:
 
@@ -497,6 +498,13 @@ English, to be translated.
 `just mac build`
 
 : Only builds `GPeeks.app` (`Tools/build.sh`).
+
+`just mac quicklook file.gpx`
+
+: Builds `GPeeks.app`, registers its Quick Look extension with macOS and shows
+the preview of the file, as the Finder does at the space bar. macOS uses one
+copy of the extension, so previews in the Finder come from this build until
+another copy of GPeeks is registered.
 
 `just gpx open <name>`
 

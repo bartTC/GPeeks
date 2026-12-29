@@ -270,6 +270,10 @@ struct GPeeksApp: App {
     }
 }
 
+// Inside GPeeks.app/Contents/PlugIns/QuickLook.appex this binary is the Quick Look extension and
+// not the app: Tools/build.sh puts a copy of it there.
+if QuickLookPreview.isExtension { QuickLookPreview.runExtension() }
+
 // `GPeeks --stats file.gpx` prints what the parser found, without opening a window.
 let arguments = CommandLine.arguments
 if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > flag + 1 {

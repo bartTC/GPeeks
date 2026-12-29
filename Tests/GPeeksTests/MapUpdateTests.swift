@@ -37,10 +37,11 @@ extension AllTests {
             var panelInset: CGFloat = 0
             var supply: [SupplyPlace] = []
             var kind = MapKind.standard
+            var relief = true
 
             var view: TrackMapView {
                 TrackMapView(
-                    track: track, loadCount: loadCount, fitCount: fitCount, kind: kind, units: units,
+                    track: track, loadCount: loadCount, fitCount: fitCount, kind: kind, relief: relief, units: units,
                     timeZone: TimeZone(identifier: "Europe/Berlin")!, colorByGrade: colorByGrade,
                     gradeSpans: gradeSpans, surfaceSpans: surfaceSpans, climbs: climbs, waypoints: waypoints,
                     waypointVersion: waypointVersion, stageNumbers: stageNumbers, finishCutoff: finishCutoff,
@@ -471,6 +472,29 @@ extension AllTests {
             #expect(!container.map.isPitchEnabled && !container.map.showsPitchControl)
             #expect(container.map.camera.pitch == 0)
             #expect(update() == .none)
+        }
+
+        /// Apple's maps without their relief, as a Quick Look preview shows them: flat, not to be
+        /// tilted, and without the control for it. Nothing on the map is touched by the change, and
+        /// with the relief the map can be tilted again.
+        @Test mutating func aMapWithoutItsRelief() {
+            let map = container.map
+            #expect(map.preferredConfiguration.elevationStyle == .realistic)
+            scene.relief = false
+            #expect(update() == .none)
+            #expect(map.preferredConfiguration is MKStandardMapConfiguration)
+            #expect(map.preferredConfiguration.elevationStyle == .flat)
+            #expect(!map.isPitchEnabled && !map.showsPitchControl)
+            #expect(map.camera.pitch == 0)
+            scene.kind = .satellite
+            _ = update()
+            #expect(map.preferredConfiguration is MKImageryMapConfiguration)
+            #expect(map.preferredConfiguration.elevationStyle == .flat)
+            #expect(!map.isPitchEnabled && !map.showsPitchControl)
+            scene.relief = true
+            _ = update()
+            #expect(map.preferredConfiguration.elevationStyle == .realistic)
+            #expect(map.isPitchEnabled && map.showsPitchControl)
         }
 
         /// The route becomes one on foot: the line gets the colours of the other scale and the

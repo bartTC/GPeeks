@@ -30,17 +30,21 @@ IP address and requests for the visible area. As the view moves along the route,
 those requests may reveal where the route runs. See the
 [privacy policy](https://gpeeks.app/go/privacy).
 
-| For                                                       | What is sent                                                                                     | To                                                            |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| The maps "OpenStreetMap" and "CyclOSM"                    | IP address and the numbers of the map tiles in view                                              | the tile servers of OpenStreetMap and of OpenStreetMap France |
-| The maps "Apple Maps", "Satellite" and "Hybrid"           | IP address and MapKit requests for the visible area                                              | Apple                                                         |
-| Surface and supply                                        | which regions the track runs through, by downloading their extracts                              | Geofabrik                                                     |
-| Heights                                                   | the numbers of the terrain tiles the track runs through, each about 6 km wide                    | Amazon S3                                                     |
-| The time zone                                             | the first point of the track, once for each area of half a degree                                | Apple's geocoder                                              |
-| "Get the skill"                                           | a request for the skill page, without route data                                                 | gpeeks.app, in the browser                                    |
-| [Software updates](external-services.md#software-updates) | A request for version data and, for an available update, the release notes                       | gpeeks.app                                                    |
-| Website, documentation and Mac downloads                  | A request for the selected page without route data                                               | gpeeks.app, in the browser                                    |
-| "Open in Google Maps"                                     | the place of that one waypoint, and for a place of supply its name too, when the user chooses it | Google, in the browser                                        |
+A Quick Look preview of a GPX file, which the Finder shows at the space bar,
+loads Apple Maps for the area of the route in the same way, whether or not
+GPeeks is running.
+
+| For                                                                       | What is sent                                                                                     | To                                                            |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| The maps "OpenStreetMap" and "CyclOSM"                                    | IP address and the numbers of the map tiles in view                                              | the tile servers of OpenStreetMap and of OpenStreetMap France |
+| The maps "Apple Maps", "Satellite" and "Hybrid", and a Quick Look preview | IP address and MapKit requests for the visible area                                              | Apple                                                         |
+| Surface and supply                                                        | which regions the track runs through, by downloading their extracts                              | Geofabrik                                                     |
+| Heights                                                                   | the numbers of the terrain tiles the track runs through, each about 6 km wide                    | Amazon S3                                                     |
+| The time zone, in the app and in a Quick Look preview                     | the first point of the track, once for each area of half a degree                                | Apple's geocoder                                              |
+| "Get the skill"                                                           | a request for the skill page, without route data                                                 | gpeeks.app, in the browser                                    |
+| [Software updates](external-services.md#software-updates)                 | A request for version data and, for an available update, the release notes                       | gpeeks.app                                                    |
+| Website, documentation and Mac downloads                                  | A request for the selected page without route data                                               | gpeeks.app, in the browser                                    |
+| "Open in Google Maps"                                                     | the place of that one waypoint, and for a place of supply its name too, when the user chooses it | Google, in the browser                                        |
 
 Nothing is fetched for the surface, the supply and the heights until the user
 asks for it. Without saved surface matches, GPeeks checks the local cache and
@@ -129,6 +133,13 @@ each change where "Save all changes to the GPX file immediately" is on.
 [The GPeeks file format](file-format.md) says what stands in the file, and
 [Opening and saving a GPX file on the Mac](reading-and-writing-gpx.md#what-a-save-changes)
 what a save changes and what it leaves alone. Nothing is written next to it.
+
+### The Quick Look preview: `~/Library/Containers/app.gpeeks.GPeeks.QuickLook`
+
+macOS makes this folder for the sandbox the preview runs in. A preview reads
+none of what GPeeks keeps and keeps its own there: the time zones found, the
+sport and its numbers of the files previewed, and what MapKit caches. The folder
+can be deleted at any time; macOS makes it again for the next preview.
 
 ### The socket for assistants: `~/Library/Application Support/GPeeks`
 
