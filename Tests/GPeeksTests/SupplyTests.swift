@@ -99,11 +99,9 @@ extension AllTests {
 
         @Test func onATrackThatPassesTwiceThePlaceIsAtTheNearerPass() throws {
             // Out along the equator and back 0.004° further north, 2 km in all.
-            let back: [SupplyLoader.TrackPlace] = (0...10).map {
-                (
-                    latitude: 0.004, longitude: 0.01 - Double($0) * 0.001,
-                    distance: (0.011 + Double($0) * 0.001) * Self.degree
-                )
+            let back: [SupplyLoader.TrackPlace] = (0...10).map { (step: Int) -> SupplyLoader.TrackPlace in
+                let west = Double(step) * 0.001
+                return (latitude: 0.004, longitude: 0.01 - west, distance: (0.011 + west) * Self.degree)
             }
             let near = try #require(SupplyLoader.placed([Self.place(1, 0.003, 0.002)], along: Self.line + back).first)
             #expect(abs(near.distance - 0.019 * Self.degree) < 1e-6)

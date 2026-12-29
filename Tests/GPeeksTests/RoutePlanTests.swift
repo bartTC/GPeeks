@@ -76,11 +76,11 @@ extension AllTests {
             let checkpoint = try #require(model.routePlan).timeline[2]
             let distance = try #require(checkpoint.distance)
             let arrival = try #require(model.clockTime(at: distance))
-            #expect(
-                checkpoint.facts.suffix(4) == [
-                    "Arrival " + model.clock(arrival), "Cut-off " + model.clock(cutoff), "Stop 30 min",
-                    "Departure " + model.clock(arrival.addingTimeInterval(1_800)),
-                ])
+            let expected: [String] = [
+                "Arrival " + model.clock(arrival), "Cut-off " + model.clock(cutoff), "Stop 30 min",
+                "Departure " + model.clock(arrival.addingTimeInterval(1_800)),
+            ]
+            #expect(Array(checkpoint.facts.suffix(4)) == expected)
         }
 
         /// The finish's cut-off is the last fact of the finish, under the name it has in the
