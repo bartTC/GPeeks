@@ -555,11 +555,7 @@ def work(  # noqa: PLR0913
 
 def notes(folder: pathlib.Path, run: Run) -> str:
     """Return the text of the page on GitHub, as Tools/release.py of the checkout writes it."""
-    arguments = (
-        ["preview", run.name.removeprefix("preview-")]
-        if run.mode == "preview"
-        else ["notes", str(run.version)]
-    )
+    arguments = ["preview"] if run.mode == "preview" else ["notes", str(run.version)]
     made = subprocess.run(
         [sys.executable, "-I", "Tools/release.py", *arguments],
         cwd=folder,
@@ -796,7 +792,11 @@ def publishing(run: Run) -> tuple[str, ...]:
     kind = "pre-release" if run.mode == "preview" else "release"
     return (
         *(("Delete the earlier preview of today on GitHub",) if run.replaces else ()),
-        f"Push main and the tag {run.tag} to GitHub",
+        (
+            f"Move main to the release commit and push it with the tag {run.tag} to GitHub"
+            if run.cut
+            else f"Push main and the tag {run.tag} to GitHub"
+        ),
         f"Publish a {kind} page on GitHub with GPeeks.dmg",
         *(
             ("Call the deploy hooks: Cloudflare builds what they stand for anew",)
@@ -814,11 +814,7 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
         "dry-run": "Dry run: tests and build, nothing is published",
     }
     display.say(f"\n[bold]{kinds[run.mode]}[/]")
-    if run.cut:
-        display.say(
-            f"The release commit {commit[:7]} is made in the copy; main is untouched."
-        )
-    else:
+    if not run.cut:
         display.say(f"Commit {commit[:7]}.")
     if run.replaces:
         display.say(f"The preview {run.tag} on GitHub will be replaced.")
@@ -826,9 +822,18 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
     after = (
         (f"Copy GPeeks.dmg to {pathlib.Path(__file__).resolve().parent.parent}",)
         if run.mode == "dry-run"
-        else ("One question: publish?", *publishing(run))
+        else ("Question: Publish Yes or No", *publishing(run))
     )
     display.say("[bold]What happens[/]")
+    if run.cut:
+        display.say("  [bold]Release commit[/]")
+        display.say(
+            f"   [green]✓[/]  CHANGELOG.md: what was under Unreleased is the section {run.version}"
+        )
+        display.say(f"   [green]✓[/]  Info.plist: the version is {run.version}")
+        display.say(
+            f"   [green]✓[/]  Committed as {commit[:7]} in the copy, not yet on main"
+        )
     outline(display, STEPS)
     display.say("  [bold]Then[/]" if run.mode == "dry-run" else "  [bold]Publish[/]")
     for line in after:

@@ -10,9 +10,8 @@ release.py notes 1.0   prints the text of the page of the release: how to instal
                        section [1.0] under "Changelog", its changes grouped by kind and without their dates.
                        Refuses where the section is missing or has no entry, or Info.plist has another
                        version: a release whose three places disagree is not made.
-release.py preview 2026-12-29
-                       prints the text of the page of a preview built on that day: that it is no
-                       release, how to install it, and what is under [Unreleased].
+release.py preview     prints the text of the page of a preview: how to install GPeeks, map privacy,
+                       and what is under [Unreleased].
 release.py version     prints the version in Info.plist.
 
 The files are those of the repository; ROOT in the environment names another folder, for trying it on
@@ -31,7 +30,6 @@ from typing import NoReturn
 REPOSITORY = "https://github.com/bartTC/GPeeks"
 NUMBERS = r"\d+\.\d+(?:\.\d+)?"
 VERSION = re.compile(rf"^{NUMBERS}$")
-DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # A section runs to the next heading of its level or above, the links at the end, or the end of the file.
 END = r"(?=^#{2,3} |^\[[^\]]+\]: |\Z)"
 # The lines of Info.plist, read and written by hand: plutil would write the whole file anew.
@@ -165,20 +163,20 @@ def changes_of(section_text: str) -> tuple[str, str]:
     return text[: first.start()], by_kind(text[first.start() :])
 
 
-def preview(changelog: str, plist: str, day: str) -> str:
-    """Return the text of the page of a preview: what it is, how to install it, map privacy, what is unreleased."""
+def preview(changelog: str, plist: str) -> str:
+    """
+    Return the text of the page of a preview: how to install it, map privacy, what is unreleased.
+
+    That it is a preview and of which day is in its title and in the pre-release label of GitHub.
+    """
     version = plist_version(plist)
     unreleased = section(changelog, "Unreleased")
     summary, changes = changes_of(unreleased.group(1)) if unreleased else ("", "")
-    what = (
-        f"A preview of GPeeks, built on {day} from the main branch, after GPeeks {version}. "
-        "It is not a release: the website does not list it, and GPeeks does not offer it as an update."
-    )
     listed = (
         summary + changes
     ).strip() or "No changes are listed in the changelog yet."
     return (
-        f"{what}\n\n{install(minimum_system(plist))}\n\n{PRIVACY}\n\n"
+        f"{install(minimum_system(plist))}\n\n{PRIVACY}\n\n"
         f"## Changes since GPeeks {version}\n\n{listed}\n"
     )
 
@@ -251,10 +249,8 @@ def main() -> None:
             print(plist_version(PLIST.read_text()))
         case ["cut" | "notes" as command, version]:
             run(command, version)
-        case ["preview", day]:
-            if not DAY.match(day):
-                fail(f"a day is written as 2026-12-29, not {day}")
-            sys.stdout.write(preview(CHANGELOG.read_text(), PLIST.read_text(), day))
+        case ["preview"]:
+            sys.stdout.write(preview(CHANGELOG.read_text(), PLIST.read_text()))
         case _:
             fail(__doc__.strip())
 
