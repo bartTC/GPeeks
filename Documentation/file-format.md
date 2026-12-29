@@ -432,18 +432,31 @@ Their midpoints at about 50 m and 150 m give Asphalt and Dirt. Each span
 includes `from` and excludes `to`. A midpoint on a boundary takes the next
 class. The last stretch supplies the class at the finish.
 
-- `unit` must be `m`. There must be 1 to 20,000 direct `span` children with no
-  child elements. Each boundary has 1 to 15 ASCII decimal digits. The first span
-  starts at zero. Each span has positive length and starts at the previous end.
-  The final end must equal the rounded track length, at least 1 m.
-- `kind` is `asphalt`, `compacted`, `gravel`, `cobbles`, `dirt` or `unknown`.
-  Each calculation stretch takes the class at its midpoint. The number of
+`gpeeks:surface` has these attributes:
+
+| Attribute | Value                              | Written | Meaning                                         |
+| --------- | ---------------------------------- | ------- | ----------------------------------------------- |
+| `unit`    | `m`                                | always  | the unit of every boundary: metres              |
+| `track`   | eight lowercase hexadecimal digits | always  | the checksum of the track the matches belong to |
+
+Each `gpeeks:span` has these:
+
+| Attribute | Value                                                          | Written | Meaning                         |
+| --------- | -------------------------------------------------------------- | ------- | ------------------------------- |
+| `from`    | whole metres: 1 to 15 ASCII decimal digits                     | always  | where the span starts, included |
+| `to`      | whole metres: 1 to 15 ASCII decimal digits                     | always  | where the span ends, excluded   |
+| `kind`    | `asphalt`, `compacted`, `gravel`, `cobbles`, `dirt`, `unknown` | always  | the class of ground on the span |
+
+- There must be 1 to 20,000 direct `span` children with no child elements. The
+  first span starts at zero. Each span has positive length and starts at the
+  previous end. The final end must equal the rounded track length, at least 1 m.
+- Each calculation stretch takes the class at its midpoint. The number of
   stretches is the distance in metres divided by 100, rounded down and limited
   to 1 through 20,000.
-- `track` is an eight-digit lowercase hexadecimal checksum. Starting at
-  2166136261, process each nonempty segment in route order. Take its point
-  count, then the latitude and longitude of each point in order, leaving out one
-  without a valid latitude and longitude. Convert each coordinate to
+- The checksum in `track` is worked out like this. Starting at 2166136261,
+  process each nonempty segment in route order. Take its point count, then the
+  latitude and longitude of each point in order, leaving out one without a valid
+  latitude and longitude. Convert each coordinate to
   `floor(degrees × 1,000,000 + 0.5)`. For each count or coordinate, XOR the
   current value with the low 32 bits of that integer (two’s complement for a
   negative one), multiply by 16777619 and keep the low 32 bits. Heights do not
@@ -541,17 +554,27 @@ So a hidden waypoint is no `<wpt>`:
 </metadata>
 ```
 
-- `lat`, `lon`, `name` and `kind` are always written. Without a place on Earth
-  in `lat` and `lon` the element is skipped on reading.
-- `ele` and `desc` stand for `<ele>` and `<desc>`.
-- Optional `xml` is the original `<wpt>` text encoded as UTF-8 Base64, including
+| Attribute  | Value                                       | Written                                | Meaning                                                                         |
+| ---------- | ------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------- |
+| `lat`      | place                                       | always                                 | the latitude                                                                    |
+| `lon`      | place                                       | always                                 | the longitude                                                                   |
+| `ele`      | height                                      | when the waypoint has a height         | stands for `<ele>`                                                              |
+| `name`     | text                                        | always                                 | the plain name: there is no `label` and no `<cmt>`                              |
+| `desc`     | text                                        | when the waypoint has a note           | stands for `<desc>`                                                             |
+| `kind`     | one of [the kinds](#the-kinds)              | always                                 | what the waypoint is                                                            |
+| `cutoff`   | time                                        | when the waypoint has a cut-off        | as in `gpeeks:waypoint`                                                         |
+| `stop`     | whole minutes, above 0                      | when the waypoint has a planned stop   | as in `gpeeks:waypoint`                                                         |
+| `distance` | number: metres from the start, two decimals | for a selected position                | as in `gpeeks:waypoint`                                                         |
+| `stage`    | `true` or `false`                           | where the kind does not decide         | as in `gpeeks:waypoint`; it is kept and counts again once the waypoint is shown |
+| `sym`      | text                                        | when the waypoint came with one        | as in `gpeeks:waypoint`                                                         |
+| `xml`      | Base64                                      | when the waypoint was a `<wpt>` before | the original `<wpt>`, kept while the waypoint is hidden                         |
+
+- One element for each hidden waypoint. Without a place on Earth in `lat` and
+  `lon` the element is skipped on reading.
+- `xml` is the original `<wpt>` text encoded as UTF-8 Base64, including
   inherited namespace declarations. It preserves links, time stamps and foreign
   extensions while hidden. When shown again, this original is patched with the
   current GPeeks fields. Treat it as opaque data; it is not shown on a device.
-- `distance`, `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`.
-  `stage` is kept and counts again once the waypoint is shown.
-- The name is the plain one: there is no `label` or `<cmt>`.
-- One element for each hidden waypoint.
 
 With `includehidden="true"` in
 [the settings of the route](#the-settings-of-the-route) a hidden waypoint is a
@@ -716,6 +739,46 @@ assumes is in
 
 : GPeeks 1.0 ignores the matches and can produce a different estimate. It
 preserves the block when editing settings or waypoints.
+
+## The schemas
+
+`Documentation/schemas/` has an XML Schema (XSD 1.0) for each of the two
+namespaces. They declare the elements, attributes and values of this article in
+a form a program can check.
+
+**File**
+
+: **Declares**
+
+`gpeeks-gpx-1.xsd`
+
+: The six elements of `urn:gpeeks:gpx:1`.
+
+`gpeeks-compatibility-1.xsd`
+
+: `gpeeks:compatibility` in `urn:gpeeks:compatibility:1`.
+
+`gpx-file.xsd`
+
+: Nothing of its own. It takes any GPX 1.1 file and has a validator check each
+GPeeks element in it against the other two.
+
+`just gpx validate route.gpx` checks a file and names each element that does not
+fit. Any validator for XSD 1.0 can use `gpx-file.xsd` as well. It lets an
+element pass that has a GPeeks namespace and a name neither schema declares; the
+command reports that too.
+
+- **The schemas describe what a writer writes.** A reader takes more: a value a
+  schema rejects, such as a `kind` no reader knows or a `cutoff` without an
+  offset, is read as not given.
+- **A file that passes need not be a correct plan.** A schema of this kind
+  cannot say where an element stands or how often, that its namespace is
+  declared on the element itself, that the spans follow each other without a
+  gap, that the checksum fits the track, which settings go with which sport, or
+  which level a plan needs. Those rules are in this article alone.
+- **Nothing of GPX itself is checked**, and nothing another program added.
+- **No file names a schema.** A writer writes no `xsi:schemaLocation`, and the
+  two namespaces are names, not addresses.
 
 ## Code reference
 

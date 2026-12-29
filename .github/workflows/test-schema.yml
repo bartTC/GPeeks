@@ -1,0 +1,77 @@
+# Checks the schemas of the GPeeks file format, in Documentation/schemas. They
+# declare every element, attribute and value that GPeeks adds to a GPX file, in
+# a form a program can check.
+#
+# - The files in Fixtures pass, except those made to be wrong. Each of these
+#   fails for as many values as it was made wrong in.
+# - What the two scripts of the skill write passes, for every kind of waypoint,
+#   sport, bike and device they know.
+# - The tables in Documentation/file-format.md name the same attributes and
+#   values as the schemas, so that neither is changed without the other.
+#
+# What the Mac app writes is checked in Test Mac, by GPXSchemaTests: that needs
+# the code of the app.
+#
+# The job needs only Python and uv, which fetches the validator, so it takes
+# seconds.
+#
+# Overview
+# ========
+#
+#     ┌────────────────────────────────────────────────┐
+#     │  Push to main, pull request   if `paths` match │
+#     │  Run by hand                  always           │
+#     └───────────────────────┬────────────────────────┘
+#                             ▼
+#     ┌────────────────────────────────────────────────┐
+#     │  schema (Linux)                                │
+#     │                                                │
+#     │  Tests/test_schema.py                          │
+#     │  ├─ a plan made wrong in one value fails once  │
+#     │  ├─ the fixtures                               │
+#     │  ├─ what the skill writes                      │
+#     │  └─ the tables of the article                  │
+#     └────────────────────────────────────────────────┘
+#
+# Run it locally
+# ==============
+# - just gpx schema-test:        runs the same checks
+# - just gpx validate route.gpx: checks one file
+name: Test Schema
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - .github/workflows/test-schema.yml
+      - Contrib/Skills/gpeeks/**
+      - Documentation/file-format.md
+      - Documentation/schemas/**
+      - Fixtures/**
+      - Tests/GPXFixtures.json
+      - Tests/test_schema.py
+      - Tools/validate-gpx.py
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  schema:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Hold the schemas against the fixtures, the skill and the article
+        run: python3 -I Tests/test_schema.py

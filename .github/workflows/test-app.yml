@@ -4,7 +4,8 @@
 # - The tests in Tests/GPeeksTests cover reading and saving GPX files, the time
 #   estimate, climbs, waypoints and what the views show. They open no window.
 #   The files in Fixtures are held to values worked out by hand, in
-#   Tests/GPXFixtures.json.
+#   Tests/GPXFixtures.json. What the app writes is held against the schemas in
+#   Documentation/schemas, which uv runs the validator for.
 # - The linter holds the code to the rules in .swift-format.
 # - The test of the release script covers what Tools/release.py makes of the
 #   changelog and Info.plist, so that a mistake shows before a release needs it.
@@ -75,6 +76,9 @@ on:
       - Tools/uitest
       # SavedSurfaceTests compares its cases with the table in this article.
       - Documentation/surface.md
+      # GPXSchemaTests checks what the app writes with this tool and these schemas.
+      - Documentation/schemas/**
+      - Tools/validate-gpx.py
   pull_request:
     paths: *inputs
   workflow_dispatch:
@@ -96,8 +100,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: just
-        run: brew install just
+      # uv runs Tools/validate-gpx.py for GPXSchemaTests.
+      - name: just and uv
+        run: brew install just uv
 
       - name: Toolchain
         run: |

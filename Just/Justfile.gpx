@@ -12,6 +12,15 @@ gpx *args:
     args = "<source.gpx> <output.fit>"
     help = "Convert a timed GPeeks cycling plan to a Garmin FIT course."
 
+    [Schema.validate]
+    recipe = "gpx-validate"
+    args = "<file>..."
+    help = "Check the GPeeks elements of GPX files against the schemas."
+
+    [Schema.schema-test]
+    recipe = "schema-test"
+    help = "Hold the schemas against the fixtures, the skill and the article."
+
     [Fixtures.list]
     recipe = "fixture"
     help = "List the available GPX fixtures."
@@ -96,6 +105,15 @@ parity step="":
         cd Companion && node_modules/.bin/vitest run --config vitest.parity.config.ts "$test.test" ;;
       *) echo "Usage: just gpx parity [swift|companion|compare]" >&2; exit 2 ;;
     esac
+
+[private]
+[positional-arguments]
+gpx-validate *files:
+    @uv run --quiet --script Tools/validate-gpx.py "$@"
+
+[private]
+schema-test:
+    @python3 -I Tests/test_schema.py
 
 [private]
 fixtures:

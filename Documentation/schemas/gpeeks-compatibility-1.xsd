@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The declaration of the minimum reader and writer level in a GPX file with a
+  GPeeks plan. Documentation/file-format.md describes what the levels mean.
+
+  The declaration has a namespace of its own, which stays the same when the
+  elements of the plan change, so that every release can read it.
+
+  XSD 1.0, so that every common validator can read it.
+-->
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="urn:gpeeks:compatibility:1"
+    targetNamespace="urn:gpeeks:compatibility:1" elementFormDefault="qualified">
+
+  <!-- xsd:positiveInteger would also take a sign, spaces and leading zeros,
+       which the readers reject. -->
+  <xsd:simpleType name="level">
+    <xsd:restriction base="xsd:string">
+      <xsd:pattern value="[1-9][0-9]{0,8}"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:element name="compatibility">
+    <xsd:complexType>
+      <xsd:attribute name="createdWith" type="xsd:string"/>
+      <xsd:attribute name="minReader" type="level" use="required"/>
+      <xsd:attribute name="minWriter" type="level" use="required"/>
+    </xsd:complexType>
+  </xsd:element>
+
+</xsd:schema>

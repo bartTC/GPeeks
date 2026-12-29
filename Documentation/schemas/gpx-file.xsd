@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Validates the GPeeks elements in a whole GPX 1.1 file:
+
+      just gpx validate route.gpx
+
+  A validator needs a declaration of the root element. This one stands in for
+  the GPX 1.1 schema and checks nothing of GPX itself: xsd:anyType takes any
+  content and validates each element that one of the imported schemas
+  declares, wherever it stands. An element of a GPeeks namespace that neither
+  schema declares passes here, so Tools/validate-gpx.py looks for those by
+  name.
+-->
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="http://www.topografix.com/GPX/1/1" elementFormDefault="qualified">
+  <xsd:import namespace="urn:gpeeks:gpx:1" schemaLocation="gpeeks-gpx-1.xsd"/>
+  <xsd:import namespace="urn:gpeeks:compatibility:1" schemaLocation="gpeeks-compatibility-1.xsd"/>
+  <xsd:element name="gpx" type="xsd:anyType"/>
+</xsd:schema>

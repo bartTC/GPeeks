@@ -85,8 +85,8 @@ file format.
 
 the file format
 
-: `Documentation/file-format.md` and `Contrib/Skills/gpeeks` (the skill's text
-and its two scripts)
+: `Documentation/file-format.md`, the schemas in `Documentation/schemas` and
+`Contrib/Skills/gpeeks` (the skill's text and its two scripts)
 
 the FIT course for a Garmin Edge (`FITCourse.swift`)
 
@@ -295,6 +295,10 @@ just mac ui stop
 - [Test Skill](.github/workflows/test-skill.yml) checks the ZIP, versioning and
   both GPX scripts with Python. Run `just skill zip` after editing the skill,
   then `just skill test` to check the download.
+- [Test Schema](.github/workflows/test-schema.yml) holds the schemas of the file
+  format against the fixtures, what the skill writes and the tables of
+  [the format reference](Documentation/file-format.md#the-schemas), as
+  `just gpx schema-test` does. What the Mac writes is checked in Test Mac.
 - A comment says why something is so, or what cannot be seen from the code.
   `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass that
   keeps naming, structure and comments alike.
@@ -512,6 +516,11 @@ without changing the input.
 `just gpx stats file.gpx`
 
 : What the parser makes of a file, without a window.
+
+`just gpx validate file.gpx`
+
+: Checks the GPeeks elements of a file against the schemas in
+`Documentation/schemas` and names each that does not fit.
 
 `just mac test [args...]`
 
