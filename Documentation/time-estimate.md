@@ -12,22 +12,30 @@ The result is a planning estimate. The models have not been checked against
 recorded rides, walks or runs. Wind, technical terrain and other conditions can
 make the actual time differ. [Saved surface matches](surface.md) apply from the
 first estimate. Without them, the estimate can change when local matches become
-available. Unknown ground counts as asphalt on a bike and firm ground on foot.
+available. Unknown ground counts as asphalt on a bike and as firm ground on
+foot. Firm ground is asphalt, compacted ground and cobbles & paving; gravel and
+dirt are slower on foot.
 
 ## Settings of the estimate
 
 ### Cycling
 
 - **Power, weight and bike type** determine the speed the model expects on each
-  gradient.
-- **Fatigue** reduces the available power as riding time passes.
-- **Maximum speed** limits downhill speed; steep descents reduce it further.
-- **Offset** adds a correction in km/h to the speed on every stretch.
+  gradient. Power is in watts, 150 W at first. Weight, the mass in the formula
+  below, is that of rider, bike and luggage: 90 kg at first. The bike type is
+  one of four kinds, each with its own drag area and rolling resistance; a
+  gravel bike at first.
+- **Fatigue** reduces the available power as riding time passes: by 1 % of the
+  starting power per hour ridden at first, and to 60 % of it at most.
+- **Maximum speed** limits downhill speed, 45 km/h at first; on descents steeper
+  than 8 % the bike runs at 70 % of it.
+- **Offset** adds a correction in km/h to the speed on every stretch, 0 km/h at
+  first. It belongs to the route and is not taken over from another file.
 
 ### Hiking and running
 
-- **Speed on flat, firm ground** is the starting speed. For hiking it is set in
-  km/h, for running as a pace, in minutes and seconds per kilometre or mile.
+- **Speed on the flat** is the starting speed. For hiking it is set in km/h, for
+  running as a pace, in minutes and seconds per kilometre or mile.
 - **Maximum ascent per hour** limits how quickly height is gained uphill. It is
   a ceiling, not the average ascent rate of the whole route: gentle sections can
   keep the average below it.
@@ -35,24 +43,25 @@ available. Unknown ground counts as asphalt on a bike and firm ground on foot.
 - **Offset** adds a correction in km/h to the speed on every stretch.
 
 What a route on foot starts from until the user sets something, and then from
-what was last set for that sport in any file:
+what was last set for that sport in any file, except the offset, which starts at
+0 km/h in every file:
 
 | Setting                       | Hiking                                         | Running                        |
 | ----------------------------- | ---------------------------------------------- | ------------------------------ |
 | Speed on the flat             | 4.5 km/h                                       | 10 km/h, a pace of 6:00 min/km |
 | Maximum ascent per hour       | 300 m                                          | 600 m                          |
-| Breaks per hour               | 0 min                                          | 0 min                          |
+| Stopped time per hour         | 0 min                                          | 0 min                          |
 | Speed lost per hour (fatigue) | 1 %                                            | 1 %                            |
 | Offset                        | 0 km/h, and never taken over from another file | the same                       |
 
-## From movement time to arrival time
+## From moving time to arrival time
 
-For every sport, **breaks per hour** adds an allowance for unplanned pauses.
-**Planned stops** belong to waypoints, such as a meal or a sleep. With a start
-time, GPeeks adds these to the movement time to get the arrival time.
+For every sport, **Stopped time per hour** adds an allowance for unplanned
+pauses. **Planned stops** belong to waypoints, such as a meal or a sleep. With a
+start time, GPeeks adds these to the moving time to get the arrival time.
 
-For example, 4 hours in motion, 10 minutes of breaks per hour and a 30-minute
-planned stop before the finish give:
+For example, 4 hours in motion, 10 minutes of stopped time per hour and a
+30-minute planned stop before the finish give:
 
 ```text
 4:00 + 0:40 + 0:30 = 5:10 elapsed
@@ -64,7 +73,7 @@ times after its waypoint; arrival at that waypoint is before the stop.
 See [Times of day, daylight and stages](times-and-daylight.md) for the full
 calculation, cut-offs, time zones and night-time travel.
 
-## How movement time is calculated
+## How moving time is calculated
 
 GPeeks divides the track into stretches of about 100 m, estimates a speed for
 each and adds up the time needed to cover them. Gradient, fatigue and known
@@ -89,8 +98,8 @@ power · drivetrain = ½ · air density · drag area · v³ + mass · g · (slop
   on steep descents.
 - **Offset**: the rider's own correction in km/h is added last, on every
   stretch.
-- Breaks per hour of riding and planned stops at waypoints are added to the
-  riding time; they are not part of this model (see
+- The model gives riding time only. The stopped time per hour of riding and
+  planned stops at waypoints are added to it afterwards (see
   [Times of day, daylight and stages](times-and-daylight.md)).
 
 There is no wind, no drafting, no altitude, and no time lost in corners or at
@@ -123,9 +132,13 @@ fatigue, surface and offset:
 
 ```text
 v = speed on the flat · fatigue · e^(−3.5 · |slope + 0.05|) / e^(−3.5 · 0.05) · surface factor
-uphill: v = min(v, maximum ascent per hour · fatigue / slope)
+uphill: v = min(v, maximum ascent per hour / 1000 · fatigue / slope)
 v = v + offset
 ```
+
+Here v is in km/h, the maximum ascent per hour in metres, fatigue the share that
+is left (1 at the start), and slope the gradient as rise over run, so that 20 %
+is 0.20. Dividing the ascent by 1000 turns it into km/h.
 
 - **The gradient rule** is the shape of Tobler's hiking function (Waldo Tobler,
   1993: 6 · e^(−3.5 · |slope + 0.05|) km/h, slope as rise over run). Its own 5
@@ -138,8 +151,10 @@ v = v + offset
   Uphill a stretch is walked no faster than that allows, so at 300 m an hour a
   stretch at 20 % is walked at 1.5 km/h at most. The curve alone climbs too fast
   on steep ground: at 25 % it leaves 42 % of the speed, which at 4.5 km/h on the
-  flat are 470 m of height an hour. Downhill there is no such limit: the curve
-  stays under the 500 m an hour that the rule of signposts has for going down.
+  flat are 470 m of height an hour. Downhill there is no such limit. At 4.5 km/h
+  on the flat the curve stays under the 500 m an hour that the rule of DIN 33466
+  for signposts allows for going down, up to a gradient of about 12 %. Steeper
+  than that, the descent is faster than 500 m an hour.
 - **Fatigue** takes a per cent of the speed per hour on the way, down to a
   floor, and the same share of the maximum ascent per hour. On a bike it is the
   power that fades, here the speed itself.
@@ -162,12 +177,14 @@ are not validation against recorded activity.
 ### Hiking example: the ascent limit on the Zugspitze
 
 The fixture `Fixtures/files/settings-hiking.gpx` is a route on foot: 10 km with
-400 m up and 150 m down, at 4.5 km/h on the flat and 350 m an hour, 2:40 h of
-walking; its 8 % do not reach the limit.
+400 m up and 150 m down, at 4.5 km/h on the flat and 350 m an hour, with 1.5 %
+fatigue per hour and an offset of −0.2 km/h: 2:40 h of walking, before the
+breaks. Its steepest stretch has 8 %, below the 12 % from which the limit holds
+at these settings.
 
 What the limit does on a real route, the way up the Zugspitze through the
-Reintal (21.9 km, 2427 m up, routed with BRouter on 9 December 2026; 4 km/h on
-the flat, 1 % fatigue, without the surface):
+Reintal (21.9 km, 2427 m up, routed with BRouter; 4 km/h on the flat, 1 %
+fatigue, without the surface):
 
 | Maximum ascent per hour | Walking time |
 | ----------------------- | ------------ |
@@ -179,9 +196,10 @@ Over the whole way that is 2427 m in 10:05 h, about 240 m an hour: the average
 stays below the limit.
 
 The Alpenverein München & Oberland gives 8 to 10 hours for this way, and the
-rule of DIN 33466 gives 10:45 h on the same file. Without the limit the two
-steep parts above the Reintalangerhütte came out at about 400 m an hour, where
-the times usually given for them are nearer 250 to 300.
+rule of DIN 33466 gives 11:16 h on the same file, with its 220 m of descent.
+Without the limit the two steep parts above the Reintalangerhütte came out at
+about 400 m an hour, where the times usually given for them are nearer 250
+to 300.
 
 ## Reference: formulas, factors and implementation
 
@@ -234,21 +252,21 @@ factor:
 
 - There are no official values for this, and no standard. Published figures are
   single field tests and tyre tests on drums, and they vary widely with tyre,
-  pressure and the state of the path. The factors here were chosen on 8 December
-  2026 to lie within the ranges usually quoted (asphalt about 0.004–0.006, firm
-  gravel about 0.006–0.010, rough gravel and dirt 0.010–0.020 and more). Those
-  ranges are from memory, not looked up in a source, and the factors were not
-  checked against a ride.
+  pressure and the state of the path. The factors are chosen to lie within the
+  ranges usually quoted (asphalt about 0.004–0.006, firm gravel about
+  0.006–0.010, rough gravel and dirt 0.010–0.020 and more). Those ranges are
+  from memory, not looked up in a source, and the factors are not checked
+  against a ride.
 - Only the rolling resistance changes. That a rider also descends more slowly on
   loose ground is not in the model.
 - A stretch without a known surface uses the asphalt value. When a file contains
   no usable matches, a later local match can increase the riding time.
-- The surface of a stretch is that of the nearest way in OpenStreetMap that runs
-  the same direction; where a way has no `surface` tag it is guessed from the
-  kind of road. Wrong there, it is wrong here.
+- The surface of a stretch comes from OpenStreetMap, as [Surface](surface.md)
+  describes. A wrong surface there gives a wrong time here.
 
 What the factors do to the moving time, with each file's own settings
-(`GPeeks --stats file.gpx`, 8 December 2026):
+(`GPeeks --stats file.gpx`), without and with the surface. The table names the
+largest shares of each track:
 
 | Track                   | Surface                              | Without | With    |
 | ----------------------- | ------------------------------------ | ------- | ------- |
@@ -273,12 +291,11 @@ The surface, where it is known, takes a share of the speed:
   runner loses less on gentle gradients and walks the steep ones, which the one
   curve does not tell apart.
 
-- The two surface factors are estimates of this app, chosen on 9 December 2026
-  and checked against nothing. The classes are those made for a bike
-  ([Surface](surface.md)): they say what a way is made of, not how hard it is to
-  walk. What makes a path slow on foot (roots, scree, steps) is rather in
-  OpenStreetMap's `sac_scale` and `trail_visibility`, which GPeeks does not
-  read.
+- The two surface factors are estimates of this app, checked against nothing.
+  The classes are those made for a bike ([Surface](surface.md)): they say what a
+  way is made of, not how hard it is to walk. What makes a path slow on foot
+  (roots, scree, steps) is rather in OpenStreetMap's `sac_scale` and
+  `trail_visibility`, which GPeeks does not read.
 
 - Tobler's own factor for leaving the path, 0.6, is not used: a GPX route is
   taken to follow a way.
@@ -288,7 +305,7 @@ The surface, where it is known, takes a share of the speed:
   running are an estimate of this app.
 
 - With a speed on the flat of 4 km/h and 300 m an hour the limit holds from a
-  gradient of about 12 %.
+  gradient of about 11 %, and at 4.5 km/h from about 9 %.
 
 ### Input limits and storage
 
@@ -327,13 +344,13 @@ stored as `sport`.
   gradient rule for running, nor the surface factors, nor the speeds and the
   maximum ascent per hour a file starts from. The one comparison is the
   Zugspitze above, against times that are published.
-- Kayaking, the third sport of the plan, was dropped. A speed on the water alone
-  would be easy, but what decides the time of a tour by kayak is where the boat
-  is carried and where it is paddled, and the current; none of that is in a GPX
-  file, and GPeeks has no way to mark it. On water there is also no gradient and
-  no surface, so climbs and gradient colours mean nothing there.
+- Kayaking is not modelled. A speed on the water alone would be easy, but what
+  decides the time of a tour by kayak is where the boat is carried and where it
+  is paddled, and the current; none of that is in a GPX file, and GPeeks has no
+  way to mark it. On water there is also no gradient and no surface, so climbs
+  and gradient colours mean nothing there.
 - The factors are not checked against recorded tracks. A track with time stamps
   and a known power would show whether the estimate with the surface is nearer
   to the time taken than the one without.
 - Whether the rolling resistance of the mountain bike, 0.012, already assumes
-  rough ground; then the factor counts it twice.
+  rough ground; then the surface factor counts it twice.

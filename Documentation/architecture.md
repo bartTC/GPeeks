@@ -22,36 +22,45 @@ implementation.
    `ViewerModel.openFromOutside`). A file that is open in another window brings
    that window to the front.
 2. **Reading.** `DocumentReader` runs file access and parsing on a worker queue.
-   The window accepts results only for the current request, and asks again if
-   edits were made while reading. The timer also reads external changes in the
-   background. `GPXLoader.load` (`GPX.swift`) parses the file and returns a
-   `GPXTrack`: the points with their distance from the start, the track in
-   stretches of about 100 m with their gradient, the runs of one gradient band
-   for the map, the waypoints with their place along the track, and the settings
-   the file carries. Original waypoint XML is also retained so hidden and
-   transferred waypoints keep foreign fields.
+   The window accepts a result only for the request that is current. If edits
+   were made while the file was read, it asks whether to discard them. A timer
+   checks the open file once a second for changes made by another program and
+   reads a changed file in the background (see
+   [Saving and the file on disk](#saving-and-the-file-on-disk)).
+   `GPXLoader.load` (`GPX.swift`) parses the file and returns a `GPXTrack`: the
+   points with their distance from the start, the track in stretches of about
+   100 m with their gradient, the runs of one gradient band for the map, the
+   waypoints with their place along the track, and the settings the file
+   carries. Original waypoint XML is also retained, so that hidden waypoints,
+   and waypoints that Replace Track transfers to another file, keep their
+   foreign fields.
 3. **Showing.** `ViewerModel.show` takes the track over and works out what
    follows from it at once: the time estimate (`TimeEstimate`), the climbs and
    descents (`GPXLoader.detectClimbs`), the time zone, and with a start time the
-   dark parts and the sunsets and sunrises.
+   dark spans (`DarkSpan`: dusk, dawn and night, night from 6° below the
+   horizon) and the sun's crossings of the horizon (`SunEvent`).
 4. **What takes longer** comes afterwards, each in a task of its own, and only
    where it is wanted: the surface (`SurfaceLoader`), the places of supply
    (`SupplyLoader`), heights for a file that has none (`ElevationLoader`). Each
-   task remembers `loadCount` as it started; a result that arrives for a file
-   that is no longer the open one is dropped. File and window transitions
-   invalidate the generation and cancel all file tasks, including geocoding.
-   Geocoder results are applied on the MainActor and checked against the
-   generation even after a cache hit.
+   task remembers `loadCount`, the count of the open file, as it started. A
+   result that arrives after the count has moved on is dropped. File and window
+   transitions advance the count and cancel all file tasks, including the
+   time-zone lookup. That lookup takes the time zone at the start from a store
+   of earlier answers, keyed by the place rounded to the nearest half degree
+   (`trackTimeZones`, in UserDefaults). Where the store has no answer, Apple's
+   geocoder is asked, which needs the network. Its answer is applied on the
+   MainActor and dropped if the count has moved on, also when the newer file
+   found its zone in the store.
 5. **Changing.** A view calls the model; the model changes waypoints or
    settings, records a step for undo, and marks the file as changed.
 6. **Saving.** Automatic saves use an immutable `DocumentSave` request and a
-   `DocumentSaveJob` worker. Edits during a write remain dirty; explicit saving
-   and file/window transitions join the worker before changing the document.
-   Explicit saves remain synchronous so discard decisions can depend on their
-   result. `GPXWriter.write` (`GPXWriter.swift`) takes the text of the file on
-   disk and replaces only what GPeeks owns.
-   [Reading and writing the GPX file](reading-and-writing-gpx.md) has the whole
-   of it.
+   `DocumentSaveJob` worker. Edits made during a write leave the document
+   unsaved (`hasUnsavedChanges`); explicit saving and file/window transitions
+   join the worker before changing the document. Explicit saves are synchronous,
+   so a discard decision can depend on their result. `GPXWriter.write`
+   (`GPXWriter.swift`) takes the text of the file on disk and replaces only what
+   GPeeks owns. [Reading and writing the GPX file](reading-and-writing-gpx.md)
+   covers the writer and what it keeps of the file.
 
 ## One model for each window
 
@@ -72,7 +81,7 @@ view is drawn again with it: the progress of loading the map data
 ## Two places for settings
 
 - **Those of the app** are in UserDefaults and are set in the settings window
-  (`SettingsView`), in the toolbar and in the panels: units, the kind of map,
+  (`SettingsView`), in the toolbar and in the panels: units, the selected map,
   what is coloured, what counts as a climb, the device the waypoints are written
   for. A key is a `static let …Key` on the type the setting belongs to, used by
   `@AppStorage` and `UserDefaults` alike.
@@ -86,13 +95,15 @@ How things are drawn is never in the file.
 
 ## Saving and the file on disk
 
-- A change sets `hasUnsavedChanges`. With the setting to save every change
-  immediately, the file is written two seconds after the last change, so that
-  keystrokes and a drag are one writing.
+- A change sets `hasUnsavedChanges`. With the setting "Save all changes to the
+  GPX file immediately" on (off by default), the file is written two seconds
+  after the last change, so that keystrokes and a drag are one writing.
 - The model looks once a second whether another program has written the open
   file. A newer file is read once it has stayed the same for one more look, so
-  that a program still writing is not caught half way. GPeeks then asks whether
-  to reload it; a setting spares the question while nothing is unsaved.
+  that a program that is writing is not caught half way. GPeeks then asks
+  whether to reload it. With the setting "Reload the file without asking when
+  another program changes it" on (off by default), it reloads without asking,
+  unless there are unsaved changes, which a reload would discard.
 - The share button of Export for Device hands on the file as saving would write
   it now (`SharedGPX`), not the file on disk.
 
@@ -112,10 +123,10 @@ map with what should be and changes only the difference:
 - Where only the look of one changes, that view's image is drawn again; the
   annotation is not replaced.
 
-The reason is what the other way looks like: `removeAnnotations(all)` followed
-by `addAnnotations(all)`, or the same for overlays, makes everything on the map
-flicker once, and the user sees it at every click. This mistake has been made
-and reported many times, which is why `MapUpdateTests` exists.
+Removing all annotations with `removeAnnotations(all)` and adding them again
+with `addAnnotations(all)`, or the same for overlays, makes the whole map
+flicker on every update. So an update replaces only the objects that changed.
+`MapUpdateTests` covers this.
 
 When the window, and with it the map, gets larger or smaller, the map shows the
 same part of the world as before, as large as it fits (`MapContainer`): a window
@@ -125,19 +136,19 @@ of size does not count, so the map comes back to it when the size does. MapKit's
 own way, which keeps the scale, would show the track small in the middle of a
 large window. `MapSizeTests` holds this.
 
-A map of tiles keeps to whole zoom levels there, and where the track or a part
-of it is fitted in (`MapContainer.wholeLevels`). A tile server has pictures of
-whole levels only, and between two of them the tiles are drawn larger or smaller
-than they are, and blurred. The map takes the next level that still shows all of
-the part, so it may show up to twice as much around it. A zoom by hand stays
-where the user put it. Apple's maps are drawn anew for every scale and need none
-of this.
+Where the track or a part of it is fitted in, and at a change of size, a map of
+tiles keeps to whole zoom levels (`MapContainer.wholeLevels`). A tile server has
+pictures of whole levels only, and between two of them the tiles are drawn
+larger or smaller than they are, and blurred. The map takes the nearest coarser
+level that shows all of the part. That level may show up to twice as much as the
+part in each direction, four times the area. A zoom by hand stays where the user
+put it. Apple's maps are drawn anew for every scale and need none of this.
 
 The tiles drawn are those that are 256 points wide (`TileSource.level`). On a
 screen with two pixels to a point, a pixel of a tile is two by two of the
-screen, and the letters of the map are as large as its makers drew them. A level
-finer, the tiles would be exact to the pixel and the letters half as large, too
-small to read.
+screen, and the letters of the map are as large as its makers drew them. One
+level finer, the tiles would be exact to the pixel and the letters half as
+large, too small to read.
 
 GPeeks is always dark, whatever the system is set to (`AppDelegate`).
 
@@ -145,11 +156,11 @@ GPeeks is always dark, whatever the system is set to (`AppDelegate`).
 
 `OSMData.swift` downloads the Geofabrik extracts of the regions a track runs
 through and reads the PBF format with a parser of its own, just enough of it to
-get the ways and places near the track. `MapDataLoader` handles region lookup,
-download consent and downloads for both readers. `SurfaceLoader` and
-`SupplyLoader` both read from these files, and both keep what they found for a
-track in a cache. See [Surface](surface.md),
-[Places of supply and opening hours](supply.md) and
+get the ways and places near the track. Geofabrik learns which regions are
+requested, not the track. `MapDataLoader` handles region lookup, download
+consent and downloads for `SurfaceLoader` and `SupplyLoader`, which both read
+from these files and both keep what they found for a track in a cache. See
+[Surface](surface.md), [Places of supply and opening hours](supply.md) and
 [Data on the Mac and on the network](data-on-disk.md).
 
 ## Other servers
@@ -170,8 +181,8 @@ tool (`MCPTools`) is one more caller of `ViewerModel`: it reads what a view
 reads and calls what a click calls, so a change by an assistant is a step of
 Undo and is saved as any other. The rows it answers with are built in
 `RouteInfo.swift`. A prompt (`MCPPrompts`) is a text the user picks in the
-assistant, such as the one for a report on a route: it names tools to read and
-holds nothing of a route. See
+assistant, such as `route_report` for a report on a route: it names tools to
+read and holds nothing of a route. See
 [GPeeks and an AI assistant: the MCP server](mcp-server.md).
 
 ## Texts
@@ -238,8 +249,9 @@ content during saves.
 
 `GPXSurface.swift`
 
-: Validates the track checksum and surface spans, maps them to calculation
-stretches and combines adjacent matches for saving and sharing.
+: Validates the [track checksum](file-format.md#saved-surface) and surface
+spans, maps them to calculation stretches and combines adjacent matches for
+saving and sharing.
 
 `GPXCompatibility.swift`
 
@@ -296,8 +308,8 @@ foot), and the model; also `Sport`, `RideSettings`, `FootSettings` and
 
 `DaylightPlan.swift`, `PlannedStops.swift`
 
-: Daylight spans and sun crossings, with cumulative planned-stop times for
-repeated arrival queries.
+: The dark spans and sun crossings of a route plan, with cumulative planned-stop
+times for repeated arrival queries.
 
 `RouteTimes.swift`
 
@@ -346,7 +358,8 @@ hand.
 `LineSocket.swift`
 
 : The socket in the file system by which `GPeeks --mcp` reaches the running app,
-and `Tools/uitest` the test app.
+and by which `Tools/uitest` drives the test app (see
+[Working on GPeeks](https://github.com/bartTC/GPeeks/blob/main/CONTRIBUTING.md#trying-it-in-the-app)).
 
 `OpeningHours.swift`
 
@@ -408,8 +421,7 @@ releases.
 
 `AppUpdates.swift`
 
-: Fetches the update feed and release summaries and presents the Mac update
-window.
+: Fetches the update feed and release notes and presents the Mac update window.
 
 `Services.swift`
 
@@ -421,7 +433,7 @@ window.
 
 `GradePalette.swift`, `TrackColors.swift`
 
-: The colours of the gradient, and of the track on each kind of map.
+: The colours of the gradient, and of the track on each map.
 
 `StepField.swift`, `StopField.swift`, `WaypointCallout.swift`
 

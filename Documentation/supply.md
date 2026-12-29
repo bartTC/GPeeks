@@ -1,9 +1,9 @@
 # Places of supply and opening hours
 
-GPeeks finds water, shops, food and lodging along the route and says whether
-they are expected to be open on arrival. The kinds of places and the distance
-from the track can be chosen; water, shops and gas stations are selected
-initially.
+GPeeks finds water, shops, gas stations, food, toilets and lodging along the
+route and says whether they are expected to be open on arrival. The kinds of
+places and the distance from the track can be chosen; water, shops and gas
+stations are selected initially.
 
 Places are **suggestions**. They become part of the GPX file only when they are
 taken over as waypoints. Their distance from the track is a straight line, not a
@@ -14,29 +14,34 @@ open, and “Only open on arrival” keeps places whose status is unknown. Missi
 or outdated OpenStreetMap data can affect both places and hours; public holidays
 are not checked.
 
-First come the distances, gaps and opening status used for planning. The later
-sections describe data selection, supported opening-hour rules and what an
-assistant is given.
-
 ## Where a place is along the track
 
-- **Kilometre**: the distance of the track point nearest to the place.
-- **Distance from the track**: from that point to the place, as the crow flies.
+- **Distance along the track**: the distance from the start to the track point
+  nearest to the place, in kilometres.
+- **Distance from the track**: the straight line from that point to the place.
   It is not the way there: a shop 200 m off can be across a river.
-- The limit is 100 m, 300 m, 500 m or 1 km; 300 m unless changed.
+- The reach, how far from the track a place may be, is 100 m, 300 m, 500 m or 1
+  km; 300 m unless changed. A place at exactly the reach is kept.
 
-A place has one kilometre. On a track that passes it twice, it is listed at the
-nearer pass only.
+A place has one distance along the track. On a track that passes it twice, it is
+listed at the nearer pass only.
 
-A suggestion within about 50 m of a waypoint of the file is left out: it has
-been taken over, or the athlete knew of it already.
+A suggestion is left out when it lies within about 50 m of a waypoint of the
+file, both north–south and east–west: it has been taken over, or the athlete
+knew of it already.
 
 ## The longest gap
 
 The longest gap is the longest part of the track without a place of the chosen
-kinds. The suggestions that match the choice count, and so do the file's own
-waypoints of those kinds; the start and the finish are the ends. With a start
-time GPeeks also works out when the athlete is in that gap.
+kinds. The start and the finish are its ends. The suggestions on show count:
+those of the chosen kinds within the reach and not left out as above. With Only
+open on arrival switched on and a start time, those known to be closed do not
+count either. The file's own waypoints count when their kind is one of the
+chosen kinds, so a camping or checkpoint waypoint does not. A waypoint off the
+track has no distance along it and does not count.
+
+With a start time GPeeks also shows the clock times at which the athlete reaches
+the two ends of the gap.
 
 ## Open on arrival
 
@@ -67,14 +72,17 @@ From the same OpenStreetMap extracts on the Mac that the surface is read from
 (see [Surface](surface.md) for how they are chosen and downloaded). The track is
 never sent anywhere.
 
-All places within 1 km of the track are read, once, and kept
-(`~/Library/Caches/GPeeks/supply`). The chosen kinds and distance only pick from
-them, so changing the choice reads nothing anew.
+When suggestions are first shown for a route, all places within 1 km of the
+track are read and kept in `~/Library/Caches/GPeeks/supply`. The chosen kinds
+and distance only pick from them, so changing the choice reads nothing anew. If
+the map data for the track is not on the Mac, GPeeks asks before it downloads it
+(see [Surface](surface.md)). Until the places are read, none are listed.
 
 A place is a node, or a way such as the outline of a building: then it lies at
-the middle of the way's nodes.
+the average position of the way's nodes that were read; nodes outside the area
+read do not count.
 
-## What counts as what
+## Matching OpenStreetMap tags to kinds
 
 A place whose `access` is `private` or `no` is left out. Else the first entry
 that fits decides:
@@ -116,11 +124,13 @@ Water
 : `man_made=water_tap` unless `drinking_water=no`; `natural=spring` or
 `man_made=water_well` with `drinking_water=yes`
 
+A water tap marked `drinking_water=no` matches no row, so it is not a place.
+
 These six kinds can be chosen; water, shops and gas stations are selected at
 first.
 
-A spring or a well counts only where OpenStreetMap says its water can be drunk.
-A fountain without that tag is an ornament.
+A spring, a well or a fountain counts only where OpenStreetMap says its water
+can be drunk (`drinking_water=yes`).
 
 ### Rank
 
@@ -173,21 +183,24 @@ What is read:
 
 : closed on that day
 
-`Mo-Sa 08:00-20:00; Su 10:00-16:00`
+`Mo-Fr 08:00-18:00; Fr 10:00-14:00`
 
-: rules after a `;`: a later rule replaces an earlier one for its days
+: after a `;`, a later rule replaces the earlier one for its days: Monday to
+Thursday 08:00 to 18:00, and on Friday only 10:00 to 14:00
 
-`Mo-Fr 08:00-12:00, Sa 09:00-13:00`
+`Mo-Fr 08:00-12:00, Fr 14:00-18:00`
 
-: a comma before a day: the rule adds to those before it
+: a comma before a day starts a rule that adds to the rules before it, so Friday
+has both spans. With `;` instead, Friday would have only 14:00-18:00.
 
 - A rule for public holidays alone (`PH off`) is left out, since GPeeks does not
-  know which days are holidays. On a holiday the place is taken to be open as on
-  that day of the week.
+  know which days are holidays; the other rules of the text are read. On a
+  holiday the rules of its day of the week apply.
 - Not read, so that the whole text is unknown: months and dates (`Apr-Oct`),
   weeks, `sunrise` and `sunset`, open ends (`08:00+`), comments in quotes, `||`,
   and whatever else is not listed above.
-- Times are those of the time zone of the track.
+- Times are those of the time zone of the route, the one at its start (see
+  [The time zone](times-and-daylight.md#the-time-zone)).
 
 `GPeeks --hours "Mo-Fr 08:00-18:00; Sa 09:00-13:00"` prints a week as GPeeks
 reads it, or "not read". `GPeeks --supply file.gpx` prints what was found along
@@ -196,10 +209,13 @@ a file, and the opening hours it could not read.
 ## The places for an assistant
 
 An assistant connected to GPeeks asks for the places with the tool
-`find_supply`. It answers from everything GPeeks found for the track, up to the
-1000 m it looks, whatever kinds and distance are chosen, and leaves out the
-places that are waypoints already. With a start it says when the athlete is at
-each place and whether it is open then. See
+`find_supply`. The tool takes its own choice: the kinds (water, shop and gas
+station unless given), the reach (300 m unless given, 1000 m at most), a minimum
+rank and a range along the track. It answers from the places GPeeks has found
+for the track and leaves out the places near a waypoint, as above. With a start
+it says when the athlete is at each place and whether it is open then;
+`open_at_arrival` also drops those known to be closed then and needs a start.
+Where the places have not been looked for, the answer says so. See
 [GPeeks and an AI assistant: the MCP server](mcp-server.md).
 
 ## Code reference

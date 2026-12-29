@@ -5,14 +5,15 @@ how much reserve remains before a cut-off, and which parts of the route fall in
 daylight, twilight or night. Without one, it shows elapsed time instead of clock
 times.
 
-Arrival includes movement time, regular breaks and earlier planned stops. All
+Arrival includes moving time, regular breaks and earlier planned stops. All
 clock times use the time zone at the start of the route, even when the route
 crosses into another zone. Until the zone is found, or without a network, the
 Mac’s time zone is used.
 
-For example, starting at 08:00 with 4 hours in motion, 10 minutes of breaks per
-hour and a 30-minute earlier stop gives an arrival at 13:10. See
-[Time estimate](time-estimate.md) for how movement time is calculated.
+For example, a place reached after 4 hours in motion, with 10 minutes of stopped
+time per hour and a planned stop of 30 minutes before it, is reached at 13:10
+when the route starts at 08:00. See [Time estimate](time-estimate.md) for how
+moving time is calculated.
 
 ## The time of day
 
@@ -32,14 +33,15 @@ its start.
 At a distance along the track, the time since the start is
 
 ```text
-elapsed = moving time · (1 + breaks per hour / 60) + planned stops before this place
+elapsed = moving time · (1 + stopped time per hour / 60) + planned stops before this place
 ```
 
 - **Moving time** is what the time estimate gives up to there: the time in
   motion, which the interface calls riding time, walking time or running time by
   the sport. What follows is the same for every sport.
-- **Breaks per hour** is a setting of the route, in minutes: the stops nobody
-  plans. They are spread evenly over the moving time.
+- **Stopped time per hour** is a setting of the route, in minutes: the stops
+  nobody plans. They are spread evenly over the moving time. It is 0 min unless
+  the route sets another value.
 - **Planned stops** are those of the waypoints: a meal, a sleep. A stop counts
   from its waypoint on, not at it: on arriving there, it is still to come.
 
@@ -49,10 +51,12 @@ with its stop.
 ## The reserve before a cut-off
 
 A waypoint can have a cut-off: when the athlete has to be through at the latest.
-One that is set starts an hour after the estimated arrival, rounded up to the
-half hour; at a waypoint off the track an hour after the start, and without a
-start time a day and an hour from now. The reserve is the cut-off less the
-estimated arrival.
+When a cut-off is switched on, GPeeks proposes one an hour after the estimated
+arrival, rounded up to the half hour. A waypoint off the track has no arrival,
+so its proposal is an hour after the start, rounded in the same way. Without a
+start time, the proposal is a day and an hour after the moment the cut-off is
+switched on, rounded in the same way. The proposal can be changed. The reserve,
+called the buffer in the app, is the cut-off less the estimated arrival.
 
 **Reserve**
 
@@ -62,7 +66,7 @@ negative
 
 : **late**: the estimate misses the cut-off
 
-less than a tenth of the time since the start, and never less than 15 minutes
+less than the larger of 15 minutes and a tenth of the time since the start
 
 : **tight**: being a tenth slower than planned would miss it
 
@@ -70,7 +74,8 @@ more
 
 : **ok**
 
-Without a start time there is no arrival to compare with, and so no reserve.
+Without a start time there is no arrival to compare with, and so no reserve. A
+waypoint off the track has no arrival either, so its cut-off has no reserve.
 
 The finish can have a cut-off too, which the interface calls the finish time:
 when the finish closes, as the event gives it. Its reserve is read in the same
@@ -82,20 +87,22 @@ finish.
 The cut-offs follow the start's day, not its time: moving the start to another
 day moves every cut-off by as many days, at the same time of day, the finish's
 and those of the waypoints, hidden ones too. Another time on the same day moves
-none, so that a start corrected by ten minutes leaves the cut-offs that were set
-from the event's rules alone. It is one step to undo. Setting a start where
-there was none moves nothing.
+none: the cut-offs come from the rules of the event, and a start corrected by
+ten minutes does not change them. Undo takes back the start and the cut-offs it
+moved in one step. Setting a start where there was none moves nothing.
 
 With a start, no cut-off can be chosen before it. A cut-off that cannot be is
 left as it is, and GPeeks says what is wrong with it. Such a cut-off is
 
-- a waypoint's before the start, after the finish closes, or earlier than the
-  cut-off of a waypoint before it on the route (shown waypoints on the track
-  only);
-- the finish's before the start, or earlier than a waypoint's cut-off.
+- a waypoint's before the start or after the finish closes, hidden and off-track
+  waypoints included;
+- a shown waypoint's on the track that is earlier than the cut-off of a shown
+  waypoint before it on the route;
+- the finish's before the start, or earlier than the cut-off of any waypoint,
+  hidden or not.
 
-A file can bring such times, written by another program, an agent or by hand;
-GPeeks does not change them by itself.
+A file can bring such times, written by another program, an assistant or by
+hand; GPeeks does not change them by itself.
 
 A start or cut-off in the file that cannot be read counts as none, and GPeeks
 says so with the text the file has. A time of day without the offset of its zone
@@ -106,23 +113,26 @@ of the file.
 ## Stages
 
 A stage is a part of the track that ends at a waypoint marked as the end of a
-stage, or at the finish.
+stage. The last stage ends at the finish.
 
-- **By its kind**, a stage ends at a checkpoint, at food, at lodging, at a
-  campsite, at a ferry and at other transport (a train, a bus, a cable car):
-  where the athlete has to be by some time, eats, sleeps or waits for a
-  departure. Water, shops, summits and warnings are on the way.
+- **By its kind**, a stage ends at a checkpoint, at food, at lodging, at
+  camping, at a ferry and at transport (a train, a bus, a cable car): where the
+  athlete has to be by some time, eats, sleeps or waits for a departure. Water,
+  shop, toilet, summit, danger, parking, gas station and other waypoints are on
+  the way.
 - **By hand**, any waypoint can be set to end a stage, or not to.
 - A hidden waypoint ends none, and neither does one off the track.
 - A stage is at least 50 m long: a checkpoint at the start, or two at the same
   place, end no stage of their own.
-- Without any such waypoint there are no stages.
+- Without any waypoint that ends a stage there are no stages, and so no stage to
+  the finish.
 
 ## Day and night
 
-Night-time totals count movement at night, excluding twilight and stops. The
-calculation uses the sun above a level horizon; surrounding hills are not
-included, so a valley can lose direct sunlight earlier.
+Moving time at night counts movement within the spans of night, as defined
+below, excluding twilight and stops. The calculation uses the sun above a level
+horizon; surrounding hills are not included, so a valley can lose direct
+sunlight earlier.
 
 ### Dusk and night along the track
 
@@ -149,8 +159,9 @@ below −6°
 of its light by the air. −6° is the end of civil twilight, about when a light is
 needed to see the road.
 
-Neighbouring stretches of the same kind are one span. A stop moves everything
-after it: a night slept through at a waypoint is no night on the road.
+Neighbouring stretches of the same kind (dusk or dawn, or night) form one span.
+A planned stop moves the times of everything after it, so the sun stands
+differently there: a night slept through at a waypoint is no night on the road.
 
 **Moving time at night** (riding, walking or running time at night) is the
 moving time within the spans of night. Dusk and dawn do not count, and neither
@@ -160,21 +171,23 @@ do stops.
 
 A sunset or sunrise is where the upper edge of the sun passes the horizon along
 the athlete's way through place and time. GPeeks looks at the end of every
-stretch, and at least every five minutes where a step takes longer, which is at
-a stop: a night slept through has its sunset and its sunrise. The moment itself
-is read between the two looks around it.
+stretch, and at least every five minutes in between, so a stop is looked at too:
+a night slept through has its sunset and its sunrise. The moment itself is read
+between the two looks around it, in proportion to the height of the sun at each.
 
 ## Calculation and code reference
 
 ### Time-zone lookup
 
-The zone is asked of Apple's geocoder, for the first point of the track, and
-remembered by the half degree of latitude and longitude, so that a place nearby
-needs no network again. Until the answer is there, and without a network, times
-are in the zone of the Mac.
+The zone is asked of Apple's geocoder, for the first point of the track. The
+answer is stored under the start's position rounded to the half degree of
+latitude and of longitude, and a later track starting in the same square takes
+its zone from there without a request. The store is kept between launches. Until
+the answer is there, and without a network, times are in the zone of the Mac.
 
-A response from an earlier file generation is ignored, including when a newer
-file uses a cached zone. Callbacks apply their results on the MainActor.
+An answer that arrives after another file has been opened is ignored and not
+stored, also when the newer file took its zone from the store. The answer is
+applied on the main actor.
 
 Cut-offs, the finish's among them, and the start time are written into the file
 with the offset of that zone.
@@ -192,14 +205,11 @@ cut-offs are in `ViewerModel.swift`.
 
 ## Calculation cost
 
-Daylight uses `PlannedStops` to build cumulative stop times once per
-recalculation. Each later query finds the first stop at or beyond its distance
-and uses the accumulated time before it. This keeps the same arrival rule,
-including hidden stops and excluding off-track waypoints, without summing every
-waypoint again for every stretch.
+Daylight sums the planned stops once per recalculation, into a running total
+along the track. Each query then reads the total of the stops before its
+distance, so each stretch needs one lookup rather than a sum over every
+waypoint. The arrival rule is the same: hidden stops count, and off-track
+waypoints do not.
 
-On the generated release benchmark (20,001 points, 20,000 stretches, 1,000
-stops), median daylight calculation time fell from about 66.6 ms to 6.2 ms on 10
-December 2026. This is a local calculation measurement, excluding drawing and
-file I/O, not a guarantee of total UI response time.
-`just mac benchmark calculations` reproduces the input and measurement.
+`just mac benchmark calculations` measures this calculation by itself, without
+drawing and file I/O, so its result is not the response time of the interface.

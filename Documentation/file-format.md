@@ -6,8 +6,9 @@ plan. Other GPX readers can ignore these extensions.
 
 For ordinary use, the GPX file itself is what to save and share: it carries the
 waypoints, route settings, notes and any known surface matches. Hidden waypoints
-are stored in GPeeks extensions that other programs may discard; hiding a
-waypoint also loses extra data added to it by other programs.
+are stored in GPeeks extensions that other programs may discard. A program that
+discards them also discards the original waypoint data GPeeks keeps for them:
+links, time stamps and other programs’ extensions.
 [Known issues](known-issues.md) lists what matters before a plan is moved
 between tools.
 
@@ -62,11 +63,12 @@ Calculated times, climbs and suggested places of supply
 
 ## What is not in the file
 
-- **Calculated times and distances.** GPeeks recalculates unassigned waypoint
-  distances, arrivals, cut-off margins, stages, climbs and the time estimate on
-  opening. An assistant can request these results from the
+- **Calculated times and distances.** On opening, GPeeks recalculates the
+  distance of each waypoint that has no stored one, and from these the arrivals,
+  the reserves before the cut-offs, the stages, the climbs and the time
+  estimate. An assistant can request these results from the
   [MCP server](mcp-server.md).
-- **No settings of the app.** Colours, the kind of map, what the map shows and
+- **No settings of the app.** Colours, the selected map, what the map shows and
   the limit for "off the track" are in the app's settings and are the same for
   every file.
 - **No state of the window.** Zoom, selection and undo are gone when the file is
@@ -86,10 +88,12 @@ Calculated times, climbs and suggested places of supply
 - The layout of the file: indentation, line ends, the digits of numbers that
   were not changed.
 
-Declared encodings supported by the system, including UTF-8, ISO-8859-1,
-Windows-1252 and UTF-16, are saved as UTF-8 with a matching XML declaration.
-CDATA waypoint names can be renamed. Hidden or transferred waypoints retain
-their original XML, including foreign fields. Other compatibility limits are in
+A file in an encoding that the system knows by the name in its XML declaration,
+such as UTF-8, ISO-8859-1, Windows-1252 or UTF-16, is saved as UTF-8, with
+`encoding="UTF-8"` in the declaration. A waypoint name in a CDATA section, which
+XML reads as plain text, can be renamed like any other. Hidden waypoints, and
+waypoints that Replace Track transfers to another file, retain their original
+XML, including foreign fields. Other compatibility limits are in
 [Known issues](known-issues.md).
 
 ## A waypoint
@@ -148,8 +152,9 @@ GPeeks, and on reading the third wins.
 | `hidden`   | `true`                                         | the waypoint is hidden; only with `includehidden`, see below                                                                             |
 
 GPeeks writes `kind` and `desc` for every `gpeeks:waypoint` and `name` for every
-waypoint that has one. A cut-off includes the UTC offset of the track’s time
-zone.
+waypoint that has one. A cut-off includes the UTC offset of the route’s time
+zone, the one at the first point of the track (see
+[The time zone](times-and-daylight.md#the-time-zone)).
 
 Reading is forgiving: a `kind` GPeeks does not know, or a `<wpt>` without the
 element, gets its kind from `<sym>`, `<type>` and the name (`WaypointMapping`).
@@ -167,10 +172,10 @@ Only a missing attribute makes the GPX description the note. This covers files
 from other programs and GPeeks 1.0 to 1.2. The next save stores that note in the
 extension.
 
-The [Karoo](hammerhead-karoo.md#notes) profile warns if a name contains a line
+The Karoo profile warns if a [name](hammerhead-karoo.md#names) contains a line
 break or exceeds 50 characters. It estimates three lines of 25 characters each
-for the entire description, including times and spaces. Each explicit line break
-starts a new line. The GPX keeps the full text.
+for the entire [description](hammerhead-karoo.md#notes), including times and
+spaces. Each explicit line break starts a new line. The GPX keeps the full text.
 
 ### Original names
 
@@ -231,10 +236,10 @@ The check allows for rounding to centimetres and coordinates to six decimals.
    The first point wins a tie.
 
 The Mac writes `distance` for selected positions, including hidden waypoints. A
-position inferred from coordinates alone stays unassigned. Reversing the track
-changes a selected distance to the track length minus that distance. Replacing
-the track checks the position again. A different route that visits the same
-coordinates at the same distance can still pass the check.
+position inferred from coordinates alone is not written with a `distance`.
+Reversing the track changes a selected distance to the track length minus that
+distance. Replacing the track checks the position again. A different route that
+visits the same coordinates at the same distance can still pass the check.
 
 ### The kinds
 
@@ -318,27 +323,28 @@ A route on foot has the speed on the flat in place of what is about the bike:
     profile="generic"/>
 ```
 
-| Attribute       | Value                                             | Meaning                                                                                                                                                                                                                |
-| --------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start`         | ISO 8601 with offset                              | the planned start; left out when there is none                                                                                                                                                                         |
-| `daynight`      | `true` or `false`                                 | whether day and night are shaded in the profile; `true` only with a start                                                                                                                                              |
-| `cutoff`        | ISO 8601 with offset                              | when the finish closes; left out when there is none. It needs no start; moving the start in GPeeks to another day moves it by as many days, a time on the same day not at all. No device sees it: it is not a waypoint |
-| `sport`         | `cycling`, `hiking`, `running`                    | what the route is for: it says which model the time estimate uses and which of the attributes below the element has                                                                                                    |
-| `power`         | watts, at least 1                                 | cycling: average power while riding, at the start of the ride                                                                                                                                                          |
-| `mass`          | kg, at least 1                                    | cycling: rider, bike and luggage together                                                                                                                                                                              |
-| `bike`          | `road`, `gravel`, `loaded`, `mountain`            | cycling: sets air drag and rolling resistance                                                                                                                                                                          |
-| `maxspeed`      | km/h, at least 1                                  | cycling: the fastest the rider lets the bike run downhill                                                                                                                                                              |
-| `flatspeed`     | km/h, at least 0.1                                | hiking and running: the speed on flat, firm ground, at the start. In km/h for running too, where GPeeks shows and takes it as a pace: 5:30 min/km is `10.909`                                                          |
-| `climbrate`     | metres, at least 1                                | hiking and running: the most height gained in an hour, at the start; a limit for steep stretches, not an average                                                                                                       |
-| `pause`         | minutes, 0 or more                                | stopped per hour in motion                                                                                                                                                                                             |
-| `fatigue`       | per cent, 0 or more                               | lost per hour in motion: of the starting power on a bike, of the starting speed on foot                                                                                                                                |
-| `offset`        | km/h, may be negative                             | added to the speed on every stretch; left out when 0                                                                                                                                                                   |
-| `profile`       | `generic`, `hammerhead_karoo`, `garmin_edge_1050` | the device the waypoints are written for: it chooses their `<sym>` and `<type>` in [The kinds](#the-kinds) and whether the cut-off and stop precede the note                                                           |
-| `includehidden` | `true`                                            | hidden waypoints are written as `<wpt>` too, so that the device shows them; left out otherwise, see [A hidden waypoint](#a-hidden-waypoint)                                                                            |
+| Attribute       | Value                                             | Meaning                                                                                                                                                                                                                                                       |
+| --------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`         | ISO 8601 with offset                              | the planned start; left out when there is none                                                                                                                                                                                                                |
+| `daynight`      | `true` or `false`                                 | whether day and night are shaded in the profile; `true` only with a start                                                                                                                                                                                     |
+| `cutoff`        | ISO 8601 with offset                              | when the finish closes; left out when there is none. It needs no start; when the start is moved in GPeeks to another day, the cut-off moves by as many days; a change of time within the same day leaves it as it is. No device sees it: it is not a waypoint |
+| `sport`         | `cycling`, `hiking`, `running`                    | what the route is for: it says which model the time estimate uses and which of the attributes below the element has                                                                                                                                           |
+| `power`         | watts, at least 1                                 | cycling: average power while riding at the start; fatigue lowers it over the ride, to 60 % of it at the lowest                                                                                                                                                |
+| `mass`          | kg, at least 1                                    | cycling: rider, bike and luggage together                                                                                                                                                                                                                     |
+| `bike`          | `road`, `gravel`, `loaded`, `mountain`            | cycling: sets air drag and rolling resistance                                                                                                                                                                                                                 |
+| `maxspeed`      | km/h, at least 1                                  | cycling: the fastest the rider lets the bike run downhill                                                                                                                                                                                                     |
+| `flatspeed`     | km/h, at least 0.1                                | hiking and running: the speed on flat, firm ground at the start, lowered by fatigue. In km/h for running too, where GPeeks shows and takes it as a pace: 5:30 min/km is `10.909`                                                                              |
+| `climbrate`     | metres, at least 1                                | hiking and running: the most height gained in an hour at the start, lowered by fatigue with the speed; a limit for steep stretches, not an average                                                                                                            |
+| `pause`         | minutes, 0 or more                                | stopped per hour in motion                                                                                                                                                                                                                                    |
+| `fatigue`       | per cent, 0 or more                               | lost per hour in motion: of the starting power on a bike, of the starting speed and height limit on foot. Never more than 40 % of the start is lost                                                                                                           |
+| `offset`        | km/h, may be negative                             | added to the speed on every stretch; left out when 0                                                                                                                                                                                                          |
+| `profile`       | `generic`, `hammerhead_karoo`, `garmin_edge_1050` | the device the waypoints are written for: it chooses their `<sym>` and `<type>` in [The kinds](#the-kinds) and whether the cut-off and stop precede the note                                                                                                  |
+| `includehidden` | `true`                                            | hidden waypoints are written as `<wpt>` too, so that the device shows them; left out otherwise, see [A hidden waypoint](#a-hidden-waypoint)                                                                                                                   |
 
 - One element for each file. `sport`, `daynight`, `profile` and the attributes
-  of the sport are always written, but for `start`, `cutoff` and `offset`; a
-  number without a fraction is written without one.
+  of the sport are always written. `start`, `cutoff` and `offset` are left out
+  when they have no value, and a number without a fraction is written without
+  one.
 - The element has the numbers of its sport only. A route for a bike has no
   `flatspeed` and no `climbrate`, one on foot has no `power`, `mass`, `bike` or
   `maxspeed`; where one is there all the same, it is not read. A route switched
@@ -346,16 +352,19 @@ A route on foot has the speed on the flat in place of what is about the bike:
 - An element without `sport`, or with one GPeeks does not know, is of a route
   for a bike.
 - An attribute of the estimate that is missing, or whose value is out of its
-  range, is filled with what was last used in the app for that sport. Without
+  range, is filled with what was last used in the app for that sport, or, before
+  the app has a value for it, with the starting value in
+  [Settings of the estimate](time-estimate.md#settings-of-the-estimate). Without
   `start` the file has no start.
 - A `start` or `cutoff` that cannot be read, a time without its offset among
-  them, counts as none. GPeeks says so, with the text, and saving leaves it out;
-  the same for the `cutoff` of a waypoint.
+  them, counts as none. GPeeks reports the value it could not read, and saving
+  leaves it out; the same for the `cutoff` of a waypoint.
 - A file without `profile`, which every file saved by GPeeks 1.1 or earlier is,
-  starts from the device and the choice for hidden waypoints that were used last
-  in the app, at first the Hammerhead Karoo without the hidden ones.
-  `includehidden` is read only beside a `profile`. Opening changes nothing in
-  the file: both are written with the next save.
+  takes as its profile the device last chosen in the app, at first the
+  Hammerhead Karoo, and as `includehidden` the choice for hidden waypoints last
+  made in the app, at first without the hidden ones. `includehidden` is read
+  only beside a `profile`. Opening changes nothing in the file: both are written
+  with the next save.
 - A `profile` that GPeeks does not know is read as `generic`.
 - What the numbers do is in [Time estimate](time-estimate.md).
 
@@ -415,11 +424,13 @@ class. The last stretch supplies the class at the finish.
   to 1 through 20,000.
 - `track` is an eight-digit lowercase hexadecimal checksum. Starting at
   2166136261, process each nonempty segment in route order. Take its point
-  count, then the latitude and longitude of each accepted point in order.
-  Convert each coordinate to `floor(degrees × 1,000,000 + 0.5)`. For each count
-  or coordinate, XOR the current value with the low 32 bits of that integer,
-  multiply by 16777619 and keep the low 32 bits. Heights do not enter the
-  checksum. Small coordinate changes or a checksum collision can go undetected.
+  count, then the latitude and longitude of each point in order, leaving out one
+  without a valid latitude and longitude. Convert each coordinate to
+  `floor(degrees × 1,000,000 + 0.5)`. For each count or coordinate, XOR the
+  current value with the low 32 bits of that integer (two’s complement for a
+  negative one), multiply by 16777619 and keep the low 32 bits. Heights do not
+  enter the checksum. Small coordinate changes or a checksum collision can go
+  undetected.
 
 Duplicate blocks, invalid spans, a different checksum, zero distance or only
 unknown matches leave the track without a saved surface. The rest of a
@@ -462,17 +473,21 @@ GPeeks does not open it, and the plan stays in the GPX file.
   track point nearest to it. A hidden waypoint is in the course only with
   `includehidden`. The notes are not in the course.
 - **Types.** Each kind has the course point type that Garmin Connect exported
-  for it, in the last column of
-  [Types and symbols](garmin-edge.md#types-and-symbols). A ferry is written as
-  Transport, and parking, a petrol station and any other waypoint as Generic.
+  for it: its name is in the next-to-last column of
+  [Types and symbols](garmin-edge.md#types-and-symbols), and its number in the
+  last one. A ferry is written as Transport, and parking, a gas station and any
+  other waypoint as Generic.
 - **Track.** A track of several segments is one line in the course.
 
 ## File compatibility
 
-The Mac app and the skill record two minimum levels each time they save a GPX.
-The reader level covers understanding the plan. The writer level covers
-preserving it through an edit. Both products support levels 1 and 2. Companion
-reads both levels and stores ride changes separately.
+The Mac app and the skill (the GPeeks skill in `Contrib/Skills/gpeeks/`, which
+edits a file for an assistant without the app) record two minimum levels each
+time they save a GPX. The reader level covers understanding the plan. The writer
+level covers preserving it through an edit. The Mac app, the skill and Companion
+all support levels 1 and 2 for both. Companion reads a file at any writer level,
+since it keeps the original bytes of the file and stores its own edits apart
+from them.
 
 A selected waypoint distance requires reader and writer level 2. A reader that
 ignores the distance could assign a stop to the wrong visit. A writer that
@@ -493,10 +508,9 @@ version and the original `creator` stay unchanged.
 | minReader                        | minWriter      | Mac             | Companion       | Skill           |
 | -------------------------------- | -------------- | --------------- | --------------- | --------------- |
 | No declaration                   | No declaration | Read and edit   | Read            | Read and edit   |
-| 1                                | 1              | Read and edit   | Read            | Read and edit   |
-| 2                                | 2              | Read and edit   | Read            | Read and edit   |
-| 1 or 2                           | 3              | Read only       | Read            | Inspect only    |
-| 3                                | 3              | Update required | Update required | Update required |
+| 1 or 2                           | 1 or 2         | Read and edit   | Read            | Read and edit   |
+| 1 or 2                           | 3 or higher    | Read only       | Read            | Inspect only    |
+| 3 or higher                      | Any            | Update required | Update required | Update required |
 | Invalid or duplicate declaration | —              | Reject          | Reject          | Reject          |
 
 The file can contain one declaration directly under `gpx/metadata/extensions`.
@@ -504,8 +518,8 @@ Its prefix must be declared on the element itself with the namespace shown
 above. A different prefix works. A different namespace or an element inside
 another extension has no effect. Both minima are required on a declaration. Each
 is a decimal integer from 1 to 999,999,999 with no sign, spaces or leading
-zeros. A file that requires a higher reader level cannot be edited even if the
-writer level is 1.
+zeros. A file that requires a higher reader level than 2 cannot be opened, and
+so not edited, even if the writer level is 1.
 
 The declaration has a stable namespace so it remains recognisable across changes
 to the plan elements. Releases that predate the check can ignore the

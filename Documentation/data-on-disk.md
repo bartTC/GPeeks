@@ -4,11 +4,13 @@ What GPeeks keeps on the Mac, where, how large it gets and how to be rid of it;
 and what leaves the Mac. The services themselves and their terms are in
 [External services](external-services.md).
 
-The GPX file holds the plan, including any [saved surface matches](surface.md).
-Downloaded maps and local copies of surface and supply results are caches.
-Clearing those caches leaves the matches in the GPX intact. Regional map data is
-not updated automatically: once it is deleted there, newer data is downloaded
-the next time it is needed.
+The GPX file holds the plan, including any [saved surface matches](surface.md):
+the surface type along the track, which the time estimate uses. Map tiles, map
+data, and the surface and supply results worked out from it are caches. The
+settings delete them (Settings › Storage): the tiles by "Clear Cache", the rest
+by "Delete". Deleting caches leaves the matches in the GPX intact. Map data is
+not updated automatically: once it is deleted, newer data is downloaded the next
+time it is needed.
 
 ## What leaves the Mac
 
@@ -17,26 +19,28 @@ static files from gpeeks.app.
 
 Opening a route loads the map automatically, including when GPeeks starts with a
 route. The start window without an open route draws previews locally. Apple Maps
-is the default. GPeeks remembers the selected map style. The map provider
-receives the IP address and requests for the visible area. As the view moves
-along the route, those requests may reveal where the route runs. See the
+is the default. GPeeks remembers the selected map. The map provider receives the
+IP address and requests for the visible area. As the view moves along the route,
+those requests may reveal where the route runs. See the
 [privacy policy](https://gpeeks.app/go/privacy).
 
-| For                                                       | What is sent                                                                  | To                                                            |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| The maps "OpenStreetMap" and "CyclOSM"                    | IP address and the numbers of the map tiles in view                           | the tile servers of OpenStreetMap and of OpenStreetMap France |
-| The maps "Apple Maps", "Satellite" and "Hybrid"           | IP address and MapKit requests for the visible area                           | Apple                                                         |
-| Surface and supply                                        | which regions the track runs through, by downloading their extracts           | Geofabrik                                                     |
-| Heights                                                   | the numbers of the terrain tiles the track runs through, each about 6 km wide | Amazon S3                                                     |
-| The time zone                                             | the first point of the track, once for each area of half a degree             | Apple's geocoder                                              |
-| "Get the skill"                                           | a request for the skill page, without route data                              | gpeeks.app, in the browser                                    |
-| [Software updates](external-services.md#software-updates) | A request for version data and, for an available update, the release notes    | gpeeks.app                                                    |
-| Website, documentation and Mac downloads                  | A request for the selected page without route data                            | gpeeks.app, in the browser                                    |
-| "Open in Google Maps"                                     | the place and name of that one waypoint, when the user chooses it             | Google, in the browser                                        |
+| For                                                       | What is sent                                                                                     | To                                                            |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| The maps "OpenStreetMap" and "CyclOSM"                    | IP address and the numbers of the map tiles in view                                              | the tile servers of OpenStreetMap and of OpenStreetMap France |
+| The maps "Apple Maps", "Satellite" and "Hybrid"           | IP address and MapKit requests for the visible area                                              | Apple                                                         |
+| Surface and supply                                        | which regions the track runs through, by downloading their extracts                              | Geofabrik                                                     |
+| Heights                                                   | the numbers of the terrain tiles the track runs through, each about 6 km wide                    | Amazon S3                                                     |
+| The time zone                                             | the first point of the track, once for each area of half a degree                                | Apple's geocoder                                              |
+| "Get the skill"                                           | a request for the skill page, without route data                                                 | gpeeks.app, in the browser                                    |
+| [Software updates](external-services.md#software-updates) | A request for version data and, for an available update, the release notes                       | gpeeks.app                                                    |
+| Website, documentation and Mac downloads                  | A request for the selected page without route data                                               | gpeeks.app, in the browser                                    |
+| "Open in Google Maps"                                     | the place of that one waypoint, and for a place of supply its name too, when the user chooses it | Google, in the browser                                        |
 
 Nothing is fetched for the surface, the supply and the heights until the user
-asks for it. Without saved surface matches, GPeeks automatically checks the
-local cache and map data already on the Mac.
+asks for it. Without saved surface matches, GPeeks checks the local cache and
+the map data already on the Mac by itself, and downloads nothing for this. After
+the user removes the surface matches from a route, that check stays off for the
+route until it is opened again.
 
 With "Enable MCP server" (Settings › AI Integration, off by default), an
 assistant on this Mac that the user has set up for it, such as Claude Desktop,
@@ -62,23 +66,27 @@ when needed.
 | `surface/*.json`                                | The surface found for a track, one file for each track                                     | Small                                                                                                             | With the map data, by "Delete"                                                                  |
 | `supply/*.json`                                 | The places found along a track                                                             | Small                                                                                                             | With the map data, by "Delete"                                                                  |
 
-**Map tiles.** A tile is used from disk for 30 days and then fetched anew; if
-that fails, the old one is shown. When the folder is over its limit, the tiles
-not used for the longest time are deleted until it is down to 80 % of the limit.
-This is checked when the app starts, after every 200 tiles written, and when the
-settings window opens or the limit changes. Apple's maps are not in this folder:
-the system keeps them.
+**Map tiles.** A tile, a square of the map at one zoom level, is used from disk
+without a request for 30 days after it was fetched, and fetched anew after that;
+if that fails, the old one is shown. When the folder is over its limit, the
+tiles not used for the longest time are deleted until it is down to 80 % of the
+limit. This is checked when the app starts, after every 200 tiles written, and
+when the settings window opens or the limit changes. Apple's maps are not in
+this folder: the system keeps them.
 
-**Map data.** An extract is downloaded once and never brought up to date by
-itself. To get newer data, delete the map data in the settings; it is downloaded
-again when the surface or the supply is next wanted. The settings show how much
-room it takes and for how many regions.
+**Map data.** The extract of a region, the OpenStreetMap data Geofabrik offers
+for it, is downloaded once and never brought up to date by itself. To get newer
+data, delete the map data in the settings; it is downloaded again when the
+surface or the supply is next wanted. The settings show how much room it takes
+and for how many regions.
 
 **Surface and supply** cache names include the number of points, track length
 and first and last points. Surface cache names also include the
 [track checksum](file-format.md#saved-surface). This distinguishes a loop from
-the same loop in reverse. Older surface cache files without the checksum are
-ignored. Downloaded regional maps remain usable.
+the same loop in reverse. Surface cache files written before version 1.1 have no
+checksum in their names. GPeeks does not read them; it works the surface out
+again from the map data. Map data missing on the Mac is downloaded only when the
+user agrees to it. Map data already downloaded stays usable.
 
 ### Settings: UserDefaults, `app.gpeeks.GPeeks`
 
@@ -86,8 +94,9 @@ ignored. Downloaded regional maps remain usable.
 `defaults delete app.gpeeks.GPeeks` puts everything back to how a new
 installation has it.
 
-- The settings of the app: units, kind of map, what is shown and coloured, what
-  counts as a climb, the limits.
+- The settings of the app: units, the selected map, what is shown and coloured,
+  what counts as a climb, and the limits: how far off the track a waypoint may
+  be and the largest size of the tile cache.
 - **Software updates**. The automatic check setting, the time of the last
   attempt and the version skipped, if any. The comparison uses the installed
   version, macOS version and any GPX requirements locally.
@@ -95,22 +104,24 @@ installation has it.
 - **The files opened lately**, as paths, up to 100. A file that is gone is not
   offered but stays in the list, since a drive may only not be connected. The
   whole list or a single file can be removed.
-- **The sport, and rider and bike or the speed on foot, as last set** in any
-  file: what a file without settings of its own starts from. Each sport has its
-  own.
+- **The sport and its numbers, as last set** in any file: what a file without
+  settings of its own starts from. The numbers are those of the rider and bike,
+  or the speed on foot. Each sport has its own.
 - **The device, and whether hidden waypoints go to it, as last chosen** in any
   file: what a file that names no device starts from.
 - **The time zones found**, by the half degree of latitude and longitude.
 
-The keys are in the code as `static let …Key` on the type each setting belongs
-to.
+Each key is the value of a `…Key` constant on the type the setting belongs to.
+Examples: `tileCacheLimitMB` for the tile cache size, `autosave` for saving
+every change at once, `agentAccess` for the MCP server.
 
 ### The GPX file
 
-Waypoints, route settings, notes and compatibility requirements are saved into
-the GPX file itself: by Save, or two seconds after each change where the setting
-says so. [The GPeeks file format](file-format.md) says what GPeeks writes and
-what it leaves alone. Nothing is written next to it.
+Waypoints, route settings, notes, saved surface matches and compatibility
+requirements are saved into the GPX file itself: by Save, or two seconds after
+each change where "Save all changes to the GPX file immediately" is on.
+[The GPeeks file format](file-format.md) says what GPeeks writes and what it
+leaves alone. Nothing is written next to it.
 
 ### The socket for assistants: `~/Library/Application Support/GPeeks`
 
@@ -122,11 +133,11 @@ data, and it is taken away when the setting is turned off.
 "Add to Claude Desktop…" writes the extension, `GPeeks.mcpb`, into the folder
 for temporary files, which the system clears by itself.
 
-A picture an assistant asks for (`take_picture`) is written there too, into the
-folder `GPeeks Pictures`: a JPEG of the map or a PNG of the elevation profile.
-The same picture asked for again takes the place of the one before. The same
-picture goes to the assistant with the answer, and with it where that assistant
-sends what it reads.
+A picture an assistant asks for (`take_picture`) is written into the folder
+`GPeeks Pictures` among the temporary files, which the system clears by itself:
+a JPEG of the map or a PNG of the elevation profile. The same picture asked for
+again takes the place of the one before. The same picture goes to the assistant
+with the answer, and with it where that assistant sends what it reads.
 
 File › Save Picture writes the same kind of picture where the user chooses,
 beside the GPX file unless they choose another place.
@@ -135,11 +146,10 @@ Nothing else is written. There is no library of routes and no database.
 
 ## The test app
 
-`GPeeksTest.app` is another app to the system, `app.gpeeks.GPeeks.test`. Its
-settings are deleted at every start, so they are those of a new installation. It
-shares the caches folder with GPeeks. While it runs, its socket is in
-`$TMPDIR/gpeeks-uitest`; its socket for assistants is
-`app.gpeeks.GPeeks.test.sock`, beside that of GPeeks.
-
-The tests (`just mac test`) write to none of this. They use no network and pin
-the settings they depend on for the length of the run.
+`GPeeksTest.app` is a build of GPeeks for automated checks and the screenshots,
+with the bundle ID `app.gpeeks.GPeeks.test`. Its settings are its own and are
+deleted at every start, its socket for assistants is
+`app.gpeeks.GPeeks.test.sock` beside that of GPeeks, and it shares the caches
+folder with GPeeks.
+[Working on GPeeks](https://github.com/bartTC/GPeeks/blob/main/CONTRIBUTING.md#trying-it-in-the-app)
+describes how it is driven.

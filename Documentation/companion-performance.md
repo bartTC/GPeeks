@@ -4,7 +4,9 @@ The visible timeline updates its [arrival times](companion-timing.md) with each
 new GPS position and every 15 seconds while the ride is in progress. When the
 next waypoint changes, the browser moves the highlight from one leg to the next
 over 420 milliseconds. Drawing the frames in between requires no further
-forecast.
+forecast. A leg is the part of the track between two consecutive visible
+waypoints, with the start and the finish as the outer ends. Hidden and off-track
+waypoints end no leg.
 
 ## What triggers an update
 
@@ -46,8 +48,9 @@ Change of window or header size
 
 Scrolling
 
-: Check whether the timeline still follows the rider. Scrolling alone leaves the
-forecast unchanged.
+: Check whether the timeline still follows the rider. It follows until the user
+scrolls away from the rider's position. Scrolling alone leaves the forecast
+unchanged.
 
 For a planned departure at 15:05, each tick during the stop reduces the
 remaining wait. The predicted finish stays the same until 15:05. At 15:10, if
@@ -76,11 +79,15 @@ Each update of the open timeline involves four main tasks.
    more lines to check, even when the route length stays the same.
 2. **Forecast.** Companion combines moving times with the current wait and stops
    ahead. On approach to a planned stop, it also keeps an estimate of departure.
-   One position can therefore trigger two forecasts.
+   One position can therefore trigger two forecasts, one for the
+   [estimate of departure](companion-timing.md#changing-a-planned-break) and one
+   for the arrival times on the timeline.
 3. **Daylight.** The times already observed and those forecast ahead determine
    where the [light changes](companion-timing.md#daylight-along-the-route). The
    calculation places those changes along the track, including any time spent
-   stationary.
+   stationary. It works on samples, each a distance along the track with a time:
+   every position reading, arrival and departure, and with a time estimate every
+   whole kilometre between two of them.
 4. **Layout.** Companion updates the waypoint rows and measures their positions
    after the text has wrapped. It uses the resulting distances on screen to
    place the rider, the highlight and the daylight bands. A waypoint with a
@@ -99,18 +106,29 @@ A live position can interrupt the transition. The next movement starts from the
 rows' current positions on screen. With reduced motion enabled or after a change
 in screen size, Companion places the rows directly in their new positions.
 
-Automatic demo playback supplies a position every 120 ms. Three more positions
-can arrive during one transition. To let the movement finish, Companion advances
-the ride on each reading and redraws the timeline with the latest position at
-the end of the transition. A manual jump takes effect immediately.
+Automatic playback in the Companion simulator, which replays a ride with
+simulated time and positions, supplies a position every 120 ms. Three more
+positions can arrive during one transition. To let the movement finish,
+Companion advances the ride on each reading and redraws the timeline with the
+latest position at the end of the transition. A manual jump takes effect
+immediately.
 
 ## Measured time per position
+
+The figures in this section come from the iPhone simulator on a Mac. They cannot
+establish the frame rate on a phone.
 
 On a 140 km route with five waypoints and 1,401 track points, an update averaged
 **4.29 ms** in the iPhone simulator. Updating the rows and their layout took
 2.95 ms of that time. With 50 waypoints on the same track, layout took 4.58 ms.
 Increasing the number of track points to 50,000 while keeping the original five
 waypoints raised the time to match a position from 0.07 to 0.98 ms.
+
+The 140 km route is `Fixtures/waypoints/evening-ride.gpx`. For 50,000 track
+points its track was interpolated, and for 50 waypoints 45 were added. The 200
+km route is `Fixtures/waypoints/cutoffs-and-stops.gpx`. The 600 km route is
+`Fixtures/tracks/long-600km.gpx` with five added waypoints and the cycling
+settings of the 140 km route.
 
 Times are in milliseconds per GPS reading. The four stages and the total are
 means over 280 readings. The total includes other work such as updating the ride
@@ -132,11 +150,14 @@ the original 140 km ride.
 ### Changes of leg
 
 In a separate run on the 50-waypoint route, the rider advanced almost a
-kilometre every 120 ms. These readings went through the live GPS code, so they
-could interrupt an animation. The 94 updates that kept the same target averaged
-10.13 ms. The 46 that changed the target averaged 12.46 ms, including measuring
-the new layout and starting the animation. The browser continued the movement
-after that work finished.
+kilometre every 120 ms. At the 6.35 m per reading of the table, 140 readings
+cover 889 m and seldom change the target. At almost a kilometre per reading, the
+140 readings of this run covered the route once and 46 of them changed the
+target. These readings went through the live GPS code, so they could interrupt
+an animation. The 94 updates that kept the same target averaged 10.13 ms. The 46
+that changed the target averaged 12.46 ms, including measuring the new layout
+and starting the animation. The browser continued the movement after that work
+finished.
 
 ### Measurement conditions
 
@@ -158,7 +179,7 @@ route averaged 5.06 ms per update. P95 was 7 ms at both rates.
 The measurements include the work of processing a reading and updating the open
 timeline, including text changes, animation setup and any pending layout. They
 exclude GPX loading, opening the timeline, waiting for the next frame, painting
-and compositing. They cannot establish the frame rate on a phone.
+and compositing.
 
 ## Code reference
 

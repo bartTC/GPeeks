@@ -22,22 +22,28 @@ the rider passed any of them.
 
 Equality is within each limit. Coordinates must be valid and the accuracy radius
 must be positive and finite. The accuracy limit, track distance limit and
-waypoint radius are separate settings.
+waypoint radius are separate settings, labelled **GPS accuracy**, **Track
+distance limit** and **Waypoint radius**. All other limits in this article are
+fixed.
 
 ## Crossings and parallel roads
 
 Companion projects a reading onto each line between consecutive points within a
 track segment. It never projects across a gap between segments. On the route, it
-compares local minima in the distance from the reading to the track. A candidate
-must lie within the track distance limit and within the reported accuracy of the
-best match, capped at 25 m extra. With a best match 8 m away and an accuracy
-radius of 12 m, candidates up to 20 m away remain in the comparison.
+compares local minima in the distance from the reading to the track, the places
+where the track comes closer to the reading than on either side. A candidate
+must lie within the track distance limit and no farther from the reading than
+the best match plus the accuracy radius of the reading, capped at 25 m extra.
+With a best match 8 m away and an accuracy radius of 12 m, candidates up to 20 m
+away remain in the comparison.
 
-- For an on-track position at most 30 seconds old, the preferred range runs from
-  50 m behind that position to 50 m ahead plus 40 m for each elapsed second.
-  After 5 seconds this gives a range from −50 m to +250 m.
-- Above 1 m/s, a reported heading favours track segments pointing in the
-  direction of travel. The cosine of the angle must exceed 0.7.
+- If the last on-track position is at most 30 seconds older than the reading,
+  the preferred range runs from 50 m behind that position to 50 m ahead plus 40
+  m for each second between the two. After 5 seconds this gives a range from −50
+  m to +250 m.
+- Above a reported speed of 1 m/s, a reported heading favours track segments
+  pointing in the direction of travel. The cosine of the angle between the
+  heading and the direction of the segment must exceed 0.7.
 - Each preference applies only if it leaves a match. If a remaining candidate
   lies more than 50 m along the route from the best remaining match, the reading
   is ambiguous. The last usable position stands.
@@ -46,27 +52,34 @@ radius of 12 m, candidates up to 20 m away remain in the comparison.
 
 Beyond the track distance limit, the nearest segment gives the distance to the
 track. The distance to the next waypoint is a straight line from the GPS
-position. An off-track reading cannot confirm arrival or passage.
+position. An off-track reading cannot confirm arrival, the change of a waypoint
+to **Reached**, or passage.
 
 Until the first unambiguous on-track reading, progress stays at zero. The first
 visible waypoint remains the target, or the finish if there are no intermediate
 waypoints. The approximate forecast counts from the start at the current time
-and includes the planned stops. It excludes the journey to the track.
+and includes the planned stops. It excludes the journey to the track. The
+[forecast](companion-timing.md) is approximate (≈) whenever the position is not
+on the track.
 
-Once the ride has started, an off-track reading can move the estimated position
-within the current leg. It cannot change the target. The first on-track match
-and each return to the track can confirm passage of several waypoints at once.
+Once the ride has started with that first on-track reading, an off-track reading
+can move the estimated position within the current leg. A leg is the part of the
+track between two consecutive visible waypoints, with the start and the finish
+as the outer ends. An off-track reading cannot change the target. The first
+on-track match and each return to the track can confirm passage of several
+waypoints at once.
 
-For example, a straight route has waypoints at 10, 20 and 30 km. A first reading
-300 m beside the 25 km mark leaves all three ahead. A reading on the track at 25
-km puts the first two behind the rider. Only the stop at 30 km can still delay
-the finish.
+For example, a straight 40 km route has waypoints with planned stops at 10, 20
+and 30 km. A first reading 300 m beside the 25 km mark leaves all three ahead. A
+reading on the track at 25 km puts the first two behind the rider. Only the stop
+at 30 km can still delay the finish.
 
 ## Approaching and leaving a waypoint
 
 Companion takes the visible waypoints in their order along the track, followed
 by the finish. A waypoint on the far side of a bend can be closer than the next
-one in that order. The order decides which waypoint to test.
+one in that order. The order decides which waypoint to test. A hidden waypoint
+and a waypoint off the track are never tested, so neither is reached or passed.
 
 Two radii govern the change from one leg to the next. At the inner radius the
 waypoint counts as reached. It stays reached up to and including the outer
@@ -82,14 +95,17 @@ Stay Reached       ├───────────────●───�
 ```
 
 The dot is the waypoint. Distances before it are negative, those past it
-positive. At −120 m on the first approach there are 120 m left. After a reading
-at −98 m, a return to −120 m leaves the state at **Reached**. The same holds for
-a stationary receiver whose GPS readings move between the two positions.
+positive. **Enter Reached** spans the inner radius and **Stay Reached** the
+outer radius. Beyond the outer radius, the waypoint is ahead again on the side
+before it and the next leg begins on the side past it. At −120 m on the first
+approach there are 120 m left. After a reading at −98 m, a return to −120 m
+leaves the state at **Reached**. The same holds for a stationary receiver whose
+GPS readings move between the two positions.
 
 ### The two radii
 
 The inner radius is the **Waypoint radius**. The difference between the two
-radii is the buffer. Companion calculates it in metres.
+radii is the buffer, a distance. Companion calculates it in metres.
 
 ```text
 buffer       = min(waypoint radius / 2, 50 m)
@@ -114,10 +130,13 @@ no part in the size of the buffer.
 A waypoint has coordinates of its own and a distance along the track. On import,
 Companion uses the
 [selected position](file-format.md#a-selected-position-along-the-track) when
-valid. Otherwise it uses the nearest recorded track point, taking the first on a
-tie. The distance from the waypoint to the assigned position is its **offset**.
-A shop 60 m down a side road can therefore have the same distance along the
-track as the junction.
+valid, which requires a position on the track within 0.1 m of the waypoint.
+Otherwise it uses the nearest recorded track point, taking the first on a tie. A
+waypoint more than 1,000 m from that point is off the track and has no distance
+along it. This limit is fixed and independent of the track distance limit for
+readings. The distance in metres from the waypoint to the assigned position is
+its **offset**. A shop 60 m down a side road can therefore have the same
+distance along the track as the junction.
 
 Each usable GPS position gives two distances.
 
@@ -142,7 +161,8 @@ does not count as arrival.
 Companion counts a rider as having left a waypoint only when both distances
 exceed the outer radius. On a hairpin, a rider 200 m past the waypoint along the
 track can still be only 80 m from it in a straight line. With the defaults the
-waypoint stays **Reached**, even at exactly 150 m in either measure.
+waypoint stays **Reached** as long as either distance is at most 150 m, exactly
+150 m included.
 
 Once both distances exceed the outer radius, the position along the track
 decides what happens next.
@@ -152,7 +172,9 @@ decides what happens next.
   again. Reaching it a second time takes another reading within the inner
   radius.
 
-The same straight road gives the following sequence of readings.
+The same straight road gives the following sequence of readings. The distance
+left is measured along the track to the waypoint itself and is 0 m while the
+waypoint is reached.
 
 | Progress | State             | Distance left to this waypoint |
 | -------- | ----------------- | ------------------------------ |
@@ -169,9 +191,10 @@ The same straight road gives the following sequence of readings.
 Passage is final. Riding back after +151 m in this example leaves the next
 waypoint as the target. A gap in GPS readings can take the rider past several
 waypoints without a reading inside any of their radii. Companion applies the
-same forward test to each in turn. Once the finish is the target, arrival ends
+same passage rule to each in turn. Once the finish is the target, arrival ends
 the ride when both the straight-line distance and the remaining track distance
-are within the inner radius.
+are within the inner radius, equality included. The finish has no outer radius.
+A finished ride stays finished whatever readings follow.
 
 While the waypoint counts as reached, the [forecast](companion-timing.md) uses
 the waypoint's distance. The matched position can move past the waypoint while

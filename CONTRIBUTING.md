@@ -189,7 +189,8 @@ settings.
   test depends on are pinned in `TestDefaults` (`Fixture.swift`), so that a run
   does not depend on the one before. One of them is `unattended`: with it the
   model asks no question (unsaved changes, a file changed by another program),
-  so that no test waits at a dialog nobody answers.
+  so that no test waits at a dialog nobody answers. The tests use no network and
+  write to neither the settings nor the sockets of GPeeks or of the test app.
 - The suites run one after the other, inside `AllTests`: they share what is
   global in the app (`Format.timeZone`, UserDefaults).
 - Each Mac issue in `Documentation/known-issues.md`, including those shared with
@@ -243,11 +244,15 @@ just mac ui stop
   app cannot be told or asked yet gets a new command in `TestHooks.swift`.
 - The test app is another app to the system (`app.gpeeks.GPeeks.test`): it has
   settings of its own, which every start resets, it stays in the background, and
-  its mouse events go into its own queue. It is started unattended and asks no
-  question (unsaved changes, a file changed by another program), which nobody
-  would answer. Clicks, keys and scrolls are never sent to the screen (System
-  Events, a `CGEvent` posted to the system): they would land in whatever is in
-  front.
+  its mouse events go into its own queue. It shares the caches folder with
+  GPeeks. It is started unattended and asks no question (unsaved changes, a file
+  changed by another program), which nobody would answer. Clicks, keys and
+  scrolls are never sent to the screen (System Events, a `CGEvent` posted to the
+  system): they would land in whatever is in front.
+- While the test app runs, `Tools/uitest` sends it commands through the socket
+  `$TMPDIR/gpeeks-uitest/socket`. Its socket for assistants is
+  `app.gpeeks.GPeeks.test.sock` in `~/Library/Application Support/GPeeks`,
+  beside that of GPeeks.
 - MapKit draws neither map nor track while a window is wholly covered; `state`
   says whether the window is visible. A picture of a covered window proves
   nothing about the map.

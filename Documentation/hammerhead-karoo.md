@@ -2,38 +2,73 @@
 
 <div><small><em>Last verified on 28 December 2026</em></small></div>
 
-For routes with waypoints, the Hammerhead Karoo can display
-[GPX map pins](#waypoints) after sync through the Hammerhead Dashboard. A FIT
-course can appear in the Dashboard library without visible waypoints.
+GPX is the format for sending a route with waypoints to a Hammerhead Karoo
+through the Hammerhead Dashboard. A waypoint appears only with one of
+[nine types](#types-and-symbols), and a FIT course arrives without its
+waypoints. Importing a file on the Karoo itself, without the Dashboard, is
+unverified.
 
 ## File formats
 
-| Format | Via Dashboard                  | Direct     |
-| ------ | ------------------------------ | ---------- |
-| GPX    | Route and recognised waypoints | Unverified |
-| FIT    | Route, no waypoints visible    | Unverified |
+| Format | Via Hammerhead Dashboard                   | Direct     |
+| ------ | ------------------------------------------ | ---------- |
+| GPX    | Route and waypoints with a recognised type | Unverified |
+| FIT    | Route without waypoints                    | Unverified |
+
+After a FIT import, the Dashboard shows the route and none of its waypoints, on
+the map or in the route editor. Whether the Karoo shows them after sync is
+unverified.
 
 ## Waypoints
 
 ### Names
 
-The Karoo displays waypoint names in capitals and wraps them across up to two
-lines on a map pin. An ellipsis replaces the rest, even when the Dashboard shows
-the full name. Allow about 50 characters for the whole name. Wide letters can
-leave room for fewer. Putting a stop number first keeps similar names distinct.
+The Karoo shows the name of a waypoint when its marker on the map is opened: in
+capitals, on up to two lines, with an ellipsis in place of the rest. About 50
+characters fit, fewer with wide letters. The Dashboard shows the whole name, so
+a name that is cut on the Karoo looks complete there.
+
+Names that differ only after the first 50 characters look the same on the Karoo.
+A number at the beginning of each name keeps them apart.
 
 ### Types and symbols
 
 The
 [Dashboard GPX import](https://support.hammerhead.io/hc/en-us/articles/360004171654-Dashboard-Importing-a-GPX-File)
-recognises nine values when `<sym>` and `<type>` match. Spelling and case
-matter. For example, `Food` produces a knife and fork, while `food` produces no
-marker. A warning needs `Danger`, even though the Dashboard editor calls it
-`Caution`.
+gives a waypoint a marker only when its `<sym>` and `<type>` hold one of nine
+values. Spelling and case matter: `Food` produces a knife and fork, `food`
+produces no marker.
 
-The Karoo waypoint list uses the same symbols as the Dashboard map, except for
-`Generic`, which appears as a pin on the Karoo and a white circle in the
-Dashboard. Both show a tent for `Camping` and a box for `Geocache`.
+| `<sym>` and `<type>` | Dashboard map    | Karoo waypoint list |
+| -------------------- | ---------------- | ------------------- |
+| `Food`               | Knife and fork   | Knife and fork      |
+| `Water`              | Bottle           | Bottle              |
+| `Lodging`            | Bed              | Bed                 |
+| `Camping`            | Tent             | Tent                |
+| `Summit`             | Peak with flag   | Peak with flag      |
+| `Danger`             | Warning triangle | Warning triangle    |
+| `Parking`            | Car              | Car                 |
+| `Geocache`           | Box              | Box                 |
+| `Generic`            | White circle     | Pin                 |
+
+A waypoint with any other value has no marker on the Dashboard map, and the
+Dashboard has no waypoint list in which it could appear instead. Whether such a
+waypoint reaches the Karoo is unverified, so a waypoint that has to appear needs
+one of the nine values.
+
+These results hold for a file in which both elements carry the same value. A
+file with two different values, or with only one of the two elements, is
+unverified.
+
+The route editor of the Dashboard offers 35 types, and the import accepts only
+eight of them by the name in the editor's menu: the values above except
+`Danger`. A warning needs `Danger`, since the editor's name for it, `Caution`,
+produces no marker. Neither do the editor's other types, among them `Control`,
+`Restroom`, `Convenience Store`, `Gas Station` and `Ferry`.
+
+Seven of the 14 type names in the following table are among the nine values. The
+other seven produce no marker. One of them is `Campground`: a campsite needs
+`Camping`.
 
 | Waypoint¹        | GPX `<sym>` and `<type>` | Dashboard map    |
 | ---------------- | ------------------------ | ---------------- |
@@ -54,46 +89,71 @@ Dashboard. Both show a tent for `Camping` and a box for `Geocache`.
 
 ¹ These waypoints come from the [device compatibility tests](device-tests.md).
 
-A missing marker does not establish whether the Dashboard discarded the
-waypoint. The Dashboard has no separate waypoint list.
+[The kinds](file-format.md#the-kinds) lists the value that GPeeks writes for
+each kind of waypoint in a file for the Karoo.
 
 ### Position along the track
 
-The Dashboard shows a single marker for GPX waypoints at the same coordinates.
-On an out-and-back route, that marker cannot distinguish the outward stop from
-the return stop. [GPX 1.1](https://www.topografix.com/GPX/1/1/) has no standard
-field for the intended visit.
+Waypoints with the same coordinates share one marker on the Dashboard map. On a
+route that passes a place twice, a waypoint for the way out and one for the way
+back therefore appear as a single marker. Which of the two names and
+descriptions it shows, and whether the Karoo lists both waypoints, is
+unverified. Text that the rider needs at both passes belongs in both
+descriptions.
+
+A [GPX 1.1](https://www.topografix.com/GPX/1/1/) waypoint has coordinates but no
+standard field for its distance along the track, so the file cannot say which
+pass a waypoint belongs to.
 
 ### Distance from the track
 
-The Dashboard map shows GPX waypoints on the track and at offsets of 10 m and 50
-m. The maximum offset and the availability of off-track stops during navigation
-on the Karoo remain unverified.
+The Dashboard map shows a GPX waypoint at its own coordinates, on the track or
+beside it. Waypoints 10 m and 50 m from the track have their markers. Larger
+distances are unverified. Whether the Karoo lists a waypoint beside the track
+during navigation is unverified.
 
 ### Elevation
 
-The Dashboard can show elevation gain even when every track point in the
-imported GPX or FIT file has the same elevation.
+Whether the Dashboard keeps the elevation of a waypoint (`<ele>`) is unverified.
+
+The Dashboard does not take the ascent of a route from the elevations in the
+file alone. A route with the same elevation at every track point is shown with
+an ascent, after a GPX import and after a FIT import. The ascent in the
+Dashboard can therefore differ from the one GPeeks shows for the same file.
 
 ## Notes
 
-Karoo map pins show up to three lines of the GPX waypoint description (`<desc>`)
-below the name. The Karoo preserves line breaks and wraps long lines. An
-ellipsis replaces any remaining text, which is unavailable on the device. Route
-notes do not appear on the Karoo.
+When a marker on the Karoo map is opened, up to three lines of the waypoint
+description (`<desc>`) appear below the name. The Karoo keeps the line breaks of
+the description and wraps a longer line. An ellipsis replaces whatever does not
+fit, and the rest cannot be read on the device.
 
-Allow about 25 characters per line, including spaces, or about 75 characters
-across all three lines. Wide letters and word breaks can reduce that number.
-Each manual line break starts a new line, even if the previous one is short. A
-blank line counts as one of the three.
+About 25 characters fit on a line, spaces included, or about 75 across the three
+lines. Wide letters and words that wrap early leave room for fewer. Each line
+break in the description starts a new line, however short the line before it. An
+empty line counts as one of the three.
 
-A single line of times leaves two lines for the note. If the times wrap onto a
-second line, only the first line of the note fits.
+In a file for the Karoo, GPeeks writes the cut-off and the planned stop of a
+waypoint as the
+[first line of the description](file-format.md#the-standard-elements), and the
+note below it. A cut-off alone, such as `by Sat 12:00`, or a stop alone, such as
+`Stop 15 min`, takes one line and leaves two for the note. Both together,
+`by Sat 12:00 · Stop 15 min`, are 26 characters. Where they wrap onto a second
+line, one line is left for the note.
+
+The notes on the route as a whole do not appear on the Karoo.
 
 ## Cut-offs and planned stops
 
-A cut-off and planned stop in the description appear as plain text. They share
-space with the note and do not start a countdown or a rest timer.
+GPX has no standard field for a cut-off or a planned stop, so both reach the
+Karoo only as text at the beginning of the [waypoint description](#notes). The
+Karoo starts no countdown and no rest timer from that text.
+
+GPeeks writes the cut-off as a weekday and a time of day, so it holds whenever
+the ride starts.
+
+The timers of a FIT course are no alternative, since a
+[FIT course arrives without its waypoints](#file-formats).
 
 ## Known issues
 

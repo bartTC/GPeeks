@@ -12,14 +12,16 @@ makes the next reader look for a difference that is not there.
 
 track
 
-: The line of the route, whatever the file calls it: `<trk>` or `<rte>`. "Route"
-is used for the trip as a whole, with its waypoints and plan. In the code:
-`GPXTrack`.
+: The line of the route. It comes from the file's `<trk>` elements; a `<rte>`
+beside them is left out, and a file with `<rte>` elements alone is read from
+those. "Route" is used for the trip as a whole, with its waypoints and plan. In
+the code: `GPXTrack`.
 
 segment
 
-: A part of the track that the file keeps apart (`<trkseg>`, `<rte>`). Between
-two segments is a gap. In the code: `GPXTrack.segments`.
+: A part of the track that the file keeps apart: a `<trkseg>`, or a `<rte>` of a
+file without tracks. Between two segments is a gap. In the code:
+`GPXTrack.segments`.
 
 point
 
@@ -33,9 +35,11 @@ it. In the code: `distance`.
 
 stretch
 
-: One of the equally long pieces, about 100 m, the track is cut into. The basis
-of gradient, time, surface and daylight. In the code: `GradeSegment`,
-`GPXTrack.stretches`.
+: One of the equally long pieces, about 100 m, the track is cut into. The track
+is cut into a whole number of pieces of the same length, so each is 100 m or a
+little longer, and longer still on a track above 2000 km; see
+[Stretches](distance-and-climbs.md#stretches). The basis of gradient, time,
+surface and daylight. In the code: `GradeSegment`, `GPXTrack.stretches`.
 
 run
 
@@ -58,7 +62,9 @@ section
 
 climb
 
-: A part of the track that goes up enough to count. In the code: `Climb`.
+: A part of the track that goes up far enough to count: at least 500 m long,
+with the minimum ascent and gradient set for its sport; see
+[Climbs](distance-and-climbs.md#climbs). In the code: `Climb`.
 
 descent
 
@@ -67,8 +73,10 @@ the code: `Climb.isDescent`.
 
 category
 
-: 4 to 1 and HC, as in road racing. None on a route on foot. In the code:
-`Climb.category`.
+: The grade of a climb as in road racing: 4, 3, 2, 1, then HC. It is worked out
+from the length times the average gradient, see
+[Category](distance-and-climbs.md#category). None for a descent, for a climb
+under 3 % and on a route on foot. In the code: `Climb.category`.
 
 elevation, height
 
@@ -86,7 +94,20 @@ elevation profile
 surface
 
 : What the road is made of: asphalt, cobbles & paving, compacted, gravel, dirt,
-unknown. In the code: `SurfaceKind`.
+unknown. See [Surface](surface.md). In the code: `SurfaceKind`.
+
+surface match
+
+: The surface kind of one stretch, found in the map data or read from the file;
+see [Surface](surface.md). The file keeps the matches as
+[saved surface](file-format.md#saved-surface). In the code: `SurfaceSpan`, a
+part of the track with one kind.
+
+lookup
+
+: The search of the map data on the Mac for the surface matches of a track; see
+[Matching the track to the ways](surface.md#matching-the-track-to-the-ways). In
+the code: `SurfaceLoader.load`.
 
 ## Waypoints
 
@@ -96,7 +117,10 @@ unknown. In the code: `SurfaceKind`.
 
 waypoint
 
-: A place the file names: a `<wpt>`, or a hidden one. In the code: `Waypoint`.
+: A place on the route: one of the file's `<wpt>` elements, one the athlete has
+hidden (kept in the file as a `gpeeks:hidden` element, see
+[A hidden waypoint](file-format.md#a-hidden-waypoint)), or one added in the app.
+In the code: `Waypoint`.
 
 kind
 
@@ -116,35 +140,47 @@ cut-off
 
 finish time
 
-: When the finish closes: the cut-off of the finish, which the file and the code
-call so, under the name it has in the interface. A setting of the route. In the
-code: `FileSettings.cutoff`.
+: The cut-off at the finish, a setting of the route. The file and the code call
+it `cutoff`; the interface calls it finish time. In the code:
+`FileSettings.cutoff`.
 
-stop
+stop, planned stop
 
-: The time the athlete plans to stay at a waypoint: a meal, a sleep. In the
-code: `Waypoint.stop`.
+: The time the athlete plans to stay at a waypoint: a meal, a sleep. "Stop" in
+the interface of the Mac. Companion calls it a planned break. In the code:
+`Waypoint.stop`.
 
-breaks
+stopped time per hour, breaks
 
 : Minutes of stopping per hour in motion that nobody plans. A setting of the
-route, not of a waypoint. In the code: `RideSettings.pauseMinutes`,
+route, not of a waypoint. "Stopped time per hour" in the interface of both apps.
+Companion calls the time this adds the stop allowance, and says "break" for the
+planned stop at a waypoint. In the code: `RideSettings.pauseMinutes`,
 `FootSettings.pauseMinutes`.
 
-reserve, buffer
+reserve, buffer, margin
 
-: The time between the estimated arrival and the cut-off. "Reserve" in the code,
-"Buffer" in the interface. In the code: `cutoffReserve`.
+: The time between the estimated arrival and the cut-off, see
+[The reserve before a cut-off](times-and-daylight.md#the-reserve-before-a-cut-off).
+"Reserve" in the code, "Buffer" in the interface of the Mac. Companion calls it
+the margin, see
+[Time to a destination](companion-timing.md#time-to-a-destination). In the code:
+`cutoffReserve`.
 
 hidden
 
 : A waypoint not drawn on the map or in the profile. It stays in the list and
-still counts for the times. In the code: `Waypoint.hidden`.
+still counts for the times, but it ends no stage. In the file it is a
+`gpeeks:hidden` element rather than a `<wpt>`, unless the settings of the route
+include hidden waypoints (see
+[A hidden waypoint](file-format.md#a-hidden-waypoint)). In the code:
+`Waypoint.hidden`.
 
 off the track
 
-: A waypoint further from the track than the limit: it has no distance and no
-times. In the code: `Waypoint.distance == nil`.
+: A waypoint further from the track than the limit set in the settings, see
+[Waypoints along the track](distance-and-climbs.md#waypoints-along-the-track).
+It has no distance and no times. In the code: `Waypoint.distance == nil`.
 
 note
 
@@ -152,18 +188,21 @@ note
 
 source
 
-: Which of the file's `<wpt>` elements a waypoint is. The writer needs it. In
-the code: `Waypoint.source`.
+: The position of the waypoint's `<wpt>` in the file, counted from 0. When the
+route is saved, that element is kept and brought up to date, so its text
+survives. A waypoint added in the app has none. In the code: `Waypoint.source`.
 
 stage
 
-: A part of the track that ends at a waypoint where the athlete stops, or at the
-finish. In the code: `Stage`.
+: A part of the track that ends at a waypoint that ends a stage, or at the
+finish; see [Stages](times-and-daylight.md#stages). In the code: `Stage`.
 
 ends a stage
 
-: Said of a waypoint, by its kind or set by hand. In the code:
-`Waypoint.endsStage`.
+: Whether a stage ends at a waypoint. By default it does for a checkpoint, food,
+lodging, camping, a ferry and other transport; the athlete can set it by hand
+for any waypoint. A hidden waypoint and one off the track never end a stage. In
+the code: `Waypoint.endsStage`.
 
 device
 
@@ -178,7 +217,8 @@ the code: `DeviceProfile`.
 
 time estimate
 
-: The model that gives a speed for every stretch. In the code: `TimeEstimate`.
+: The model that gives a speed for every stretch; see
+[Time estimate](time-estimate.md). In the code: `TimeEstimate`.
 
 sport
 
@@ -186,18 +226,24 @@ sport
 says which model the time estimate uses. In the code: `Sport`,
 `FileSettings.sport`.
 
+moving time
+
+: The time in motion, without breaks and stops, for every sport. The interface
+names it for each sport (see the next entry). The code and the tools for an
+assistant say moving time: `movingTime` and `moving_s`.
+
 riding time, walking time, running time
 
-: Time in motion, without breaks and stops, as the interface calls it for each
-sport. The code and the tools for an assistant say moving time for all
-(`moving_s`). In the code: `TimeEstimate.movingTime`, `Sport.movingTime` (the
-name in the interface).
+: The name of moving time in the interface: riding time for cycling, walking
+time for hiking, running time for running. In the code:
+`TimeEstimate.movingTime`, `Sport.movingTime`, which returns that name.
 
 speed on the flat, pace on the flat
 
 : On foot: the speed on flat, firm ground, the one number the model starts from.
 Hiking sets it in km/h, running as a pace (minutes for a kilometre or a mile);
-it is kept in km/h. On a bike it is a result, shown in the panel. In the code:
+it is kept in km/h. On a bike it is a result: the speed the estimate reaches on
+the flat from the other settings, shown in the side panel. In the code:
 `FootSettings.pace`.
 
 elapsed
@@ -218,14 +264,18 @@ arrival, departure
 maximum ascent per hour
 
 : On foot: the most metres of height gained in an hour, a setting of the route.
-A limit, not an average. Uphill no stretch is walked faster than it allows. In
-the code: `FootSettings.climbRate`.
+A limit, not an average. Uphill no stretch is walked faster than it allows: the
+speed is at most the limit divided by the gradient; see
+[Hiking and running: gradient and ascent limit](time-estimate.md#hiking-and-running-gradient-and-ascent-limit).
+In the code: `FootSettings.climbRate`.
 
 settings of the route
 
-: What the file keeps of the plan: start, day and night, the sport and what the
-estimate assumes for it (rider and bike, or a speed on foot). In the code:
-`FileSettings`.
+: What the file keeps of the plan: the start, whether day and night are shaded
+(`daynight`), the sport and what the estimate assumes for it (rider and bike, or
+a speed on foot). See
+[The settings of the route](file-format.md#the-settings-of-the-route). In the
+code: `FileSettings`.
 
 notes
 
@@ -241,7 +291,9 @@ model. Of a place of supply: metres from the track. In the code:
 
 dusk, dawn, night
 
-: Sun below the horizon; night from 6° below. In the code: `DarkSpan`.
+: Sun below the horizon; night from 6° below. The exact limits are in
+[Dusk and night along the track](times-and-daylight.md#dusk-and-night-along-the-track).
+In the code: `DarkSpan`.
 
 route plan
 
@@ -264,21 +316,32 @@ as a waypoint. In the code: `SupplyPlace`.
 
 reach
 
-: How far from the track a place may be. In the code: `SupplyLoader.reach`.
+: How far from the track a place may be, in metres; see
+[Where a place is along the track](supply.md#where-a-place-is-along-the-track).
+In the code: `SupplyLoader.reach`.
 
 rank
 
-: How much a place has to offer, 1 to 4. In the code: `SupplyPlace.rank`.
+: How much a place has to offer, from 1 (the least) to 4 (the most), see
+[Rank](supply.md#rank). Where flags lie on each other on the map, the one of the
+higher rank is on top. In the code: `SupplyPlace.rank`.
 
 gap
 
-: The longest part of the track without a place of the chosen kinds. In the
-code: `supplyGap`.
+: The longest part of the track without a place of the chosen kinds within
+reach; see [The longest gap](supply.md#the-longest-gap). In the code:
+`supplyGap`.
 
 extract
 
 : The OpenStreetMap data of one region, as Geofabrik offers it. "Map data" in
 the interface. In the code: `OSMExtract`.
+
+way
+
+: A line in the OpenStreetMap data: a road or path, or an outline such as that
+of a building. It is made of nodes, which are points. The surface is read from
+the ways near the track; a place of supply is a node or a way.
 
 ## The window
 
@@ -306,6 +369,26 @@ flag
 
 : A numbered label of a climb, or the label of a suggestion, on the map.
 
+marker
+
+: A waypoint as it is drawn on the map.
+
+tile
+
+: A square of a map at one zoom level, requested by its numbers and not by
+coordinates. A map tile is a picture of the maps "OpenStreetMap" and "CyclOSM",
+kept in a cache on disk; see
+[What is kept, and where](data-on-disk.md#what-is-kept-and-where). A terrain
+tile holds heights and is about 6 km wide at 50° N; see
+[Where from](elevation-data.md#where-from). In the code: `TileSource`,
+`TileCache`, `ElevationLoader.Tile`.
+
+## Assistants
+
+**Word**
+
+: **What it is**
+
 assistant
 
 : A program such as Claude Desktop that reads and changes the open routes for
@@ -315,29 +398,53 @@ code: `MCPTools`, `AgentAccess`.
 tool
 
 : One thing an assistant can ask of GPeeks or have it do, such as
-`get_waypoints`. In the code: `MCPTools.definitions`.
+`get_waypoints`. See [The tools](mcp-server.md#the-tools). In the code:
+`MCPTools.definitions`.
 
 prompt
 
 : A text GPeeks gives an assistant for its user to pick instead of typing it,
 such as `route_report`. It says which tools to read and what to make of their
-answers. In the code: `MCPPrompts.definitions`.
+answers. See [The prompts](mcp-server.md#the-prompts). In the code:
+`MCPPrompts.definitions`.
 
 picture
 
 : The map or the elevation profile of a route as a file, the map a JPEG and the
 profile a PNG, which an assistant asks for with `take_picture` and the athlete
 saves with File › Save Picture. Drawn at a size of its own, 2400 by 1600 pixels
-for the map and 2000 by 600 for the profile, not taken of the window. In the
-code: `RoutePicture`.
+for the map and 2000 by 600 for the profile, not taken of the window. See
+[A picture](mcp-server.md#a-picture). In the code: `RoutePicture`.
 
 id of a route, id of a waypoint
 
-: What an assistant names a route or a waypoint by: the first eight hex digits
-of the SHA-256 of the file's path; the waypoint's number after a mark that is
-another each time the file is read. In the code: `MCPTools.routeID`,
-`MCPTools.waypointID`.
+: What an assistant names a route or a waypoint by. A route's id is the first
+eight hex digits of the SHA-256 hash of the file's path, a fixed-length
+fingerprint of that path. A waypoint's id is a mark, three random characters
+chosen anew each time the file is read, then a dash and the waypoint's number,
+numbered anew with each reading. An id with a mark from an earlier reading names
+no waypoint. See [Routes and their ids](mcp-server.md#routes-and-their-ids) and
+[The id of a waypoint](mcp-server.md#the-id-of-a-waypoint). In the code:
+`MCPTools.routeID`, `MCPTools.waypointID`.
 
-marker
+## Companion
 
-: A waypoint as it is drawn on the map.
+**Word**
+
+: **What it is**
+
+ride
+
+: A route as Companion holds it on the phone: the imported GPX file, the changes
+made there and the progress so far. Companion keeps one ride; see
+[Data on the device](companion-data.md#data-on-the-device). For hiking and
+running the interface says hike and run. In the code:
+`Companion/src/state/ride.svelte.ts`.
+
+leg
+
+: The part of the track between two consecutive visible waypoints, with the
+start and the finish as the outer ends; see
+[Waypoints and legs](companion.md#waypoints-and-legs). A hidden waypoint and one
+off the track end no leg. The Mac has stages instead, which end only at some
+waypoints. In the code: `legs` in `Companion/src/lib/track.ts`.
