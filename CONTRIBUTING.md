@@ -399,9 +399,9 @@ runs a preview is offered the next release as an update.
 
 `just release dry-run` runs the tests and the build of the commit that is
 checked out, on any branch, and publishes nothing. `GPeeks.dmg`, signed and
-notarized, is put into the checkout. It is how a change to what builds a release
-(`Tools/publish.py`, `build.sh`, `dmg.sh`, `notarize.sh`, the entitlements,
-`QuickLook.plist`) is tried.
+notarized, is put into the root of the repository. It is how a change to what
+builds a release (`Tools/publish.py`, `build.sh`, `dmg.sh`, `notarize.sh`, the
+entitlements, `QuickLook.plist`) is tried.
 
 ### What the Mac needs
 
@@ -696,7 +696,7 @@ its notarization on this Mac, then the question whether to publish it. See
 `just release dry-run`
 
 : The tests and the build of the commit that is checked out; publishes nothing
-and leaves `GPeeks.dmg` in the checkout.
+and leaves `GPeeks.dmg` in the root of the repository.
 
 `just release notes 1.0`
 

@@ -735,7 +735,9 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
             f"Push main and the tag {run.tag}",
             "Make the pre-release on GitHub with GPeeks.dmg",
         ),
-        "dry-run": ("Put GPeeks.dmg into this checkout",),
+        "dry-run": (
+            f"Copy GPeeks.dmg to {pathlib.Path(__file__).resolve().parent.parent}",
+        ),
     }
     display.say("[bold]What happens[/]")
     heading = ""
