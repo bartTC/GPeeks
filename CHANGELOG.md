@@ -7,6 +7,16 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+You can now preview your routes right in Finder. Select a GPX file and press the
+space bar to see your route on a map, complete with waypoints, cut-offs and
+stops, without opening GPeeks. You can also make GPeeks your default app for GPX
+files in Settings › General.
+
+The export preview now shows your original waypoint notes and category labels
+and lets you know if your device will shorten or omit them. On Hammerhead Karoo,
+cut-off times and stop details now appear at the start of each waypoint’s
+description, keeping names easy to read at a glance.
+
 - [2026-12-29] Fixed a scroll bar that Settings › Display showed although
   everything fits in the window.
 - [2026-12-29] Moved the units and the distance from which a waypoint counts as
