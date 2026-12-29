@@ -316,9 +316,9 @@ session.
 
 ## Summaries
 
-This prompt gives an article a summary: one or two short paragraphs that say
-what the article is about, kept in the frontmatter of its file as the field
-`summary`. The text of the article stays as it is, also its opening paragraph.
+This prompt gives an article a summary: one short sentence that says what the
+article is about, kept in the frontmatter of its file as the field `summary`.
+The text of the article stays as it is, also its opening paragraph.
 
 One subagent writes the summary of one article and reads nothing but that
 article, the guide and the glossary. A summary may say only what its article
