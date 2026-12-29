@@ -7,6 +7,8 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+### [1.3] - 2026-12-29
+
 You can now preview your routes right in Finder. Select a GPX file and press the
 space bar to see your route on a map, complete with waypoints, cut-offs and
 stops, without opening GPeeks. You can also make GPeeks your default app for GPX
@@ -263,4 +265,5 @@ plan is saved in the GPX file itself.
 [1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0
 [1.1]: https://github.com/bartTC/GPeeks/compare/v1.0...v1.1
 [1.2]: https://github.com/bartTC/GPeeks/compare/v1.1...v1.2
-[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.2...HEAD
+[1.3]: https://github.com/bartTC/GPeeks/compare/v1.2...v1.3
+[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.3...HEAD
