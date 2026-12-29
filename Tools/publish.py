@@ -201,6 +201,9 @@ class Quiet:
     def show(self, text: str) -> None:
         """Take text that is shown as it is: the output of a command, the page of a release."""
 
+    def page(self, title: str, text: str) -> None:
+        """Take the page of a release, which is Markdown, with its title."""
+
     def start(self, number: int, step: Step) -> None:
         """Say that a step begins."""
 
@@ -699,7 +702,9 @@ def fail(message: str) -> NoReturn:
 def screen() -> Quiet:  # noqa: C901
     """Return the display of a terminal. Rich is imported here: the tests run without it."""
     from rich.console import Console  # noqa: PLC0415
+    from rich.markdown import Markdown  # noqa: PLC0415
     from rich.markup import escape  # noqa: PLC0415
+    from rich.panel import Panel  # noqa: PLC0415
 
     console = Console(highlight=False)
 
@@ -722,6 +727,18 @@ def screen() -> Quiet:  # noqa: C901
         def show(self, text: str) -> None:
             """Print text as it is; square brackets in it are no markup."""
             console.print(text, markup=False)
+
+        def page(self, title: str, text: str) -> None:
+            """Show the page in a box, laid out as GitHub lays it out, under its title."""
+            console.print(
+                Panel(
+                    Markdown(text),
+                    title=f"[bold]{escape(title)}[/]",
+                    title_align="left",
+                    border_style="cyan",
+                    padding=(1, 2),
+                )
+            )
 
         def start(self, number: int, step: Step) -> None:
             """Show the step with a line that follows its output."""
@@ -774,6 +791,21 @@ def outline(display: Quiet, steps: tuple[Step, ...]) -> None:
         display.say(f"  [dim]{number:>2}[/]  {step.title}")
 
 
+def publishing(run: Run) -> tuple[str, ...]:
+    """List what a yes to the question does, in its order."""
+    kind = "pre-release" if run.mode == "preview" else "release"
+    return (
+        *(("Delete the earlier preview of today on GitHub",) if run.replaces else ()),
+        f"Push main and the tag {run.tag} to GitHub",
+        f"Publish a {kind} page on GitHub with GPeeks.dmg",
+        *(
+            ("Call the deploy hooks: Cloudflare builds what they stand for anew",)
+            if run.mode == "release"
+            else ()
+        ),
+    )
+
+
 def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> None:
     """Say what the run is of and what it will do, before the first step."""
     kinds = {
@@ -791,26 +823,15 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
     if run.replaces:
         display.say(f"The preview {run.tag} on GitHub will be replaced.")
     display.say(f"Tested and built in {folder}\n")
-    after = {
-        "release": (
-            "One question: publish?",
-            f"Push main and the tag {run.tag}",
-            "Make the release on GitHub with GPeeks.dmg",
-            "Call the deploy hooks: Cloudflare builds what they stand for anew",
-        ),
-        "preview": (
-            "One question: publish?",
-            f"Push main and the tag {run.tag}",
-            "Make the pre-release on GitHub with GPeeks.dmg",
-        ),
-        "dry-run": (
-            f"Copy GPeeks.dmg to {pathlib.Path(__file__).resolve().parent.parent}",
-        ),
-    }
+    after = (
+        (f"Copy GPeeks.dmg to {pathlib.Path(__file__).resolve().parent.parent}",)
+        if run.mode == "dry-run"
+        else ("One question: publish?", *publishing(run))
+    )
     display.say("[bold]What happens[/]")
     outline(display, STEPS)
     display.say("  [bold]Then[/]" if run.mode == "dry-run" else "  [bold]Publish[/]")
-    for line in after[run.mode]:
+    for line in after:
         display.say(f"   [dim]→[/]  {line}")
     display.say()
 
@@ -846,11 +867,12 @@ def suggest(display: Quiet) -> None:
 
 
 def after_publishing(checkout: pathlib.Path, run: Run, display: Quiet) -> None:
-    """Call the deploy hooks after a release; say how a preview is taken back."""
+    """Call the deploy hooks after a release; say how a preview is deleted again."""
     if run.mode == "preview":
         display.say(
-            "The website and the update check do not show it. It is taken back with "
-            f"[cyan]gh release delete {run.tag} --cleanup-tag[/]."
+            "The website and the update check do not show it.\n\n"
+            "To delete it from GitHub again, with its tag:\n"
+            f"  [cyan]gh release delete {run.tag} --cleanup-tag[/]"
         )
     else:
         rebuild(checkout, display)
@@ -971,13 +993,13 @@ def carry_out(
     text.write_text(page)
     display.say(
         f"\n[green]Everything passed.[/] GPeeks.dmg ({megabytes:.0f} MB) is built, signed "
-        f"and notarized: build {out(['git', 'rev-list', '--count', 'HEAD'], folder)}, commit {commit[:7]}.\n\nThe page on GitHub, "
-        f"“{run.title}”:\n"
+        f"and notarized: build {out(['git', 'rev-list', '--count', 'HEAD'], folder)}, commit {commit[:7]}.\n\nThe page on GitHub:\n"
     )
-    display.show("\n".join("    " + line for line in page.splitlines()))
-    display.say(
-        f"\nA yes pushes main and the tag {run.tag} and publishes this page with GPeeks.dmg."
-    )
+    display.page(run.title, page)
+    display.say("\n[bold]What a yes does[/]")
+    for line in publishing(run):
+        display.say(f"   [dim]→[/]  {line}")
+    display.say()
     if not display.ask(f"Publish {run.title} now?"):
         display.say(
             "\nNot published, and main is as it was. Give the command again to be asked once "
