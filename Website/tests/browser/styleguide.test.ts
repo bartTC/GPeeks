@@ -145,7 +145,9 @@ test('search and cross-references open interactive examples and clear filters', 
 }) => {
 	const showcase = page.locator('#FeatureShowcase .preview');
 	await showcase.locator('#sample-climbs h3 button').click();
-	await expect(showcase.locator('#sample-climbs-picture img')).toBeVisible();
+	await expect(
+		showcase.locator('#sample-climbs-picture img').first(),
+	).toBeVisible();
 	await expect(showcase.locator('img:visible')).toHaveCount(1);
 	const search = page.getByRole('searchbox', { name: 'Search components' });
 	await search.fill('picturesteps');

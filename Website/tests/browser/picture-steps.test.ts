@@ -9,15 +9,7 @@ declare global {
 	}
 }
 
-const topics = [
-	'map',
-	'profile',
-	'climbs',
-	'surface',
-	'gradient',
-	'section',
-	'quicklook',
-];
+const topics = ['map', 'profile', 'climbs', 'surface', 'quicklook'];
 
 // Hold the second picture even on a warm cache so the third can finish first.
 async function holdPictures(page: Page) {
@@ -189,7 +181,7 @@ test('delayed map and profile images leave the selected topic in view', async ({
 	await page.waitForFunction(() => window.waitingFor === 'profile-picture');
 	await expect(osm).toBeVisible();
 	await basics.locator('#climbs h3 button').click();
-	await expect(basics.locator('#climbs-picture img')).toBeVisible();
+	await expect(basics.locator('#climbs-picture img').first()).toBeVisible();
 	await releasePictures(page);
 	await expect(current).toHaveCount(1);
 	await expect(current).toHaveAttribute('src', /climbs/);
@@ -198,7 +190,7 @@ test('delayed map and profile images leave the selected topic in view', async ({
 
 for (const width of [1280, 810, 390, 320]) {
 	test(
-		'feature topics and map styles at ' + width + ' px',
+		'feature topics, map styles and climb views at ' + width + ' px',
 		async ({ page }) => {
 			await page.setViewportSize({ width, height: 800 });
 			await page.goto('/features/');
@@ -231,11 +223,11 @@ for (const width of [1280, 810, 390, 320]) {
 				const text = await box(row);
 				if (width >= 810) expect(frame.x).toBeGreaterThan(text.x + text.width);
 				else expect(frame.y).toBeGreaterThanOrEqual(text.y + text.height - 1);
-				if (topic === 'map' || topic === 'gradient') {
+				if (topic === 'map' || topic === 'climbs') {
 					const labels =
 						topic === 'map'
 							? ['Apple Maps', 'Satellite', 'OpenStreetMap', 'CyclOSM']
-							: ['Gradient', 'Average'];
+							: ['Climbs', 'Gradient', 'Average'];
 					for (const [index, name] of labels.entries()) {
 						const control = row.getByRole('button', { name, exact: true });
 						await control.click();
@@ -263,7 +255,9 @@ test('fragment links and swiping a map change the active topic', async ({
 	const basics = page.locator('#analysis');
 	for (const topic of ['climbs', 'surface', 'quicklook']) {
 		await page.goto('/features/#' + topic);
-		await expect(basics.locator('#' + topic + '-picture img')).toBeVisible();
+		await expect(
+			basics.locator('#' + topic + '-picture img').first(),
+		).toBeVisible();
 	}
 	await page.goto('/features/#map');
 	const photo = basics.locator('#map-picture');

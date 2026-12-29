@@ -945,7 +945,7 @@ chapter navigation and links shared directly to an example.
 
 | Chapter         | Target           | What the reader can try or see                                                                                                                                     |
 | --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The Basics      | `#analysis`      | Browse the map, profile, climbs, surface, gradient and section measurements. See the Finder preview at `#quicklook`.                                               |
+| The Basics      | `#analysis`      | Browse the map and profile, compare climbs and gradients at `#climbs` and check the surface. See the Finder preview at `#quicklook`.                               |
 | Time estimates  | `#time-estimate` | Switch between cycling, hiking and running. Show the inputs and resulting time with each picture.                                                                  |
 | Waypoints       | `#waypoints`     | Add a stop at `#waypoint-editor`, find water in Iceland at `#supply` and compare the Generic, Karoo, Garmin and Companion views of Export for Device at `#device`. |
 | Time management | `#day-and-night` | Compare three starts on a hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`.                                                      |
@@ -968,8 +968,9 @@ the dark assistant demonstration and the white file reference.
   the edit with the chat. Make the assumption about last year's feed stations
   explicit. Show the pause in Röbel and the time left before the last cut-off.
   Place a single left-aligned link to the full `/mcp/` page below the caption.
-- **The Basics.** Use [FeatureShowcase](#featureshowcase) for the seven topics.
-  Start with Apple Maps. Offer map styles and gradient views by name.
+- **The Basics.** Use [FeatureShowcase](#featureshowcase) for the five topics.
+  Start with Apple Maps. Offer map styles by name. Group Climbs, Gradient and
+  Average under one heading.
 - **Time estimates and files.** Place “Plan at your own pace” above the sport
   comparison. Use a compact list for file operations. Keep the file introduction
   visible beside the list on desktop. Link to the technical articles for

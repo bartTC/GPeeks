@@ -26,7 +26,6 @@ import climbs from '../../Screenshots/en/mountain-quest/climbs.png';
 import surface from '../../Screenshots/en/mountain-quest/surface.png';
 import gradient from '../../Screenshots/en/alps/gradient.png';
 import average from '../../Screenshots/en/alps/average.png';
-import section from '../../Screenshots/en/section.png';
 import quickLook from '../../Screenshots/en/quicklook.png';
 import cycling from '../../Screenshots/en/sport-cycling.png';
 import hiking from '../../Screenshots/en/sport-hiking.png';
@@ -189,22 +188,13 @@ export const analysis = [
 	},
 	{
 		id: 'climbs',
-		title: 'Pick out the climbs',
-		image: climbs,
-		alt: 'Climbs 5 to 8 share the same numbers on the Mountain Quest map, elevation profile and Grades list. Climb 8 gains 631 m over 6.7 km.',
-		text: 'Set how much height and gradient count as a climb or descent. See its length, the steepest 200 m and, for cycling, its category. Repeated climbs share a label on the map.',
-	},
-	{
-		id: 'surface',
-		title: 'Check the ground underfoot',
-		image: surface,
-		alt: 'The Mountain Quest route coloured by surface. Asphalt and gravel each account for 41% of the route.',
-		text: 'See how much of a section is asphalt, gravel, dirt or cobbles. GPeeks estimates the surface from OpenStreetMap data on your Mac and factors it into the time estimate.',
-	},
-	{
-		id: 'gradient',
-		title: 'Find the steepest stretches',
+		title: 'Climbs and gradients',
 		frames: [
+			{
+				image: climbs,
+				label: 'Climbs',
+				alt: 'Climbs 5 to 8 share the same numbers on the Mountain Quest map, elevation profile and Grades list. Climb 8 gains 631 m over 6.7 km.',
+			},
 			{
 				image: gradient,
 				label: 'Gradient',
@@ -216,14 +206,14 @@ export const analysis = [
 				alt: 'Each climb has a single colour for its average gradient. The two longest climbs appear in yellow.',
 			},
 		] satisfies Frame[],
-		text: 'Colour the track by the gradient at each point to find a steep ramp. Switch to the average to compare whole climbs at a glance.',
+		text: 'Set the minimum elevation change and average gradient for climbs and descents. Compare their length, average gradient and steepest 200 m. Colour the track by local gradient or by the average of each climb.',
 	},
 	{
-		id: 'section',
-		title: 'Measure any section',
-		image: section,
-		alt: 'A 44 km section selected from kilometre 78 to 122 with its own profile and figures.',
-		text: 'Drag across the profile to zoom both views. The figures now cover just that section, including distance, climbing, time in motion and the time you’ll get there.',
+		id: 'surface',
+		title: 'Check the ground underfoot',
+		image: surface,
+		alt: 'The Mountain Quest route coloured by surface. Asphalt and gravel each account for 41% of the route.',
+		text: 'See how much of a section is asphalt, gravel, dirt or cobbles. GPeeks estimates the surface from OpenStreetMap data on your Mac and factors it into the time estimate.',
 	},
 	{
 		id: 'quicklook',
