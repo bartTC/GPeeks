@@ -5,11 +5,18 @@
 # Tools/notarize.sh GPeeks.app   the app as Tools/build.sh --release built it
 # Tools/notarize.sh GPeeks.dmg   the disk image as Tools/dmg.sh packed it
 #
-# Needs APPLE_ID, APPLE_TEAM_ID and APPLE_APP_PASSWORD (an app-specific password).
+# Needs APPLE_ID, APPLE_TEAM_ID and APPLE_APP_PASSWORD (an app-specific password), from the environment or
+# from Sources/GPeeks/.env.local, which git ignores.
 set -eu
 cd "$(dirname "$0")/.."
 
 FILE="${1:?notarize.sh needs GPeeks.app or GPeeks.dmg}"
+if [ -f Sources/GPeeks/.env.local ]; then
+    set -a
+    # shellcheck source=/dev/null
+    . Sources/GPeeks/.env.local
+    set +a
+fi
 : "${APPLE_ID:?APPLE_ID is not set}"
 : "${APPLE_TEAM_ID:?APPLE_TEAM_ID is not set}"
 : "${APPLE_APP_PASSWORD:?APPLE_APP_PASSWORD is not set}"

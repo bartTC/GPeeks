@@ -416,9 +416,10 @@ leaked is deleted there and made anew.
 
 `just release build` and `just release dmg` work on a Mac whose keychain holds
 the Developer ID too; `just release notarize` there needs `APPLE_ID`,
-`APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` in the environment. Run
-`just release test` to check release notes and version changes in temporary
-copies of the changelog and `Info.plist`. GitHub runs the same tests.
+`APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` in the environment or in
+`Sources/GPeeks/.env.local`, which git ignores; `.env.example` beside it is its
+template. Run `just release test` to check release notes and version changes in
+temporary copies of the changelog and `Info.plist`. GitHub runs the same tests.
 
 ## The recipes
 

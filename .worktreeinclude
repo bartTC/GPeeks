@@ -3,6 +3,7 @@
 /CLAUDE.local.md
 /AGENTS.override.md
 /Justfile.local
+/Sources/GPeeks/.env.local
 /Companion/.env.local
 /Website/.env.local
 /Fixtures/large/

@@ -1,6 +1,7 @@
 .wrangler/cache
 .worktrees/
 /Justfile.local
+/Sources/GPeeks/.env.local
 .build/
 GPeeks.app/
 GPeeksTest.app/
