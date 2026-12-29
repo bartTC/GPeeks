@@ -303,15 +303,15 @@ class PublishTests(unittest.TestCase):
     def work(self, steps: tuple[publish.Step, ...], commit: str = "one") -> tuple:
         """Run the steps in the checkout and return the failed log and how each step ended."""
         recorder = Recorder()
-        failed = publish.work(
+        last = publish.work(
             steps,
             self.checkout,
             publish.Ledger(self.checkout, commit),
             logs=self.checkout.parent / "logs",
             notary={"APPLE_ID": "somebody"},
             display=recorder,
-        )
-        return failed, recorder.ended
+        )[-1]
+        return last.log if last.state == "failed" else None, recorder.ended
 
     def test_the_first_failed_step_ends_the_run_and_its_output_is_kept(self) -> None:
         """Stop at the step that fails, run none after it, and keep what it printed."""
@@ -321,6 +321,25 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(ended, [("a", "passed"), ("b", "failed")])
         self.assertFalse((self.checkout.parent / "third").exists())
         self.assertIn("broken", failed.read_text())
+
+    def test_the_tests_alone_all_run_also_after_one_that_fails(self) -> None:
+        """Run every step of a run of the tests, write nothing down, and say how each ended."""
+        steps = self.steps("echo first", "echo broken; exit 3", "echo third")
+        for _ in range(2):
+            results = publish.work(
+                steps,
+                self.checkout,
+                publish.NoLedger(),
+                logs=self.checkout.parent / "logs",
+                notary={},
+                display=Recorder(),
+                through=True,
+            )
+            self.assertEqual(
+                [(result.step.key, result.state) for result in results],
+                [("a", "passed"), ("b", "failed"), ("c", "passed")],
+            )
+        self.assertIn("broken", results[1].log.read_text())
 
     def test_a_step_with_several_commands_stops_at_the_one_that_fails(self) -> None:
         """Run the commands of a step in order and none after one that fails."""

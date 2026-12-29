@@ -52,6 +52,7 @@ menus or use `just help` for all commands. Add a recipe for any helper used
 repeatedly and invoke it through that recipe.
 
 ```sh
+just test                 # run every test of the repository, as a release does
 just repo hooks           # run all pre-commit hooks
 just skill zip            # rebuild Contrib/Skills/gpeeks.zip after every change to the skill
 just release publish 1.0  # test and build the release 1.0 of main on this Mac, then ask

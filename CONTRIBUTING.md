@@ -175,9 +175,12 @@ single changes. The list stays below it.
 
 ## Tests
 
-The tests are written with Swift Testing (`import Testing`), not XCTest, which
-needs full Xcode. They open no window, use no network and read none of the app's
-settings.
+`just test` runs every test of the repository, of all its parts. Each part has
+its own shorter commands in its menu.
+
+The tests of the Mac app are written with Swift Testing (`import Testing`), not
+XCTest, which needs full Xcode. They open no window, use no network and read
+none of the app's settings.
 
 - **Every bug gets a test.** Before a bug is fixed, a test is written that fails
   because of it and is seen to fail; then the bug is fixed, and the test stays.
@@ -490,17 +493,25 @@ on `default` keeps the listing short.
 
 Name the recipe behind a command `_<menu>_<command>`, such as `_mac_test-app`,
 and mark it `[private]`. The underscore and the name of the menu keep a short
-name such as `just test` from running the recipe of one app by accident. Scripts
-and CI call these recipes, since they work without `just-more`: for example,
-`just _mac_test-app` builds the same test app as `just mac build test`. Use
-`just --list --include-private` to see these recipes. Run `just repo test menu`
-to check the menus without building the apps.
+name such as `just build` from running the recipe of one app by accident.
+Scripts and CI call these recipes, since they work without `just-more`: for
+example, `just _mac_test-app` builds the same test app as `just mac build test`.
+Use `just --list --include-private` to see these recipes. Run
+`just repo test menu` to check the menus without building the apps.
 
 ### Recipe reference
 
 **Recipe**
 
 : **What it does**
+
+`just test`
+
+: Runs every test of the repository on the files as they are, committed or not:
+the tools, the Mac app, Companion, the website and the comparison of the two
+apps. These are the tests of a [release](#releasing). It lists them first, goes
+on after one that fails, and lists at the end how each ended, with the path of
+the output of a failed one.
 
 `just mac run [file.gpx]`
 

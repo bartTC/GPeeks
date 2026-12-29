@@ -294,6 +294,7 @@ class MenuTests(unittest.TestCase):
                 "repo",
                 "release",
                 "help",
+                "test",
                 "completions",
             ],
         )
@@ -423,6 +424,7 @@ complete -C 'just companion test bro'
                     "repo",
                     "release",
                     "help",
+                    "test",
                     "completions",
                 ],
             )

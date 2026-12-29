@@ -35,6 +35,10 @@ default *args:
 help:
     @just default --expanded
 
+# Run every test of the repository, as a release does before it builds.
+test:
+    @Tools/publish.py test
+
 # Print shell completions or install automatic Fish completion.
 [positional-arguments]
 completions *args:

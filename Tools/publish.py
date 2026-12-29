@@ -16,6 +16,8 @@ Tools/publish.py preview       the same for main as it is, without a release com
                                of the app leave out. A second one on a day replaces the first.
 Tools/publish.py dry-run       the tests and the build of the commit that is checked out, and nothing
                                more: GPeeks.dmg is put into this checkout.
+Tools/publish.py test          the tests alone, on the files as they are in this checkout, committed
+                               or not. A test that fails does not keep the others from running.
 
 Nothing leaves the Mac before the question is answered with yes, and until then the branch main is
 as it was. Tests and build run in a checkout of their own, .worktrees/<name> of the main checkout,
@@ -193,6 +195,9 @@ class Quiet:
     def say(self, text: str = "") -> None:
         """Take a line that is not of a step."""
 
+    # How many steps the run has, for the count beside each.
+    total = 0
+
     def show(self, text: str) -> None:
         """Take text that is shown as it is: the output of a command, the page of a release."""
 
@@ -331,7 +336,10 @@ def missing(checkout: pathlib.Path, run: Run) -> list[str]:
         for command in COMMANDS
         if not shutil.which(command)
     ]
-    if problems:
+    # The smoke test starts GPeeksTest.app, of which the Mac runs one at a time.
+    if passes(["pgrep", "-f", "GPeeksTest.app/Contents/MacOS"], checkout):
+        problems.append("GPeeksTest.app is running: just mac ui stop first")
+    if problems or run.mode == "test":
         return problems
     identities = subprocess.run(
         ["security", "find-identity", "-v", "-p", "codesigning"],
@@ -352,9 +360,6 @@ def missing(checkout: pathlib.Path, run: Run) -> list[str]:
     ]
     if run.tag and not passes(["gh", "auth", "status"], checkout):
         problems.append("gh is not signed in to GitHub: gh auth login")
-    # The smoke test starts GPeeksTest.app, of which the Mac runs one at a time.
-    if passes(["pgrep", "-f", "GPeeksTest.app/Contents/MacOS"], checkout):
-        problems.append("GPeeksTest.app is running: just mac ui stop first")
     return problems
 
 
@@ -445,6 +450,64 @@ class Ledger:
         self.path.write_text(json.dumps({"commit": self.commit, "passed": self.passed}))
 
 
+class NoLedger(Ledger):
+    """Nothing is written down: every step runs, as for files that are not committed."""
+
+    def __init__(self) -> None:
+        """Start with no step passed."""
+        self.passed = []
+
+    def add(self, key: str) -> None:
+        """Forget that a step passed."""
+
+
+@dataclasses.dataclass
+class Result:
+    """How a step ended: passed, failed or skipped, in how many seconds, with its whole output."""
+
+    step: Step
+    state: str
+    seconds: float
+    log: pathlib.Path
+
+
+def passed(
+    step: Step,
+    folder: pathlib.Path,
+    log: pathlib.Path,
+    *,
+    notary: dict[str, str],
+    display: Quiet,
+) -> bool:
+    """Run the commands of a step, with their whole output written to the log."""
+    environment = {**os.environ, **(notary if step.notary else {})}
+    # Line by line, so that the log can be followed while the step runs.
+    with log.open("w", buffering=1) as file:
+        for command in step.commands:
+            file.write(f"$ {' '.join(command)}\n")
+            file.flush()
+            with subprocess.Popen(
+                command,
+                cwd=folder,
+                env=environment,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                errors="replace",
+            ) as process:
+                assert process.stdout is not None  # noqa: S101
+                try:
+                    for line in process.stdout:
+                        file.write(line)
+                        display.output(line.rstrip())
+                except KeyboardInterrupt:
+                    process.kill()
+                    raise
+            if process.returncode:
+                return False
+    return True
+
+
 def work(  # noqa: PLR0913
     steps: tuple[Step, ...],
     folder: pathlib.Path,
@@ -453,49 +516,38 @@ def work(  # noqa: PLR0913
     logs: pathlib.Path,
     notary: dict[str, str],
     display: Quiet,
-) -> pathlib.Path | None:
+    through: bool = False,
+) -> list[Result]:
     """
-    Run the steps in the checkout, one after the other, and stop at the first that fails.
+    Run the steps in the checkout, one after the other, and return how each ended.
 
-    Returns the log of the failed step, or nothing where every step passed.
+    The first step that fails ends the run, and the result of that step is the last. With
+    `through`, the steps after it run all the same: the tests are independent of each other.
     """
     logs.mkdir(parents=True, exist_ok=True)
+    display.total = len(steps)
+    results = []
     for number, step in enumerate(steps, start=1):
+        log = logs / f"{number:02}-{step.key}.log"
         if step.key in ledger.passed:
             display.finish(number, step, 0, "skipped")
+            results.append(Result(step, "skipped", 0, log))
             continue
         display.start(number, step)
-        log = logs / f"{number:02}-{step.key}.log"
         began = time.monotonic()
-        environment = {**os.environ, **(notary if step.notary else {})}
-        # Line by line, so that the log can be followed while the step runs.
-        with log.open("w", buffering=1) as file:
-            for command in step.commands:
-                file.write(f"$ {' '.join(command)}\n")
-                file.flush()
-                with subprocess.Popen(
-                    command,
-                    cwd=folder,
-                    env=environment,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                    errors="replace",
-                ) as process:
-                    assert process.stdout is not None  # noqa: S101
-                    try:
-                        for line in process.stdout:
-                            file.write(line)
-                            display.output(line.rstrip())
-                    except KeyboardInterrupt:
-                        process.kill()
-                        raise
-                if process.returncode:
-                    display.finish(number, step, time.monotonic() - began, "failed")
-                    return log
-        ledger.add(step.key)
-        display.finish(number, step, time.monotonic() - began, "passed")
-    return None
+        state = (
+            "passed"
+            if passed(step, folder, log, notary=notary, display=display)
+            else "failed"
+        )
+        seconds = time.monotonic() - began
+        display.finish(number, step, seconds, state)
+        results.append(Result(step, state, seconds, log))
+        if state == "passed":
+            ledger.add(step.key)
+        elif not through:
+            break
+    return results
 
 
 def notes(folder: pathlib.Path, run: Run) -> str:
@@ -674,7 +726,7 @@ def screen() -> Quiet:  # noqa: C901
         def start(self, number: int, step: Step) -> None:
             """Show the step with a line that follows its output."""
             self.head(step)
-            self.label = f"[bold]{number:>2}/{len(STEPS)}  {escape(step.title)}[/]"
+            self.label = f"[bold]{number:>2}/{self.total}  {escape(step.title)}[/]"
             console.print(f"{self.label}\n       [dim]{escape(step.about)}[/]")
             self.status = console.status("       [dim]starting[/]")
             self.status.start()
@@ -694,7 +746,7 @@ def screen() -> Quiet:  # noqa: C901
             if state == "skipped":
                 self.head(step)
                 console.print(
-                    f"[bold]{number:>2}/{len(STEPS)}  {escape(step.title)}[/]\n"
+                    f"[bold]{number:>2}/{self.total}  {escape(step.title)}[/]\n"
                     "       [green]✓[/] [dim]passed in an earlier run on this commit[/]"
                 )
             elif state == "passed":
@@ -710,6 +762,16 @@ def screen() -> Quiet:  # noqa: C901
             return answer.strip().lower() in {"y", "yes", "j", "ja"}
 
     return Screen()
+
+
+def outline(display: Quiet, steps: tuple[Step, ...]) -> None:
+    """List the steps of a run under the headings of its parts."""
+    heading = ""
+    for number, step in enumerate(steps, start=1):
+        if part(step) != heading:
+            heading = part(step)
+            display.say(f"  [bold]{heading}[/]")
+        display.say(f"  [dim]{number:>2}[/]  {step.title}")
 
 
 def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> None:
@@ -746,12 +808,7 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
         ),
     }
     display.say("[bold]What happens[/]")
-    heading = ""
-    for number, step in enumerate(STEPS, start=1):
-        if part(step) != heading:
-            heading = part(step)
-            display.say(f"  [bold]{heading}[/]")
-        display.say(f"  [dim]{number:>2}[/]  {step.title}")
+    outline(display, STEPS)
     display.say("  [bold]Then[/]" if run.mode == "dry-run" else "  [bold]Publish[/]")
     for line in after[run.mode]:
         display.say(f"   [dim]→[/]  {line}")
@@ -799,12 +856,54 @@ def after_publishing(checkout: pathlib.Path, run: Run, display: Quiet) -> None:
         rebuild(checkout, display)
 
 
+def test(checkout: pathlib.Path, display: Quiet) -> None:
+    """
+    Run every test of a release on the files of the checkout, and list how each ended.
+
+    Nothing is copied and nothing has to be committed: this is for work that is under way. A step
+    that fails does not end the run, so that one run shows everything that is broken.
+    """
+    problems = missing(checkout, Run("test", "test", ""))
+    if problems:
+        raise RefusalError("\n".join(problems))
+    logs = checkout / ".build" / "test-logs"
+    display.say(
+        "\n[bold]Every test of the repository, on the files as they are here[/]"
+    )
+    display.say(f"In {checkout}\n")
+    display.say("[bold]What happens[/]")
+    outline(display, TESTS)
+    display.say()
+    results = work(
+        TESTS, checkout, NoLedger(), logs=logs, notary={}, display=display, through=True
+    )
+    display.say("\n[bold]How it ended[/]")
+    for number, result in enumerate(results, start=1):
+        took = f"{int(result.seconds) // 60}:{int(result.seconds) % 60:02}"
+        if result.state == "passed":
+            display.say(
+                f"  [green]✓[/] [dim]{number:>2}[/]  {result.step.title}  [dim]{took}[/]"
+            )
+        else:
+            display.say(
+                f"  [red]✗[/] [dim]{number:>2}[/]  {result.step.title}  [dim]{took}[/]"
+            )
+            display.say(f"        {result.log}")
+    failed = sum(result.state == "failed" for result in results)
+    total = int(sum(result.seconds for result in results))
+    if failed:
+        fail(f"\n{failed} of {len(results)} failed, in {total // 60}:{total % 60:02}.")
+    display.say(
+        f"\n[green]All {len(results)} passed[/], in {total // 60}:{total % 60:02}."
+    )
+
+
 def main() -> None:
     """Run the command given on the command line, or fail with the usage text."""
     match sys.argv[1:]:
         case ["release", version]:
             mode = "release"
-        case ["preview" | "dry-run" as mode]:
+        case ["preview" | "dry-run" | "test" as mode]:
             version = None
         case _:
             fail(str(__doc__).strip())
@@ -812,70 +911,84 @@ def main() -> None:
     today = dt.datetime.now().astimezone().date().isoformat()
     display = screen()
     try:
-        run = survey(checkout, mode, version, today)
-        problems = missing(checkout, run)
-        if problems:
-            raise RefusalError("\n".join(problems))  # noqa: TRY301
-        folder, commit = copy(checkout, run, today)
-        logs = folder.parent / f"{run.name}.logs"
-        # Before the tests: a changelog or Info.plist that does not fit the version ends the run
-        # here and not after the build.
-        page = "" if run.mode == "dry-run" else notes(folder, run)
-        announce(display, run, commit, folder)
-        notary = {key: setting(checkout, SECRETS, key) for key in NOTARY_KEYS}
-        failed = work(
-            STEPS,
-            folder,
-            Ledger(folder, commit),
-            logs=logs,
-            notary=notary,
-            display=display,
-        )
-        if failed:
-            lines = failed.read_text().splitlines()[-TAIL:]
-            display.show("\n" + "\n".join(lines))
-            fail(
-                f"\nThe whole output: {failed}\n"
-                "Nothing was published and main is as it was. Give the command again when it is "
-                "repaired: steps that passed are not run again for the same commit."
-            )
-        image = folder / "GPeeks.dmg"
-        megabytes = image.stat().st_size / 1_000_000
-        if run.mode == "dry-run":
-            shutil.copy2(image, checkout / "GPeeks.dmg")
-            tidy(checkout, folder, logs)
-            display.say(
-                f"\n[green]Everything passed.[/] {checkout / 'GPeeks.dmg'} ({megabytes:.0f} MB) "
-                "is built, signed and notarized. Nothing was published."
-            )
-            suggest(display)
-            return
-        text = logs / "notes.md"
-        text.write_text(page)
-        display.say(
-            f"\n[green]Everything passed.[/] GPeeks.dmg ({megabytes:.0f} MB) is built, signed "
-            f"and notarized: build {out(['git', 'rev-list', '--count', 'HEAD'], folder)}, commit {commit[:7]}.\n\nThe page on GitHub, "
-            f"“{run.title}”:\n"
-        )
-        display.show("\n".join("    " + line for line in page.splitlines()))
-        display.say(
-            f"\nA yes pushes main and the tag {run.tag} and publishes this page with GPeeks.dmg."
-        )
-        if not display.ask(f"Publish {run.title} now?"):
-            display.say(
-                "\nNot published, and main is as it was. Give the command again to be asked once "
-                "more: nothing is tested or built a second time for the same commit."
-            )
-            return
-        land(checkout, run, commit)
-        address = release(checkout, run, image, text)
-        display.say(f"\n[green]Published:[/] {address}")
-        after_publishing(checkout, run, display)
-        tidy(checkout, folder, logs)
+        if mode == "test":
+            test(checkout, display)
+        else:
+            carry_out(checkout, mode, version, today, display)
     except RefusalError as refusal:
         fail(str(refusal))
     except KeyboardInterrupt:
-        fail("\nStopped. Nothing was published by this run.")
+        fail(
+            "\nStopped."
+            if mode == "test"
+            else "\nStopped. Nothing was published by this run."
+        )
+
+
+def carry_out(
+    checkout: pathlib.Path, mode: str, version: str | None, today: str, display: Quiet
+) -> None:
+    """Make a release, a preview or a dry run: the copy, the tests, the build, the question."""
+    run = survey(checkout, mode, version, today)
+    problems = missing(checkout, run)
+    if problems:
+        raise RefusalError("\n".join(problems))
+    folder, commit = copy(checkout, run, today)
+    logs = folder.parent / f"{run.name}.logs"
+    # Before the tests: a changelog or Info.plist that does not fit the version ends the run
+    # here and not after the build.
+    page = "" if run.mode == "dry-run" else notes(folder, run)
+    announce(display, run, commit, folder)
+    notary = {key: setting(checkout, SECRETS, key) for key in NOTARY_KEYS}
+    last = work(
+        STEPS,
+        folder,
+        Ledger(folder, commit),
+        logs=logs,
+        notary=notary,
+        display=display,
+    )[-1]
+    if last.state == "failed":
+        lines = last.log.read_text().splitlines()[-TAIL:]
+        display.show("\n" + "\n".join(lines))
+        fail(
+            f"\nThe whole output: {last.log}\n"
+            "Nothing was published and main is as it was. Give the command again when it is "
+            "repaired: steps that passed are not run again for the same commit."
+        )
+    image = folder / "GPeeks.dmg"
+    megabytes = image.stat().st_size / 1_000_000
+    if run.mode == "dry-run":
+        shutil.copy2(image, checkout / "GPeeks.dmg")
+        tidy(checkout, folder, logs)
+        display.say(
+            f"\n[green]Everything passed.[/] {checkout / 'GPeeks.dmg'} ({megabytes:.0f} MB) "
+            "is built, signed and notarized. Nothing was published."
+        )
+        suggest(display)
+        return
+    text = logs / "notes.md"
+    text.write_text(page)
+    display.say(
+        f"\n[green]Everything passed.[/] GPeeks.dmg ({megabytes:.0f} MB) is built, signed "
+        f"and notarized: build {out(['git', 'rev-list', '--count', 'HEAD'], folder)}, commit {commit[:7]}.\n\nThe page on GitHub, "
+        f"“{run.title}”:\n"
+    )
+    display.show("\n".join("    " + line for line in page.splitlines()))
+    display.say(
+        f"\nA yes pushes main and the tag {run.tag} and publishes this page with GPeeks.dmg."
+    )
+    if not display.ask(f"Publish {run.title} now?"):
+        display.say(
+            "\nNot published, and main is as it was. Give the command again to be asked once "
+            "more: nothing is tested or built a second time for the same commit."
+        )
+        return
+    land(checkout, run, commit)
+    address = release(checkout, run, image, text)
+    display.say(f"\n[green]Published:[/] {address}")
+    after_publishing(checkout, run, display)
+    tidy(checkout, folder, logs)
 
 
 if __name__ == "__main__":
