@@ -99,6 +99,30 @@ test('every previous version links to a downloadable disk image', async ({
 	}
 });
 
+test('the article summary stays with the title across reader layouts', async ({
+	page,
+}) => {
+	await page.goto('/docs/time-estimate/');
+	const summary = page.locator('h1 + .article-summary');
+	await expect(summary.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+	await expect(summary).not.toHaveText('');
+	for (const width of [1440, 960, 390]) {
+		await page.setViewportSize({ width, height: 820 });
+		const title = await box(page.locator('h1'));
+		const intro = await box(summary);
+		const article = await box(page.locator('article'));
+		expect(intro.x).toBe(title.x);
+		expect(intro.y).toBeGreaterThan(title.y + title.height);
+		expect(intro.y + intro.height).toBeLessThan(article.y);
+		if (width === 960)
+			expect(intro.y + intro.height).toBeLessThan(
+				(await box(page.locator('[data-contents]'))).y,
+			);
+	}
+	await page.goto('/docs/contributing/');
+	await expect(page.locator('.article-summary')).toHaveCount(0);
+});
+
 test('the article list opens one category at a time and follows the selected article', async ({
 	page,
 }) => {

@@ -8,11 +8,11 @@ import { docTarget } from './doc-target';
 import { docsPath, product } from './site';
 
 const index = parseDocIndex(readme);
-const summaries = new Map<string, string>();
+const descriptions = new Map<string, string>();
 for (const category of index) {
 	for (const group of category.groups) {
 		for (const link of group.links) {
-			if (link.about) summaries.set(link.target, link.about);
+			if (link.about) descriptions.set(link.target, link.about);
 		}
 	}
 }
@@ -104,9 +104,18 @@ export async function allDocs() {
 				(heading) => heading.depth === 2 || heading.depth === 3,
 			);
 			const source = filePath?.replace(/^\.\.\//, '');
+			const summary: string | undefined = entry.data.summary?.trim();
 			const description: string =
-				summaries.get(source ?? '') ?? remarkPluginFrontmatter.description;
-			return { id: entry.id, source, title, description, Content, contents };
+				descriptions.get(source ?? '') ?? remarkPluginFrontmatter.description;
+			return {
+				id: entry.id,
+				source,
+				title,
+				summary,
+				description,
+				Content,
+				contents,
+			};
 		}),
 	);
 	return [

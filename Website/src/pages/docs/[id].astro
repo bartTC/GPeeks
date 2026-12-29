@@ -1,6 +1,7 @@
 ---
 import ArticleNav from '../../components/ArticleNav.astro';
 import DarkBand from '../../components/DarkBand.astro';
+import InfoIcon from '../../components/InfoIcon.astro';
 import Base from '../../layouts/Base.astro';
 import { allDocs, docCategories } from '../../docs';
 import { docsPath, sections } from '../../site';
@@ -86,9 +87,17 @@ const headings = doc.contents.length > 1 ? doc.contents : [];
 				</nav>
 			)}
 		</div>
-		<h1 id="article" class="scroll-mt-18 tablet:scroll-mt-6">
-			{doc.title}
-		</h1>
+		<div class="article-heading min-w-0 wrap-anywhere">
+			<h1 id="article" class="scroll-mt-18 tablet:scroll-mt-6">
+				{doc.title}
+			</h1>
+			{'summary' in doc && doc.summary && (
+				<p class="article-summary mt-5 flex gap-2.5 text-small text-pretty">
+					<InfoIcon class="mt-1 size-4 shrink-0 text-muted" />
+					<span>{doc.summary}</span>
+				</p>
+			)}
+		</div>
 		<article class="prose min-w-0 wrap-anywhere">
 			{'Content' in doc ? (
 				<doc.Content />
@@ -133,7 +142,7 @@ const headings = doc.contents.length > 1 ? doc.contents : [];
 	.reader-nav {
 		display: contents;
 	}
-	h1 {
+	.article-heading {
 		margin-top: 2rem;
 	}
 	article {
@@ -244,11 +253,11 @@ const headings = doc.contents.length > 1 ? doc.contents : [];
 			position: sticky;
 			top: 1.5rem;
 		}
-		h1 {
+		.article-heading {
 			grid-row: 1;
 			margin-top: 0;
 		}
-		h1,
+		.article-heading,
 		article,
 		[data-contents] {
 			grid-column: 2;
@@ -263,7 +272,7 @@ const headings = doc.contents.length > 1 ? doc.contents : [];
 				);
 			column-gap: clamp(2rem, 3.3vw, 3rem);
 		}
-		.reader:not(:has([data-contents])) :is(h1, article) {
+		.reader:not(:has([data-contents])) :is(.article-heading, article) {
 			grid-column: 2 / -1;
 			max-width: var(--container-doc);
 		}

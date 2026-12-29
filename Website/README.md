@@ -143,11 +143,12 @@ for a category and `####` for an optional group within it. Put article links in
 a bulleted list under either heading. The overview and the sidebar follow the
 order of the headings and links. Only pages in `/docs/` appear in the sidebar.
 
-The build checks the links. The first heading supplies the article title. A
-summary after the link in the index overrides the opening sentence. List an
-interactive tool by its full address, as Time breakdown is. The three changelog
-links point into [CHANGELOG.md](../CHANGELOG.md). Their descriptions for search
-engines are in [src/docs.ts](src/docs.ts).
+The build checks the links. The first heading supplies the article title. The
+optional `summary` in the Markdown frontmatter appears below it. For the meta
+description, a summary after the link in the index overrides the opening
+sentence. List an interactive tool by its full address, as Time breakdown is.
+The three changelog links point into [CHANGELOG.md](../CHANGELOG.md). Their
+descriptions for search engines are in [src/docs.ts](src/docs.ts).
 
 The [device compatibility tests](../Documentation/device-tests.md) link to the
 generated files in [Fixtures/devices](../Fixtures/devices/). The website serves

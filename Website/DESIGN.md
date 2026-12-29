@@ -762,11 +762,11 @@ the lightbox.
 
 #### InfoIcon
 
-Mark links to the GPeeks documentation with a circled i.
+Mark documentation links and article summaries with a circled i.
 
-Use the surrounding text colour. Size the icon to one em in
-[TextLink](#textlink). Hide it from assistive technology. The link text
-identifies the destination.
+Hide the icon from assistive technology. In [TextLink](#textlink), use the
+surrounding text colour and size the icon to one em. The link text identifies
+the destination. For article summaries, use a 16 px icon in muted.
 
 #### PictureSteps
 
@@ -1116,6 +1116,11 @@ heading, “Working on GPeeks”. Keep the dark band compact with “Documentati
 and a link back to all articles. Use the first heading once, above the article
 on white. Set the text in `.prose` in Text large at up to 800 px.
 
+When the article has a `summary` in its frontmatter, show it as plain text 20 px
+below the title. Use Small in the body text colour with a muted 16 px
+[InfoIcon](#infoicon) centred on the first line. Leave 10 px between the icon
+and the text. Keep the summary with the title above the tablet contents menu.
+
 Use [ArticleNav](#articlenav) on the left from tablet width. Keep the same order
 as the overview and include only links within `/docs/`. When switching articles
 with the list pinned, align the next title with the top of the list. Skip the
@@ -1377,9 +1382,9 @@ styles
 : Article sources, titles, tables, contents, groups and links
 
 Use the product description for the home page. Each article takes its title from
-the first Markdown heading and its summary from the README entry when available.
-Otherwise use the opening sentence. Keep release details out of the site
-metadata until there is a published release to reference.
+the first Markdown heading and its meta description from the README entry when
+available. Otherwise use the opening sentence. Keep release details out of the
+site metadata until there is a published release to reference.
 
 The Schema.org entry of the app takes what it says from where the site already
 has it: whether it is free from `Product.json`, its languages from the `.lproj`
