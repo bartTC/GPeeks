@@ -301,6 +301,15 @@ The first release.
         # The website reads this comment from releases; a preview is none.
         self.assertNotIn("gpeeks-update", result.stdout)
 
+    def test_the_page_of_a_preview_links_to_the_privacy_policy(self) -> None:
+        """Link to the privacy policy above the changes, as the page of a release does."""
+        root = self.folder(SECOND, version="1.0")
+        result = self.run_script(root, "preview", "2026-12-29")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "(https://gpeeks.app/go/privacy)", result.stdout.split("## Changes")[0]
+        )
+
     def test_a_preview_with_nothing_unreleased_still_has_its_page(self) -> None:
         """Print the page of a preview where the changelog has no unreleased entry."""
         root = self.folder(FIRST)

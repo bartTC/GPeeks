@@ -55,6 +55,14 @@ CHANGELOG = ROOT / "CHANGELOG.md"
 PLIST = ROOT / "Info.plist"
 
 
+# A notice of the pages on GitHub. On the page of a release it stays above "Changelog", since the
+# website imports what is below that heading.
+PRIVACY = (
+    "GPeeks uses Apple Maps by default. "
+    "See [Privacy Policy](https://gpeeks.app/go/privacy) for details."
+)
+
+
 def fail(message: str) -> NoReturn:
     """Print the message to stderr and exit with status 1."""
     print(message, file=sys.stderr)
@@ -158,7 +166,7 @@ def changes_of(section_text: str) -> tuple[str, str]:
 
 
 def preview(changelog: str, plist: str, day: str) -> str:
-    """Return the text of the page of a preview: what it is, how to install it, what is unreleased."""
+    """Return the text of the page of a preview: what it is, how to install it, map privacy, what is unreleased."""
     version = plist_version(plist)
     unreleased = section(changelog, "Unreleased")
     summary, changes = changes_of(unreleased.group(1)) if unreleased else ("", "")
@@ -170,7 +178,7 @@ def preview(changelog: str, plist: str, day: str) -> str:
         summary + changes
     ).strip() or "No changes are listed in the changelog yet."
     return (
-        f"{what}\n\n{install(minimum_system(plist))}\n\n"
+        f"{what}\n\n{install(minimum_system(plist))}\n\n{PRIVACY}\n\n"
         f"## Changes since GPeeks {version}\n\n{listed}\n"
     )
 
@@ -189,11 +197,6 @@ def notes(changelog: str, plist: str, version: str) -> str:
             f"Info.plist has the version {plist_version(plist)}, not {version}: was the tag set without just release publish?"
         )
     minimum = minimum_system(plist)
-    # Keep GitHub-only notices above the changelog imported by the website.
-    privacy = (
-        "GPeeks uses Apple Maps by default. "
-        "See [Privacy Policy](https://gpeeks.app/go/privacy) for details."
-    )
     summary, changes = changes_of(found.group(1))
     # The website has the same heading between the two (Website/src/changelog.ts).
     text = summary + "### All changes in detail\n\n" + changes
@@ -209,7 +212,7 @@ def notes(changelog: str, plist: str, version: str) -> str:
     ):
         fail("Missing or invalid GPX support levels in Info.plist")
     metadata = json.dumps({"minimumMacOS": minimum, **levels}, separators=(",", ":"))
-    return f"{install(minimum)}\n\n{privacy}\n\n<!-- gpeeks-update {metadata} -->\n\n## Changelog\n\n{text}\n"
+    return f"{install(minimum)}\n\n{PRIVACY}\n\n<!-- gpeeks-update {metadata} -->\n\n## Changelog\n\n{text}\n"
 
 
 def cut(text: str, version: str, today: str) -> str:
