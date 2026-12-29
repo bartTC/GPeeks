@@ -36,7 +36,7 @@ user.
 
 ## Building and testing
 
-- Use `just website format` for website code and `just repo format docs` for
+- Use `just website format` for website code and `just repo format-docs` for
   Markdown. Run `just website test` to check a static build independently of the
   development server.
 - Run `just website build` before committing website changes. It builds

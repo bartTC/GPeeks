@@ -1,9 +1,9 @@
 /**
  * An article as it was committed beside the working copy, section by section.
  *
- *   just repo compare docs Documentation/garmin-edge.md
- *   just repo compare docs Documentation/garmin-edge.md --report r.json --review review.md
- *   just repo compare docs Documentation/garmin-edge.md --out ~/docs-review
+ *   just repo compare-docs Documentation/garmin-edge.md
+ *   just repo compare-docs Documentation/garmin-edge.md --report r.json --review review.md
+ *   just repo compare-docs Documentation/garmin-edge.md --out ~/docs-review
  *
  * Writes <name>.html to the folder given with --out and prints its path. Without
  * --out the page goes to gpeeks-docs-review in the temporary folder of the
@@ -42,7 +42,7 @@ for (let i = 0; i < args.length; i++) {
   else if (article) fail('One article at a time: ' + article + ' and ' + arg);
   else article = arg;
 }
-if (!article) fail('Usage: just repo compare docs <article> [--report file.json] [--review file.md] [--out folder]');
+if (!article) fail('Usage: just repo compare-docs <article> [--report file.json] [--review file.md] [--out folder]');
 
 const file = path.relative(root, path.resolve(article));
 if (file.startsWith('..')) fail(article + ' is outside the repository');

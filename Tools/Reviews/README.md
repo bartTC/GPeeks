@@ -34,7 +34,7 @@ without the code can. [docs-review.md](docs-review.md) explains this at length.
   alone, for a review without a rewrite.
 - **[docs-rewrite.md](docs-rewrite.md):** The brief of the writer, who revises
   one article from a review report.
-- **`docs-compare.mjs`:** Builds the page. `just repo compare docs` runs it.
+- **`docs-compare.mjs`:** Builds the page. `just repo compare-docs` runs it.
 
 ### Starting a run
 
@@ -69,7 +69,7 @@ articles.
 - **The page alone:** for an article you or an agent changed in any other way.
 
   ```sh
-  just repo compare docs Documentation/garmin-edge.md
+  just repo compare-docs Documentation/garmin-edge.md
   ```
 
 #### Before you start
@@ -227,7 +227,7 @@ thresholds, defaults, units, terms and the links between them.
 Once, after the last article:
 
 ```sh
-just repo format docs
+just repo format-docs
 just website test unit doc-index doc-target
 just website test fast decisions.test.ts      # if decisions or known issues changed
 ```
@@ -238,7 +238,7 @@ They do not check what an article says.
 #### 5. The page
 
 ```sh
-just repo compare docs <article> --report <name>-report.json --review <name>-review.md
+just repo compare-docs <article> --report <name>-report.json --review <name>-review.md
 ```
 
 One page for each article goes to the folder named with `--out`. Without it the

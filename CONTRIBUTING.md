@@ -568,7 +568,7 @@ page with all of them (`Tools/companion-screenshots.mjs`). Not in git.
 : `swift format` by the rules in `.swift-format`, and what the formatter cannot
 fix.
 
-`just repo format docs`, `just companion format`, `just website format`
+`just repo format-docs`, `just companion format`, `just website format`
 
 : Run Oxfmt on Markdown, Companion code or website code. The hooks use the same
 settings.
@@ -577,7 +577,7 @@ settings.
 
 : Every pre-commit hook, over all files.
 
-`just repo compare docs <article>`
+`just repo compare-docs <article>`
 
 : Writes a page with the article as committed beside the working copy, section
 by section, and prints its path (`Tools/Reviews/docs-compare.mjs`). `--out`

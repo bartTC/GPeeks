@@ -15,11 +15,11 @@ repo *args:
     recipe = "hooks"
     help = "Run every pre-commit hook across the repository."
 
-    ["Code Quality"."format docs"]
+    ["Code Quality".format-docs]
     recipe = "format-docs"
     help = "Format tracked Markdown files outside Fixtures/."
 
-    ["Code Quality"."compare docs"]
+    ["Code Quality".compare-docs]
     recipe = "compare-docs"
     args = "<article> [options...]"
     help = "Write a changed article beside its committed version as HTML."

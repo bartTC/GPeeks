@@ -58,7 +58,7 @@ unavailable, both pages draw the tracks locally.
 : Tailwind theme and shared styles
 
 Run `just website format` for Astro, TypeScript, JavaScript, CSS and JSON. Run
-`just repo format docs` for Markdown. Both use the shared Oxfmt configuration.
+`just repo format-docs` for Markdown. Both use the shared Oxfmt configuration.
 
 Check the [local style guide](http://localhost:4321/styleguide/) before adding a
 component. Its catalogue pairs the [design rules](DESIGN.md#components) with

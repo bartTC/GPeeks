@@ -110,7 +110,7 @@ Then bring the writer's report up to date:
 Once, after the last article:
 
 ```sh
-just repo format docs                         # again if it reports changed files
+just repo format-docs                         # again if it reports changed files
 just website test unit doc-index doc-target
 just website test fast decisions.test.ts      # if decisions or known issues changed
 ```
@@ -118,7 +118,7 @@ just website test fast decisions.test.ts      # if decisions or known issues cha
 ### 5. The page
 
 ```sh
-just repo compare docs <article> --report <reports>/<name>-report.json --review <reports>/<name>-review.md
+just repo compare-docs <article> --report <reports>/<name>-report.json --review <reports>/<name>-review.md
 ```
 
 Add `--out <pages>` if the request named a folder for the pages. The tool writes
