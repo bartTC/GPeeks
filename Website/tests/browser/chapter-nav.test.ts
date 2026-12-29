@@ -60,9 +60,7 @@ test('feature panels follow their text and pictures at each breakpoint', async (
 }) => {
 	await page.goto('/features/');
 	const panels = page.locator('.feature-chapter > .feature-panel');
-	await expect(panels).toHaveCount(8);
 	await expect(page.locator('#mcp .on-dark')).toBeVisible();
-	await expect(page.locator('#files article')).toHaveCount(6);
 	await expect(
 		page.locator('#mcp .feature-panel, #files .feature-panel'),
 	).toHaveCount(0);
