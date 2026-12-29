@@ -363,8 +363,9 @@ publishes. Until then nothing leaves the Mac, and `main` is as it was.
    privacy notice and version-specific changelog. The list has Added, Improved,
    Changed, Removed and Fixed in this order. Keep the notice above “Changelog”
    so the website imports only the changes. `just release notes 1.0` prints that
-   text. Last, the deploy hooks are called: Cloudflare builds the website anew,
-   so that what it says of the newest release is right.
+   text. Last, `just website deploy` and `just companion deploy` are run:
+   Cloudflare builds both anew, so that what they say of the newest release is
+   right.
 
 So one commit holds the version in all its places, nothing is committed after
 it, and what is published is the commit that was tested.
@@ -432,17 +433,16 @@ releases.
 as in the name of the certificate) and an app-specific password of that account,
 for the notary service.
 
-`CLOUDFLARE_DEPLOY_HOOKS`
+`CLOUDFLARE_DEPLOY_HOOK` in `Website/.env.local` and `Companion/.env.local`
 
-: The addresses of deploy hooks of Cloudflare Workers Builds, separated by
-commas. Each is called after a release. The one of the Worker `gpeeks-website`
-for the branch `main` builds the website anew: in the Cloudflare dashboard under
-Workers & Pages › gpeeks-website › Settings › Builds › Deploy Hooks. An address
-is a password; a hook that leaked is deleted there and made anew. Without the
-setting the release is published all the same, and the run says that the website
-was not built.
+: The address of the deploy hook of Cloudflare Workers Builds for the branch
+`main` of each Worker, from the Cloudflare dashboard under Workers & Pages › the
+Worker › Settings › Builds › Deploy Hooks. `just website deploy` and
+`just companion deploy` call it, and a release runs both. An address is a
+password; a hook that leaked is deleted there and made anew. Without a hook the
+release is published all the same, and the run says which site was not built.
 
-The four settings are read from the environment or from
+The three Apple settings are read from the environment or from
 `Sources/GPeeks/.env.local`, which git ignores; `.env.example` beside it is its
 template. `just release build`, `just release dmg` and `just release notarize`
 run single steps of the build in the working checkout.
@@ -620,6 +620,11 @@ page with all of them (`Tools/companion-screenshots.mjs`). Not in git.
 
 : Serves the website in `Website` for working on it; builds it into
 `Website/dist`; builds it and serves what was built.
+
+`just website deploy`, `just companion deploy`
+
+: Triggers a deploy of `main` at Cloudflare, with the deploy hook in
+`CLOUDFLARE_DEPLOY_HOOK` of `Website/.env.local` or `Companion/.env.local`.
 
 `just mac smoke`
 

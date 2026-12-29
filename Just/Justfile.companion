@@ -35,6 +35,10 @@ companion *args:
     recipe = "_companion_build sim"
     help = "Build the standalone simulator in Companion/dist-demo/."
 
+    [Publishing.deploy]
+    recipe = "_companion_deploy"
+    help = "Have Cloudflare build and publish Companion from main on GitHub."
+
     [Tests."test setup"]
     recipe = "_companion_test setup"
     help = "Install WebKit for browser tests and screenshots. Run once before the first browser test."
@@ -123,6 +127,15 @@ _companion_test *args: _companion_install
       fast) cd Companion && node_modules/.bin/vitest run --project build --project unit ;;
       browser) cd Companion && node_modules/.bin/vitest run --project app "$@" ;;
     esac
+
+[private]
+_companion_deploy:
+    #!/usr/bin/env bash
+    set -eu
+    hook="$(sed -n 's/^CLOUDFLARE_DEPLOY_HOOK=//p' Companion/.env.local)"
+    [ -n "$hook" ] || { echo "No CLOUDFLARE_DEPLOY_HOOK in Companion/.env.local." >&2; exit 1; }
+    curl --fail --silent --show-error --request POST "$hook" > /dev/null
+    echo "Cloudflare builds Companion anew from main on GitHub."
 
 [private]
 _companion_install:

@@ -9,8 +9,9 @@ Tests, builds and publishes GPeeks on the Mac of the maintainer.
 Tools/publish.py release 1.4   makes the release 1.4: the release commit (Tools/release.py cut), every
                                test of the repository on it, GPeeks.dmg built, signed and notarized,
                                then one question, and after a yes main and the tag v1.4 pushed, the
-                               release on GitHub and the deploy hooks called. A version that has
-                               its tag or its section in the changelog already is refused.
+                               release on GitHub, and the website and Companion built anew by
+                               Cloudflare (just website deploy, just companion deploy). A version
+                               that has its tag or its section in the changelog already is refused.
 Tools/publish.py preview       the same for main as it is, without a release commit: published as a
                                pre-release named after today, which the website and the update check
                                of the app leave out. A second one on a day replaces the first.
@@ -37,7 +38,6 @@ import shutil
 import subprocess
 import sys
 import time
-import urllib.request
 from typing import NoReturn
 
 VERSION = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
@@ -45,9 +45,9 @@ VERSION = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
 SECRETS = "Sources/GPeeks/.env.local"
 # What Tools/notarize.sh asks for.
 NOTARY_KEYS = ("APPLE_ID", "APPLE_TEAM_ID", "APPLE_APP_PASSWORD")
-# The addresses of deploy hooks of Cloudflare Workers Builds, separated by commas: a POST to one
-# builds its Worker anew. The website has to be built after a release to show it.
-HOOK_KEY = "CLOUDFLARE_DEPLOY_HOOKS"
+# The sites whose deploy recipe (just website deploy) is run after a release, with their names:
+# Cloudflare has to build them anew for them to show the release.
+SITES = {"website": "the website", "companion": "Companion"}
 COMMANDS = ("git", "gh", "just", "uv", "swift", "node", "npm", "xcrun")
 # Of a failed step, this much of the end of its output is shown; the log has the rest.
 TAIL = 30
@@ -650,34 +650,6 @@ def release(
     return made.stdout.strip()
 
 
-def deploy_hooks(checkout: pathlib.Path) -> list[str]:
-    """Return the addresses of the deploy hooks that are known here, in their order."""
-    addresses = setting(checkout, SECRETS, HOOK_KEY).split(",")
-    return [
-        address.strip()
-        for address in addresses
-        if address.strip().startswith("https://")
-    ]
-
-
-def call_hooks(addresses: list[str]) -> list[int]:
-    """
-    Call each deploy hook and return the numbers, from 1, of those that failed.
-
-    A hook that fails does not keep the others from being called. The numbers stand for the
-    addresses, which are passwords and are not shown.
-    """
-    failed = []
-    for number, address in enumerate(addresses, start=1):
-        request = urllib.request.Request(address, method="POST")  # noqa: S310
-        try:
-            with urllib.request.urlopen(request, timeout=30):  # noqa: S310
-                pass
-        except OSError:
-            failed.append(number)
-    return failed
-
-
 def tidy(checkout: pathlib.Path, folder: pathlib.Path, logs: pathlib.Path) -> None:
     """Remove the checkout of a run that is over, and its logs."""
     subprocess.run(
@@ -799,7 +771,9 @@ def publishing(run: Run) -> tuple[str, ...]:
         ),
         f"Publish a {kind} page on GitHub with GPeeks.dmg",
         *(
-            ("Call the deploy hooks: Cloudflare builds what they stand for anew",)
+            (
+                "Run just website deploy and just companion deploy: Cloudflare builds both anew",
+            )
             if run.mode == "release"
             else ()
         ),
@@ -841,23 +815,23 @@ def announce(display: Quiet, run: Run, commit: str, folder: pathlib.Path) -> Non
     display.say()
 
 
-def rebuild(checkout: pathlib.Path, display: Quiet) -> None:
-    """Call the deploy hooks after a release and say what came of it."""
-    hooks = deploy_hooks(checkout)
-    failed = call_hooks(hooks)
-    if not hooks:
-        display.say(
-            f"[yellow]The website was not built anew:[/] no {HOOK_KEY} in the "
-            f"environment or in {SECRETS}. Start a build in the Cloudflare dashboard."
-        )
-    elif failed:
-        numbers = ", ".join(str(number) for number in failed)
-        display.say(
-            f"[yellow]Deploy hook {numbers} of {len(hooks)} failed:[/] start that "
-            "build in the Cloudflare dashboard."
-        )
-    else:
-        display.say(f"Cloudflare builds anew: {len(hooks)} deploy hooks called.")
+def rebuild(checkout: pathlib.Path, display: Quiet) -> list[str]:
+    """
+    Have Cloudflare build each site anew after a release and return the sites that were not.
+
+    A site that fails does not keep the others from being built: the release is published by then.
+    """
+    left = []
+    for site, name in SITES.items():
+        if passes(["just", site, "deploy"], checkout):
+            display.say(f"Cloudflare builds {name} anew.")
+        else:
+            left.append(site)
+            display.say(
+                f"[yellow]{name[0].upper()}{name[1:]} was not built anew:[/] "
+                f"run [cyan]just {site} deploy[/] to see why."
+            )
+    return left
 
 
 def suggest(display: Quiet) -> None:
@@ -872,7 +846,7 @@ def suggest(display: Quiet) -> None:
 
 
 def after_publishing(checkout: pathlib.Path, run: Run, display: Quiet) -> None:
-    """Call the deploy hooks after a release; say how a preview is deleted again."""
+    """Have the sites built anew after a release; say how a preview is deleted again."""
     if run.mode == "preview":
         display.say(
             "The website and the update check do not show it.\n\n"

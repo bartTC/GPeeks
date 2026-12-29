@@ -12,6 +12,7 @@ just companion run [ngrok]    # local preview with an optional HTTPS tunnel
 just companion sim [ngrok]    # simulated GPS
 just companion fonts [ngrok]  # adjust font sizes in the simulator
 just companion build [sim]    # build dist/ or the isolated simulator in dist-demo/
+just companion deploy         # have Cloudflare build and publish main as it is on GitHub
 just companion format         # format with oxfmt using the repository settings
 just companion test           # static checks and all tests
 just companion screenshots    # pictures of every screen, on one page

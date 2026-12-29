@@ -27,6 +27,10 @@ website *args:
     recipe = "_website_preview"
     help = "Build and serve the production output at http://localhost:4321."
 
+    [Publishing.deploy]
+    recipe = "_website_deploy"
+    help = "Have Cloudflare build and publish the website from main on GitHub."
+
     [Tests."test setup"]
     recipe = "_website_test setup"
     help = "Install WebKit for browser tests."
@@ -118,6 +122,15 @@ _website_test *args: _website_install
     cd Website
     if [[ "$suite" == watch ]]; then exec node_modules/.bin/vitest --watch "$@"; fi
     exec node_modules/.bin/vitest run "$@"
+
+[private]
+_website_deploy:
+    #!/usr/bin/env bash
+    set -eu
+    hook="$(sed -n 's/^CLOUDFLARE_DEPLOY_HOOK=//p' Website/.env.local)"
+    [ -n "$hook" ] || { echo "No CLOUDFLARE_DEPLOY_HOOK in Website/.env.local." >&2; exit 1; }
+    curl --fail --silent --show-error --request POST "$hook" > /dev/null
+    echo "Cloudflare builds the website anew from main on GitHub."
 
 [private]
 _website_preview: _website_build

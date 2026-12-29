@@ -183,6 +183,7 @@ social previews and structured data.
 ```sh
 just website build     # write Website/dist/ without starting a server
 just website preview   # rebuild and serve the static output
+just website deploy    # have Cloudflare build and publish main as it is on GitHub
 ```
 
 The download page fetches public GitHub releases at build time. If the request

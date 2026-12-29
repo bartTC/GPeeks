@@ -467,54 +467,24 @@ class PublishTests(unittest.TestCase):
             publish.setting(self.checkout, "local.env", "APPLE_TEAM_ID"), "OTHER"
         )
 
-    def test_the_deploy_hooks_are_a_list_separated_by_commas(self) -> None:
-        """Read every address of the list, in its order, and none where there is no list."""
-        os.environ.pop(publish.HOOK_KEY, None)
-        self.assertEqual(publish.deploy_hooks(self.checkout), [])
-        os.environ[publish.HOOK_KEY] = "https://example.com/a, https://example.com/b,,"
-        self.addCleanup(os.environ.pop, publish.HOOK_KEY, None)
+    def test_every_site_is_built_anew_also_after_one_that_fails(self) -> None:
+        """Run the deploy recipe of each site in the checkout and name the sites that failed."""
+        ran = []
+
+        def passes(arguments: list[str], cwd: Path) -> bool:
+            """Write down the command, and fail for the website."""
+            ran.append((arguments, cwd))
+            return "website" not in arguments
+
+        original = publish.passes
+        publish.passes = passes
+        self.addCleanup(setattr, publish, "passes", original)
+        self.assertEqual(publish.rebuild(self.checkout, publish.Quiet()), ["website"])
         self.assertEqual(
-            publish.deploy_hooks(self.checkout),
-            ["https://example.com/a", "https://example.com/b"],
-        )
-
-    def test_every_deploy_hook_is_called_also_after_one_that_fails(self) -> None:
-        """Send a POST to each address and name by number the ones that failed."""
-        called = []
-
-        class Answer:
-            """What a hook that works answers with."""
-
-            def __enter__(self) -> None:
-                """Open nothing."""
-
-            def __exit__(self, *_: object) -> None:
-                """Close nothing."""
-
-        def urlopen(request: publish.urllib.request.Request, timeout: int) -> Answer:  # noqa: ARG001
-            """Write down the call, and fail for the hook named broken."""
-            called.append((request.get_method(), request.full_url))
-            if "broken" in request.full_url:
-                raise OSError
-            return Answer()
-
-        original = publish.urllib.request.urlopen
-        publish.urllib.request.urlopen = urlopen
-        self.addCleanup(setattr, publish.urllib.request, "urlopen", original)
-        failed = publish.call_hooks(
+            ran,
             [
-                "https://example.com/a",
-                "https://example.com/broken",
-                "https://example.com/c",
-            ]
-        )
-        self.assertEqual(failed, [2])
-        self.assertEqual(
-            called,
-            [
-                ("POST", "https://example.com/a"),
-                ("POST", "https://example.com/broken"),
-                ("POST", "https://example.com/c"),
+                (["just", "website", "deploy"], self.checkout),
+                (["just", "companion", "deploy"], self.checkout),
             ],
         )
 
