@@ -82,11 +82,12 @@ Signs of a report:
   where a condition or a rule belongs
 - what the project intends, hopes for or is working on
 
-These are not findings: the date line of a device article; a statement that
-something is unverified, when it limits the result beside it and the reader
-needs it to judge that result; the rejected alternative in a decision; a present
-limitation in Known issues. In doubt, ask whether the sentence would still be
-right and still be needed a year from now if nobody touched the subject again.
+These are not findings: the date of the last verification in the frontmatter of
+an article; a statement that something is unverified, when it limits the result
+beside it and the reader needs it to judge that result; the rejected alternative
+in a decision; a present limitation in Known issues. In doubt, ask whether the
+sentence would still be right and still be needed a year from now if nobody
+touched the subject again.
 
 ### Text that needs knowledge the reader does not have
 

@@ -90,7 +90,7 @@ example against the rule as the article states it.
 **Weigh the findings.** Act on those that leave a reader misled, stuck or unable
 to act. Leave a weak one alone and say so under `skipped`.
 
-**Keep what others depend on.** The title, the date line and every piece of
+**Keep what others depend on.** The title, the frontmatter and every piece of
 inline HTML stay byte for byte. So does every heading that another file links
 to, which `rg -n "<name>.md#" . --glob '!node_modules'` lists. A link you add
 points at a heading that exists.

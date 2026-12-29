@@ -105,6 +105,9 @@ export async function allDocs() {
 			);
 			const source = filePath?.replace(/^\.\.\//, '');
 			const summary: string | undefined = entry.data.summary?.trim();
+			const verified = entry.data.verified
+				? new Date(entry.data.verified)
+				: undefined;
 			const description: string =
 				descriptions.get(source ?? '') ?? remarkPluginFrontmatter.description;
 			return {
@@ -112,6 +115,7 @@ export async function allDocs() {
 				source,
 				title,
 				summary,
+				verified,
 				description,
 				Content,
 				contents,

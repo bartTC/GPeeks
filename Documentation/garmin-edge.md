@@ -2,11 +2,10 @@
 summary: >-
   What happens to a route from GPeeks on its way to a Garmin Edge: what Garmin
   Connect keeps of waypoints, planned stops and cut-offs.
+verified: 2026-12-28
 ---
 
 # Garmin Edge
-
-<div><small><em>Last verified on 28 December 2026</em></small></div>
 
 FIT is the preferred format for sending routes with
 [planned stops and cut-offs](#cut-offs-and-planned-stops) to the Edge 1050

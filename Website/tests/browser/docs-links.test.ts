@@ -123,6 +123,23 @@ test('the article summary stays with the title across reader layouts', async ({
 	await expect(page.locator('.article-summary')).toHaveCount(0);
 });
 
+test('the verification date follows the summary only for dated articles', async ({
+	plain,
+}) => {
+	const source = readFileSync('../Documentation/garmin-edge.md', 'utf8');
+	const iso = source.match(/^verified: (\d{4}-\d{2}-\d{2})$/m)![1];
+	await plain.goto('/docs/garmin-edge/');
+	const row = plain.locator('.article-summary + p');
+	const date = row.locator('time');
+	await expect(date).toHaveAttribute('datetime', iso);
+	await expect(date).toHaveCSS('font-weight', '700');
+	await expect(row.locator('svg[aria-hidden="true"]')).toBeVisible();
+	const summary = await box(plain.locator('.article-summary'));
+	expect((await box(row)).y).toBeGreaterThan(summary.y + summary.height);
+	await plain.goto('/docs/time-estimate/');
+	await expect(plain.locator('.article-heading time')).toHaveCount(0);
+});
+
 test('the article list opens one category at a time and follows the selected article', async ({
 	page,
 }) => {

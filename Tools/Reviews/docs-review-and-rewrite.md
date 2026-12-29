@@ -85,7 +85,7 @@ writer's report.
   present tense, and you can point at what it rests on. A retold test goes back
   to the writer or is rewritten by you.
 - **Numbers.** Recompute each count and example that changed.
-- **Markup.** The date line and all inline HTML are byte for byte as before,
+- **Markup.** The frontmatter and all inline HTML are byte for byte as before,
   tables are whole, and each link in the article points at a heading that
   exists.
 - **Headings.** None that another file links to is renamed or gone, which

@@ -182,8 +182,8 @@ procedures and reporting instructions in the
 [device compatibility tests](device-tests.md).
 
 Use the device family for the filename and title, for example `garmin-edge.md`
-and “Garmin Edge”. Put the date in a short italic line directly below the title,
-for example “Last verified on 8 December 2026”. Follow it with one short
+and “Garmin Edge”. Put the date of the last verification in the frontmatter as
+`verified`, for example `verified: 2026-12-08`. Open the article with one short
 paragraph stating which model and import method the article covers. If other
 models may behave similarly, say which remain untested. Explain each result
 where it affects a route.

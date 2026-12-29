@@ -211,8 +211,8 @@ is where its mistakes are caught:
 - **A sentence that is new:** It is a rule with its condition, in the present
   tense, and rests on something the main agent can point at.
 - **Numbers:** Each count and each worked example that changed is recomputed.
-- **Markup:** The date line and all inline HTML are unchanged, tables are whole
-  and links point at headings that exist.
+- **Markup:** The frontmatter and all inline HTML are unchanged, tables are
+  whole and links point at headings that exist.
 - **Headings:** None that another file links to is renamed or gone.
 - **Scope:** The writer changed the article and nothing else.
 

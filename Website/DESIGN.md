@@ -1121,6 +1121,10 @@ below the title. Use Small in the body text colour with a muted 16 px
 [InfoIcon](#infoicon) centred on the first line. Leave 10 px between the icon
 and the text. Keep the summary with the title above the tablet contents menu.
 
+When the frontmatter includes `verified`, show “Last verified on 9 December
+2026” with the article’s date 8 px below the summary. Use bold Small in ink with
+a 16 px circled check mark aligned with the info icon.
+
 Use [ArticleNav](#articlenav) on the left from tablet width. Keep the same order
 as the overview and include only links within `/docs/`. When switching articles
 with the list pinned, align the next title with the top of the list. Skip the

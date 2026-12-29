@@ -17,6 +17,7 @@ export async function getStaticPaths() {
 
 const { doc, categories } = Astro.props;
 const headings = doc.contents.length > 1 ? doc.contents : [];
+const verified = 'verified' in doc ? doc.verified : undefined;
 ---
 
 <Base page={doc} dark>
@@ -95,6 +96,34 @@ const headings = doc.contents.length > 1 ? doc.contents : [];
 				<p class="article-summary mt-5 flex gap-2.5 text-small text-pretty">
 					<InfoIcon class="mt-1 size-4 shrink-0 text-muted" />
 					<span>{doc.summary}</span>
+				</p>
+			)}
+			{verified && (
+				<p class="mt-2 flex gap-2.5 text-small font-bold text-ink">
+					<svg
+						class="mt-1 size-4 shrink-0"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						aria-hidden="true"
+					>
+						<circle cx="12" cy="12" r="10.5" />
+						<path
+							d="m7 12 3.5 3.5L17 9"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						/>
+					</svg>
+					<span>
+						Last verified on{' '}
+						<time datetime={verified.toISOString().slice(0, 10)}>
+							{verified.toLocaleDateString('en-GB', {
+								dateStyle: 'long',
+								timeZone: 'UTC',
+							})}
+						</time>
+					</span>
 				</p>
 			)}
 		</div>
