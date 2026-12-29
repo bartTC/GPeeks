@@ -19,6 +19,11 @@ repo *args:
     recipe = "format-docs"
     help = "Format tracked Markdown files outside Fixtures/."
 
+    ["Code Quality"."compare docs"]
+    recipe = "compare-docs"
+    args = "<article> [options...]"
+    help = "Write a changed article beside its committed version as HTML."
+
     ["Shared Assets".icons]
     recipe = "icons"
     help = "Export the shared Apple touch icon for Companion and the website."
@@ -47,6 +52,11 @@ menu-test:
 [private]
 format-docs:
     pre-commit run oxfmt-markdown --all-files
+
+[private]
+[positional-arguments]
+compare-docs *args: _website-install
+    @node Tools/Reviews/docs-compare.mjs "$@"
 
 [private]
 hooks:

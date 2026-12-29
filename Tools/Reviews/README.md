@@ -1,0 +1,306 @@
+# Reviews
+
+Prompts and tools for reviews that a coding agent runs. Each review is a prompt
+in this folder. To start one, tell an agent to read the prompt and name the
+files it applies to:
+
+> Read `Tools/Reviews/<prompt>.md` and apply it to `<files>`.
+
+The prompt says what the agent reads, what it may change and what it reports. A
+prompt and the files that belong to it share a prefix, such as `docs-`.
+
+- **[Documentation](#documentation):** Reads articles of `Documentation/` as a
+  reader without the code would, rewrites them from the findings and shows the
+  old text beside the new.
+
+## Documentation
+
+These prompts and a tool take an article of `Documentation/` through a review
+and a rewrite. A run changes the articles in the working copy and leaves one
+page for each article, with the committed text on the left and the new text on
+the right.
+
+The review rests on one idea: the reviewer knows nothing but the articles. An
+agent that has changed the code or evaluated a device test reads its own
+knowledge into every sentence and cannot see what a reader is missing. A reader
+without the code can. [docs-review.md](docs-review.md) explains this at length.
+
+### The files
+
+- **[docs-review-and-rewrite.md](docs-review-and-rewrite.md):** The prompt you
+  start a run with. It tells the main agent how to brief the two subagents, how
+  to check what comes back and how to build the pages.
+- **[docs-review.md](docs-review.md):** The brief of the reviewer. It also works
+  alone, for a review without a rewrite.
+- **[docs-rewrite.md](docs-rewrite.md):** The brief of the writer, who revises
+  one article from a review report.
+- **`docs-compare.mjs`:** Builds the page. `just repo compare docs` runs it.
+
+### Starting a run
+
+Open a session of a coding agent in the repository and say:
+
+> Read `Tools/Reviews/docs-review-and-rewrite.md` and apply it to
+> `Documentation/companion-*.md`.
+
+Name one article, several or a pattern. Write in any language: the reports and
+the notes on the pages come in the language of the request, and the articles
+stay English.
+
+- **One article:** review, rewrite, check and page.
+
+  > Read `Tools/Reviews/docs-review-and-rewrite.md` and apply it to
+  > `Documentation/garmin-edge.md`.
+
+- **Several articles:** the same for every article the pattern matches, side by
+  side.
+
+  > Read `Tools/Reviews/docs-review-and-rewrite.md` and apply it to
+  > `Documentation/companion-*.md`.
+
+- **The review alone:** a report in the conversation, and no file changes. Ask
+  this in a fresh session: an agent that has worked on the article or its code
+  is no longer the reader the review needs.
+
+  > Read `Tools/Reviews/docs-review.md` for `Documentation/garmin-edge.md`.
+
+- **The page alone:** for an article you or an agent changed in any other way.
+
+  ```sh
+  just repo compare docs Documentation/garmin-edge.md
+  ```
+
+#### Before you start
+
+- **Commit or stash open changes to the articles.** The page compares the last
+  commit with the working copy, so an older uncommitted change shows up as part
+  of the rewrite.
+- **Use an agent that can start subagents.** The run starts two for each
+  article: seven articles make fourteen.
+- **Have `just` set up** as [CONTRIBUTING.md](../../CONTRIBUTING.md#setting-up)
+  describes. The recipe for the page installs the npm packages of the website by
+  itself, since it renders Markdown with one of them.
+
+### The run at a glance
+
+```text
+          "Read Tools/Reviews/docs-review-and-rewrite.md
+           and apply it to Documentation/companion-*.md"
+                                 │
+                                 ▼
+┌─ Main agent ─────────────────────────────────────────────────────┐
+│ lists the articles, looks at git status and picks a folder       │
+│ for the reports                                                  │
+└────────────────────────────────┬─────────────────────────────────┘
+                                 │
+             ┌───────────────────┼───────────────────┐
+             │                   │                   │
+         article A           article B           article C   …
+             │                   │                   │
+             ▼                   ▼                   ▼
+┌─ Each article, all at the same time ─────────────────────────────┐
+│                                                                  │
+│  ┌────────────┐                                                  │
+│  │ 1  Review  │  subagent    ──► <name>-review.md                │
+│  └─────┬──────┘                                                  │
+│        ▼                                                         │
+│  ┌────────────┐                                                  │
+│  │ 2  Rewrite │  subagent    ──► the article, changed            │
+│  └─────┬──────┘                  <name>-report.json              │
+│        ▼                                                         │
+│  ┌────────────┐                                                  │
+│  │ 3  Check   │  main agent  ──► the article, repaired           │
+│  └────────────┘                  <name>-report.json, corrected   │
+│                                                                  │
+└────────────────────────────────┬─────────────────────────────────┘
+                                 │
+                                 ▼
+┌─ Main agent, once for the run ───────────────────────────────────┐
+│    Across articles     the new versions, read against each other │
+├──────────────────────────────────────────────────────────────────┤
+│ 4  Format and test     once, for all articles                    │
+├──────────────────────────────────────────────────────────────────┤
+│ 5  The page            one for each article                      │
+└────────────────────────────────┬─────────────────────────────────┘
+                                 │
+                                 ▼
+             ~/Desktop/GPeeks Docs Review/<name>.html
+```
+
+### Who reads what
+
+The three roles differ in what they are allowed to know. That is the point of
+the split.
+
+| Role       | Reads                                                   | Writes                  | Must not                             |
+| ---------- | ------------------------------------------------------- | ----------------------- | ------------------------------------ |
+| Reviewer   | The article, the guide, the glossary, linked articles   | The review report       | Read code, tests, history or the web |
+| Writer     | The review report, code, tests, history, other articles | The article, its report | Change another file, format or test  |
+| Main agent | Everything, and the conversation with you               | Repairs, the pages      | Pass a rewrite on unread, or commit  |
+
+```text
+              articles, guide,        code, tests,        the conversation
+                  glossary               history              with you
+                      │                     │                     │
+ Reviewer    ─────────●                     ·                     ·
+                      │                     │                     │
+ Writer      ─────────●─────────────────────●─────────────────────○
+                      │                     │                     │
+ Main agent  ─────────●─────────────────────●─────────────────────●
+
+ ● reads   ○ only what the main agent passes on   · never
+```
+
+### Step by step
+
+#### Before the first article
+
+The main agent turns the request into a list of articles and says how many
+subagents that makes. It runs `git status` on the articles and names those with
+uncommitted changes. It picks a folder outside the repository for the reports,
+usually the scratch folder of the session.
+
+#### 1. Review
+
+A subagent gets [docs-review.md](docs-review.md), the name of one article and
+nothing else, above all no hint of what to find. It reads the article as
+somebody who plans or rides a route would, and reports each place where that
+reader is misled, stuck or unable to act:
+
+- a report where a description belongs, such as a retold test
+- text that needs knowledge the reader does not have
+- names and examples that carry no meaning
+- links that do not fit, and disagreement between articles
+
+Each finding has the file and line, the quoted passage, the kind, the problem
+and what the passage would have to say. The report is saved as
+`<name>-review.md`.
+
+#### 2. Rewrite
+
+A second subagent gets [docs-rewrite.md](docs-rewrite.md), the article, the
+review report and whatever the main agent knows that is not in the repository.
+It checks each finding against the code, the tests and the history, then changes
+the article. Its rules:
+
+- Start from the article as it is and change the passages the findings point at.
+- A statement in the article counts as established. It goes only when evidence
+  contradicts it.
+- Answer a doubt with the rule and its boundary, not with the story of a test.
+- Never invent a fact. What nobody can supply is stated as unverified.
+- Leave weak findings alone and say so.
+
+It writes `<name>-report.json`: a note for each section, the open facts, what it
+derived, which findings it skipped and where the evidence is.
+
+#### 3. Check
+
+The main agent reads the whole diff of the article beside that report. The
+writer can run on a smaller model and has none of the conversation, so this step
+is where its mistakes are caught:
+
+- **A sentence that is gone or weaker:** The report names evidence against it.
+  Otherwise the sentence goes back in.
+- **A sentence that is new:** It is a rule with its condition, in the present
+  tense, and rests on something the main agent can point at.
+- **Numbers:** Each count and each worked example that changed is recomputed.
+- **Markup:** The date line and all inline HTML are unchanged, tables are whole
+  and links point at headings that exist.
+- **Headings:** None that another file links to is renamed or gone.
+- **Scope:** The writer changed the article and nothing else.
+
+Small faults are repaired on the spot and larger ones go back to the writer. A
+rewrite that fails on most points is rebuilt from the committed article with the
+findings that hold. The main agent then corrects the report and lists in it what
+it put back or repaired.
+
+#### Across articles
+
+Each writer saw the other articles as they were before the run. After the last
+rewrite, the main agent reads the new versions against each other once:
+thresholds, defaults, units, terms and the links between them.
+
+#### 4. Format and test
+
+Once, after the last article:
+
+```sh
+just repo format docs
+just website test unit doc-index doc-target
+just website test fast decisions.test.ts      # if decisions or known issues changed
+```
+
+These tests check that the articles are listed and that links have a target.
+They do not check what an article says.
+
+#### 5. The page
+
+```sh
+just repo compare docs <article> --report <name>-report.json --review <name>-review.md
+```
+
+One page for each article goes to `~/Desktop/GPeeks Docs Review`, or to the
+folder named with `--out`.
+
+#### The summary
+
+The run ends with a summary in the conversation: for each article the path of
+its page, how many findings were acted on and skipped, the open facts and what
+was repaired after the writer. Then it says which checks ran and whether they
+passed.
+
+### The page
+
+```text
+┌────────────────────────────────────────────────────────────────────┐
+│ Garmin Edge: before and after                                      │
+│ date · file · words before and after · how the page came about     │
+├────────────────────────────────────────────────────────────────────┤
+│ ┌─ Open facts ───────────────────────────────────────────────────┐ │
+│ │ what only the maintainer can settle                            │ │
+│ └────────────────────────────────────────────────────────────────┘ │
+│ ┌─ Repaired after the rewrite ───────────────────────────────────┐ │
+│ │ what the main agent put back or corrected                      │ │
+│ └────────────────────────────────────────────────────────────────┘ │
+│ ▸ Derived, not tested                                              │
+│ ▸ Findings not acted on                                            │
+│ ▸ Evidence for statements the review doubted                       │
+│ ▸ Review report                                                    │
+├────────────────────────────────────────────────────────────────────┤
+│ Types and symbols   what changed here, and for which finding       │
+│ ┌─ Before ─────────────────────┐  ┌─ After ──────────────────────┐ │
+│ │ the section as committed     │  │ the section now              │ │
+│ └──────────────────────────────┘  └──────────────────────────────┘ │
+│                                                                    │
+│ … one such pair for each heading, in the order of the article now  │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+Sections are matched by their heading. A section that is new has an empty left
+side, and one that is gone has an empty right side. The two boxes at the top are
+the ones to read first: the open facts are questions to you, and the repairs
+show where the writer went wrong.
+
+### What a run leaves behind
+
+- **Working copy:** The rewritten articles, uncommitted. Nothing else in the
+  repository changes.
+- **`~/Desktop/GPeeks Docs Review`:** `<name>.html` for each article. A page
+  stands for itself: the review report and the notes from the writer's report
+  are inside it.
+- **The reports folder:** `<name>-review.md` and `<name>-report.json` for each
+  article. A scratch folder is cleared sooner or later, which loses nothing the
+  page does not hold.
+- **Git:** No commit and no branch. Committing is yours.
+
+### After a run
+
+1. Read the pages, the two boxes at the top first.
+2. Settle the open facts in the same session. The main agent knows which
+   sentences depend on each fact and where the others come from.
+3. Ask for the pages again if articles changed.
+4. Commit. A page built after the commit shows the same text on both sides, so
+   keep the pages you still want to read.
+
+For a second opinion on a rewritten article, ask for the review alone in a fresh
+session.

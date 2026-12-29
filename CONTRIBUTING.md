@@ -572,6 +572,13 @@ settings.
 
 : Every pre-commit hook, over all files.
 
+`just repo compare docs <article>`
+
+: Writes a page with the article as committed beside the working copy, section
+by section, to `~/Desktop/GPeeks Docs Review`
+(`Tools/Reviews/docs-compare.mjs`). `--report` and `--review` add what a rewrite
+and its review left behind, `--out` names another folder.
+
 `just mac check`
 
 : Format, lint, tests and smoke: before a commit that is more than a line.
