@@ -33,6 +33,11 @@ to break markup. Do not pass a rewrite on unread.
 3. Pick a folder outside the repository for the reports, such as the scratch
    folder of the session. Below it is `<reports>`, and `<name>` is the file name
    of an article without `.md`.
+4. Note where the pages are to go. If the request names a folder, that is
+   `<pages>` below. If it names none, the tool that builds the pages picks one.
+
+The review reports, the writers' reports and what you add to them are in
+English, whatever language the user writes in.
 
 ## For each article
 
@@ -47,11 +52,8 @@ Start a subagent with this request and nothing more:
 > limits: read no source code, tests, fixtures, tools, history or web pages, and
 > change no file in the repository.
 >
-> Write the report in `<language>`, with the quoted passages in their original
-> English. Save it to `<reports>/<name>-review.md` as well as giving it as your
-> last message. That is the only file you write.
-
-`<language>` is the language the user writes in.
+> Write the report in English. Save it to `<reports>/<name>-review.md` as well
+> as giving it as your last message. That is the only file you write.
 
 ### 2. Rewrite
 
@@ -62,7 +64,7 @@ When the report is there, read it. Then start a second subagent:
 >
 > - Article: `<article>`
 > - Review report: `<reports>/<name>-review.md`
-> - Your report: `<reports>/<name>-report.json`, in `<language>`
+> - Your report: `<reports>/<name>-report.json`
 > - Further sources: `<sources>`
 
 Under further sources, name what you know and the writer cannot find by itself:
@@ -119,8 +121,9 @@ just website test fast decisions.test.ts      # if decisions or known issues cha
 just repo compare docs <article> --report <reports>/<name>-report.json --review <reports>/<name>-review.md
 ```
 
-It writes `<name>.html` to `~/Desktop/GPeeks Docs Review` and prints the path.
-`--out <folder>` names another place.
+Add `--out <pages>` if the request named a folder for the pages. The tool writes
+`<name>.html` there and prints the path. Without `--out` the page goes to a
+folder in the temporary directory of the system.
 
 ## Articles that belong together
 
@@ -132,7 +135,7 @@ the articles concerned and write their pages again.
 
 ## What you report
 
-For each article, in the user's language:
+For each article:
 
 - the path of its page
 - how many findings there were, how many were acted on and how many were skipped

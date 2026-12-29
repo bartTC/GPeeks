@@ -580,9 +580,10 @@ settings.
 `just repo compare docs <article>`
 
 : Writes a page with the article as committed beside the working copy, section
-by section, to `~/Desktop/GPeeks Docs Review`
-(`Tools/Reviews/docs-compare.mjs`). `--report` and `--review` add what a rewrite
-and its review left behind, `--out` names another folder.
+by section, and prints its path (`Tools/Reviews/docs-compare.mjs`). `--out`
+names the folder for the page; without it the page goes to the temporary
+directory of the system. `--report` and `--review` add what a rewrite and its
+review left behind.
 
 `just mac check`
 

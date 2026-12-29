@@ -3,11 +3,13 @@
  *
  *   just repo compare docs Documentation/garmin-edge.md
  *   just repo compare docs Documentation/garmin-edge.md --report r.json --review review.md
- *   just repo compare docs Documentation/garmin-edge.md --out ~/Desktop/elsewhere
+ *   just repo compare docs Documentation/garmin-edge.md --out ~/docs-review
  *
- * Writes <name>.html to "~/Desktop/GPeeks Docs Review", or to the folder given
- * with --out. The page is for reading a rewrite against what it replaces: each
- * section of the committed article stands left of the same section now.
+ * Writes <name>.html to the folder given with --out and prints its path. Without
+ * --out the page goes to gpeeks-docs-review in the temporary folder of the
+ * system, which the system empties by itself. The page is for reading a rewrite
+ * against what it replaces: each section of the committed article stands left of
+ * the same section now.
  *
  * --report  the JSON a rewrite leaves behind (Tools/Reviews/docs-rewrite.md):
  *           a note for each section, open facts, and what was derived, skipped
@@ -29,7 +31,7 @@ function fail(message) {
 }
 
 const args = process.argv.slice(2);
-const options = { out: path.join(os.homedir(), 'Desktop', 'GPeeks Docs Review') };
+const options = { out: path.join(os.tmpdir(), 'gpeeks-docs-review') };
 let article;
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];

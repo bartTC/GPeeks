@@ -11,8 +11,7 @@ The request names three things:
 - the review report, a Markdown file outside the repository
 - the path for your own report, a JSON file outside the repository
 
-It may also name further sources, such as notes with measurements, and the
-language for your report.
+It may also name further sources, such as notes with measurements.
 
 The reviewer had the article, `Documentation/AGENTS.md`, the glossary and the
 articles it links to, and nothing else: no code, no tests, no history. That was
@@ -106,8 +105,8 @@ points at a heading that exists.
 ## Your report
 
 Write the JSON file the request names, and make your last message a short
-summary of it. Use the language the request names, English otherwise. Keep each
-text to a sentence or two. Markdown for code and emphasis is fine.
+summary of it. Write both in English. Keep each text to a sentence or two.
+Markdown for code and emphasis is fine.
 
 ```json
 {

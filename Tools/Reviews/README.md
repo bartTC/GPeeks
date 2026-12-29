@@ -43,9 +43,11 @@ Open a session of a coding agent in the repository and say:
 > Read `Tools/Reviews/docs-review-and-rewrite.md` and apply it to
 > `Documentation/companion-*.md`.
 
-Name one article, several or a pattern. Write in any language: the reports and
-the notes on the pages come in the language of the request, and the articles
-stay English.
+Name one article, several or a pattern. To keep the pages, say where they go,
+for example "Put the pages in `~/docs-review`". Without a folder they go to the
+temporary directory of the system, and the summary gives their paths. Write in
+any language: the reports and the notes on the pages are in English, like the
+articles.
 
 - **One article:** review, rewrite, check and page.
 
@@ -124,7 +126,7 @@ stay English.
 └────────────────────────────────┬─────────────────────────────────┘
                                  │
                                  ▼
-             ~/Desktop/GPeeks Docs Review/<name>.html
+                        <pages>/<name>.html
 ```
 
 ### Who reads what
@@ -239,8 +241,9 @@ They do not check what an article says.
 just repo compare docs <article> --report <name>-report.json --review <name>-review.md
 ```
 
-One page for each article goes to `~/Desktop/GPeeks Docs Review`, or to the
-folder named with `--out`.
+One page for each article goes to the folder named with `--out`. Without it the
+page goes to `gpeeks-docs-review` in the temporary directory of the system. The
+tool prints the path of each page.
 
 #### The summary
 
@@ -285,9 +288,10 @@ show where the writer went wrong.
 
 - **Working copy:** The rewritten articles, uncommitted. Nothing else in the
   repository changes.
-- **`~/Desktop/GPeeks Docs Review`:** `<name>.html` for each article. A page
-  stands for itself: the review report and the notes from the writer's report
-  are inside it.
+- **The pages folder:** `<name>.html` for each article, in the folder you named
+  or in the temporary directory of the system, which the system empties by
+  itself. A page stands for itself: the review report and the notes from the
+  writer's report are inside it.
 - **The reports folder:** `<name>-review.md` and `<name>-report.json` for each
   article. A scratch folder is cleared sooner or later, which loses nothing the
   page does not hold.
