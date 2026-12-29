@@ -1,3 +1,9 @@
+---
+summary: >-
+  What Companion asks of the iPhone's Clock app when the rider requests an
+  alarm, and why it cannot confirm that the alarm exists.
+---
+
 # Alarm requests and iPhone shortcuts
 
 An alarm is a request to the iPhone's Clock app through Apple Shortcuts.

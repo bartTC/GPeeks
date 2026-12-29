@@ -1,3 +1,9 @@
+---
+summary: >-
+  How the Mac app is built: how a GPX file becomes a window, where settings
+  live, and how changes are saved back to the file.
+---
+
 # Architecture
 
 The Mac app shares a route model between the window, the file on disk and the

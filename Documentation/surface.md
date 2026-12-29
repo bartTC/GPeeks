@@ -1,3 +1,9 @@
+---
+summary: >-
+  How GPeeks matches a track to roads and paths in OpenStreetMap, and when those
+  matches can be wrong.
+---
+
 # Surface
 
 GPeeks shows the estimated surface along the route, using roads and paths from

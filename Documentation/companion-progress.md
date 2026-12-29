@@ -1,3 +1,9 @@
+---
+summary: >-
+  How Companion follows the progress of a ride and detects its finish when the
+  rider leaves the track, turns back or rides a loop.
+---
+
 # Ride progress and finish detection
 
 <!--

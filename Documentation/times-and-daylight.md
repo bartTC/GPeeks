@@ -1,3 +1,9 @@
+---
+summary: >-
+  How GPeeks works out the time of day at each waypoint, the reserve before a
+  cut-off, the stages, and day and night along a route.
+---
+
 # Times of day, daylight and stages
 
 With a start time, GPeeks shows when the athlete is expected at each waypoint,

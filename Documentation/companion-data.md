@@ -1,3 +1,9 @@
+---
+summary: >-
+  What Companion keeps of a ride on the phone, how it works offline, and which
+  external services it contacts.
+---
+
 # Local storage, offline use and external services
 
 Companion keeps one ride on the device. Opening the ride offline requires two

@@ -1,3 +1,9 @@
+---
+summary: >-
+  How GPeeks loads heights for a route that has none or wrong ones, and where
+  terrain heights mislead.
+---
+
 # Elevation data
 
 Load elevation data when a route has no heights, or replace heights that are

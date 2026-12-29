@@ -1,3 +1,9 @@
+---
+summary: >-
+  Why GPeeks for Mac and Companion work as they do, and what each design
+  decision means for people who plan, follow or share routes.
+---
+
 # Decisions
 
 This page explains the design decisions behind GPeeks for Mac and Companion.

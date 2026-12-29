@@ -1,3 +1,9 @@
+---
+summary: >-
+  How to test what a cycling computer or its app keeps of a GPeeks route after a
+  FIT or GPX import, and how to report it.
+---
+
 # Device compatibility tests
 
 This guide explains how to test an import of a GPeeks route on a cycling

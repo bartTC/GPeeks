@@ -1,3 +1,9 @@
+---
+summary: >-
+  How GPeeks finds water, shops and other places of supply along a route, and
+  how it tells whether they are open on arrival.
+---
+
 # Places of supply and opening hours
 
 GPeeks finds water, shops, gas stations, food, toilets and lodging along the

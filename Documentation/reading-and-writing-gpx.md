@@ -1,3 +1,9 @@
+---
+summary: >-
+  How GPeeks reads a GPX file and saves changes back into it without touching
+  what it does not own.
+---
+
 # Reading and writing the GPX file
 
 How GPeeks reads a GPX file and how it writes one. What the elements and

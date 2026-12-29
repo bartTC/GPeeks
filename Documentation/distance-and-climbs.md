@@ -1,3 +1,9 @@
+---
+summary: >-
+  How GPeeks measures distance and ascent along a route, and how it finds and
+  categorises climbs.
+---
+
 # Distance, ascent and climbs
 
 Distance is measured along the route on the map; ascent and descent count height

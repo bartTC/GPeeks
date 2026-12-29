@@ -1,3 +1,9 @@
+---
+summary: >-
+  Which words GPeeks uses for its things in the code, the interface and the
+  documentation, and what each one means.
+---
+
 # Glossary
 
 The words GPeeks uses for its things, in the code, in the interface and in these
@@ -448,3 +454,19 @@ start and the finish as the outer ends; see
 [Waypoints and legs](companion.md#waypoints-and-legs). A hidden waypoint and one
 off the track end no leg. The Mac has stages instead, which end only at some
 waypoints. In the code: `legs` in `Companion/src/lib/track.ts`.
+
+timeline
+
+: The ride from the start to the finish as Companion lists it: the start, the
+visible waypoints on the track and the finish, each with its forecast arrival
+time, the rider between two of them and the daylight along the route; see
+[Rendering and performance](companion-performance.md). In the code:
+`Companion/src/components/Timeline.svelte`.
+
+moving average
+
+: The speed assumed for the whole ride while moving, without breaks. It comes
+from the time estimate of the route or, after a manual correction, from the
+rider; see [Speed and moving time](companion-speed.md). For running it is a
+pace. In the code: `SpeedChange` in `Companion/src/lib/forecast.ts`, the average
+the rider set.

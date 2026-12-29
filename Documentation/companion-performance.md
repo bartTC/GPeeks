@@ -1,3 +1,9 @@
+---
+summary: >-
+  How the Companion timeline stays up to date during a ride, and how long an
+  update took in the iPhone simulator.
+---
+
 # Rendering and performance
 
 The visible timeline updates its [arrival times](companion-timing.md) with each

@@ -1,3 +1,9 @@
+---
+summary: >-
+  Which bugs and limitations of GPeeks for Mac and Companion are known, when
+  each occurs and how it affects the apps.
+---
+
 # Known issues
 
 <!--

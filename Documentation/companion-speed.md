@@ -1,3 +1,9 @@
+---
+summary: >-
+  How Companion works out the moving time of a ride, and how a manual moving
+  average corrects it.
+---
+
 # Speed and moving time
 
 The moving average is the speed assumed for the whole ride while moving. It

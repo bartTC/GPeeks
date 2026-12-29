@@ -1,3 +1,9 @@
+---
+summary: >-
+  How Companion reads a GPX file: which points, waypoints and settings it takes
+  from it, and what it can show when data is missing.
+---
+
 # How Companion handles GPX files
 
 A GPX file supplies the geometry of a ride. The GPeeks extensions can also

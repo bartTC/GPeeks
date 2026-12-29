@@ -1,3 +1,9 @@
+---
+summary: >-
+  How Companion forecasts arrival times, margins before cut-offs and daylight
+  during a ride, with planned breaks counted in.
+---
+
 # Arrival times, breaks and daylight
 
 The plan counts from the start of the route at the start time in the GPX. The

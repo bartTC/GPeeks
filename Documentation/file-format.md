@@ -1,3 +1,9 @@
+---
+summary: >-
+  How GPeeks stores a plan in a GPX file: its waypoints, settings, notes and
+  surface matches, and the compatibility levels a file declares.
+---
+
 # The GPeeks file format
 
 GPeeks stores a plan in a GPX 1.1 file. Six extensions describe the plan. A

@@ -1,3 +1,9 @@
+---
+summary: >-
+  Which servers GPeeks talks to, what it sends to each, and under which terms
+  the service and its data may be used.
+---
+
 # External services
 
 <div><small><em>Last verified on 9 December 2026</em></small></div>

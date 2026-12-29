@@ -1,3 +1,9 @@
+---
+summary: >-
+  What a Hammerhead Karoo shows of a route from GPeeks imported as GPX through
+  the Hammerhead Dashboard: waypoints, notes, cut-offs and planned stops.
+---
+
 # Hammerhead Karoo
 
 <div><small><em>Last verified on 28 December 2026</em></small></div>

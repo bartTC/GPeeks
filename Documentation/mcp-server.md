@@ -1,3 +1,9 @@
+---
+summary: >-
+  How an assistant such as Claude reads and changes the routes open in GPeeks:
+  connecting it, its tools and prompts, and what a change does.
+---
+
 # GPeeks and an AI assistant: the MCP server
 
 An assistant such as Claude can work on the routes open in GPeeks: say where the

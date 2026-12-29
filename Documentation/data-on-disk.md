@@ -1,3 +1,9 @@
+---
+summary: >-
+  What GPeeks keeps on the Mac, where, and how to delete it, and what leaves the
+  Mac.
+---
+
 # Data on the Mac and on the network
 
 What GPeeks keeps on the Mac, where, how large it gets and how to be rid of it;

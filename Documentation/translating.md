@@ -1,3 +1,8 @@
+---
+summary: >-
+  How the texts of GPeeks are translated, and how a language is added.
+---
+
 # Translating
 
 How the texts of GPeeks are translated, and how a language is added. GPeeks is

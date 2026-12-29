@@ -1,3 +1,9 @@
+---
+summary: >-
+  How GPeeks estimates moving time for cycling, hiking and running, and where
+  the estimate can be wrong.
+---
+
 # Time estimate
 
 The time estimate is the time an athlete is expected to be **in motion** along a

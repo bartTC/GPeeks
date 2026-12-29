@@ -1,9 +1,19 @@
+---
+summary: >-
+  How Companion matches GPS readings to the track and decides when a waypoint
+  counts as reached or passed.
+---
+
 # GPS positions and waypoint detection
 
 A GPS reading gives coordinates and an accuracy radius. Companion matches those
 coordinates to a distance along the route. Two roads can be a few metres apart
 on the map and several kilometres apart along the route. That distinction
 determines which waypoint comes next.
+
+[Ride progress and finish detection](companion-progress.md) applies these rules
+to the situations of a ride: readings off the track, a rider who turns back, a
+route that crosses itself, the finish and a loop.
 
 ## Location readings
 

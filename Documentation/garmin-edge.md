@@ -1,3 +1,9 @@
+---
+summary: >-
+  What happens to a route from GPeeks on its way to a Garmin Edge: what Garmin
+  Connect keeps of waypoints, planned stops and cut-offs.
+---
+
 # Garmin Edge
 
 <div><small><em>Last verified on 28 December 2026</em></small></div>
