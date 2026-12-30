@@ -80,8 +80,8 @@ and check that the shell finds `just-more`.
 
 ```sh
 brew install just uv
-uv tool install just-more==0.4.0
-just-more --version      # just-more 0.4.0
+uv tool install just-more
+just-more --version
 ```
 
 If the shell cannot find `just-more`, run `uv tool update-shell` and open a new

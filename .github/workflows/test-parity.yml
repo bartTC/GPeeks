@@ -135,7 +135,7 @@ jobs:
 
       # From npm, since Ubuntu 24.04's packaged just is too old for the Justfile.
       - name: just
-        run: npm install --global rust-just
+        run: npm install --global rust-just@1
 
       - name: Install WebKit
         run: just _companion_test setup
@@ -162,7 +162,7 @@ jobs:
           cache-dependency-path: Companion/package-lock.json
 
       - name: just
-        run: npm install --global rust-just
+        run: npm install --global rust-just@1
 
       - name: Install WebKit
         run: just _companion_test setup

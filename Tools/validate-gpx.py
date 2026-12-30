@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.15"
-# dependencies = ["xmlschema==4.3.2"]
+# dependencies = ["xmlschema>=4.3,<5"]
 # ///
 """
 Check the GPeeks elements of GPX files against the schemas in Documentation/schemas.
