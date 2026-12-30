@@ -19,8 +19,8 @@ references are at the end.
 - [`uv`](https://docs.astral.sh/uv/) for the translation tables, for the tests
   written in Python, which it fetches pytest for, and to install
   [`just-more`](https://pypi.org/project/just-more/) for the command menus. Run
-  `brew install uv`, then `uv tool install just-more==0.3.0`. In the shell that
-  runs `just`, `just-more --version` should print `just-more 0.3.0`. If the
+  `brew install uv`, then `uv tool install just-more==0.4.0`. In the shell that
+  runs `just`, `just-more --version` should print `just-more 0.4.0`. If the
   shell cannot find it, run `uv tool update-shell` and open a new terminal. If
   it shows an older version, `type -a just-more` lists the installations in
   search order.

@@ -37,8 +37,14 @@ help:
 
 # Run every test of the repository, as a release does before it builds.
 [positional-arguments]
-test *arguments:
-    @if [ $# -gt 0 ]; then echo "just test takes no arguments: it runs every test. Usage: just test" >&2; exit 2; fi
+[script("just-more")]
+test *args:
+    [Tests.""]
+    recipe = "_test"
+    help = "Run every test of the repository, as a release does before it builds."
+
+[private]
+_test:
     @Tools/publish.py test
 
 # Print shell completions or install automatic Fish completion.

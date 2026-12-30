@@ -561,6 +561,7 @@ def test_the_test_of_everything_takes_no_arguments(project: Path) -> None:
         error = menu(project, *args, command="test", status=2)
         assert "just test" in error, args
         assert not started.exists(), args
+    assert "just test [" not in menu(project, command="")
     menu(project, command="test")
     assert started.exists()
 
