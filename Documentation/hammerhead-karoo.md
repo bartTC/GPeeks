@@ -2,7 +2,7 @@
 summary: >-
   What a Hammerhead Karoo shows of a route from GPeeks imported as GPX through
   the Hammerhead Dashboard: waypoints, notes, cut-offs and planned stops.
-verified: 2026-12-28
+verified: 2026-12-30
 ---
 
 # Hammerhead Karoo
@@ -112,10 +112,9 @@ pass a waypoint belongs to.
 
 ### Distance from the track
 
-The Dashboard map shows a GPX waypoint at its own coordinates, on the track or
-beside it. Waypoints 10 m and 50 m from the track have their markers. Larger
-distances are unverified. Whether the Karoo lists a waypoint beside the track
-during navigation is unverified.
+The Karoo lists every waypoint, whether it lies on the track or beside it, so a
+stop off the route keeps its real position in the file. The Dashboard map shows
+each waypoint at its own coordinates.
 
 ### Elevation
 
