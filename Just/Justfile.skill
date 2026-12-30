@@ -12,7 +12,7 @@ skill *args:
 
 [private]
 _skill_test:
-    @python3 -I Tests/test_skill.py
+    @Tools/pytest Tests/test_skill.py
 
 [private]
 _skill_zip:

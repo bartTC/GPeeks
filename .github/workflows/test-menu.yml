@@ -8,6 +8,8 @@ on:
       - Justfile
       - Just/**
       - Tests/test_just_menu.py
+      - Tools/pytest
+      - pytest.toml
   pull_request:
     paths: *inputs
   workflow_dispatch:

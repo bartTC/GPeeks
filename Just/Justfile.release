@@ -57,8 +57,7 @@ _release_preview:
 
 [private]
 _release_test:
-    @python3 -I Tests/test_release.py
-    @python3 -I Tests/test_publish.py
+    @Tools/pytest Tests/test_release.py Tests/test_publish.py
 
 [private]
 _release_notes version:

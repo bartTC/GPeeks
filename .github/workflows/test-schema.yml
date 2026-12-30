@@ -12,8 +12,8 @@
 # What the Mac app writes is checked in Test Mac, by GPXSchemaTests: that needs
 # the code of the app.
 #
-# The job needs only Python and uv, which fetches the validator, so it takes
-# seconds.
+# The job needs only Python and uv, which fetches pytest and the validator, so
+# it takes seconds.
 #
 # Overview
 # ========
@@ -50,7 +50,9 @@ on:
       - Fixtures/**
       - Tests/GPXFixtures.json
       - Tests/test_schema.py
+      - Tools/pytest
       - Tools/validate-gpx.py
+      - pytest.toml
   pull_request:
     paths: *inputs
   workflow_dispatch:
@@ -74,4 +76,4 @@ jobs:
       - uses: astral-sh/setup-uv@v7
 
       - name: Hold the schemas against the fixtures, the skill and the article
-        run: python3 -I Tests/test_schema.py
+        run: Tools/pytest Tests/test_schema.py

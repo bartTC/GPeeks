@@ -76,6 +76,7 @@ on:
       - Tests/test_release.py
       - Tools/build.sh
       - Tools/publish.py
+      - Tools/pytest
       - Tools/release.py
       - Tools/uitest
       # SavedSurfaceTests compares its cases with the table in this article.
@@ -83,6 +84,7 @@ on:
       # GPXSchemaTests checks what the app writes with this tool and these schemas.
       - Documentation/schemas/**
       - Tools/validate-gpx.py
+      - pytest.toml
   pull_request:
     paths: *inputs
   workflow_dispatch:
@@ -103,7 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # uv runs Tools/validate-gpx.py for GPXSchemaTests.
+      # uv runs Tools/validate-gpx.py for GPXSchemaTests and pytest for the release tools.
       - name: just and uv
         run: brew install just uv
 
