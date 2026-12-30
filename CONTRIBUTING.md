@@ -508,10 +508,11 @@ Use `just --list --include-private` to see these recipes. Run
 `just test`
 
 : Runs every test of the repository on the files as they are, committed or not:
-the tools, the Mac app, Companion, the website and the comparison of the two
-apps. These are the tests of a [release](#releasing). It lists them first, goes
-on after one that fails, and lists at the end how each ended, with the path of
-the output of a failed one.
+first the pre-commit hooks over all files, then the tools, the Mac app,
+Companion, the website and the comparison of the two apps. A hook that formats
+rewrites the file it finds wrong. These are the tests of a
+[release](#releasing). It lists them first, goes on after one that fails, and
+lists at the end how each ended, with the path of the output of a failed one.
 
 `just mac run [file.gpx]`
 

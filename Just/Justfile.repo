@@ -160,6 +160,12 @@ _repo_reviews-test:
 _repo_hooks:
     pre-commit run --all-files
 
+# The hooks as just test runs them: the Swift tests and the Swift linter are
+# steps of their own there.
+[private]
+_repo_hooks-check:
+    SKIP=swift-test,swift-format-lint pre-commit run --all-files
+
 [private]
 [positional-arguments]
 _repo_worktree name:

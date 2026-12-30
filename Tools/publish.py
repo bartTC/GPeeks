@@ -48,7 +48,7 @@ NOTARY_KEYS = ("APPLE_ID", "APPLE_TEAM_ID", "APPLE_APP_PASSWORD")
 # The sites whose deploy recipe (just website deploy) is run after a release, with their names:
 # Cloudflare has to build them anew for them to show the release.
 SITES = {"website": "the website", "companion": "Companion"}
-COMMANDS = ("git", "gh", "just", "uv", "swift", "node", "npm", "xcrun")
+COMMANDS = ("git", "gh", "just", "uv", "swift", "node", "npm", "xcrun", "pre-commit")
 # Of a failed step, this much of the end of its output is shown; the log has the rest.
 TAIL = 30
 
@@ -91,8 +91,15 @@ class Run:
         return f"GPeeks {self.version}"
 
 
-# The same commands as the workflows in .github/workflows run, in the order of the cheapest failure.
+# The hooks, which no workflow runs, then the same commands as the workflows in
+# .github/workflows run, in the order of the cheapest failure.
 TESTS = (
+    Step(
+        "hooks",
+        "Hooks: format and lint",
+        "Runs the pre-commit hooks over all files, without the Swift tests and linter below.",
+        (("just", "_repo_hooks-check"),),
+    ),
     Step(
         "packages",
         "Set up: npm packages and WebKit",
