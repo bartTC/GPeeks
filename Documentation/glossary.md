@@ -190,7 +190,11 @@ It has no distance and no times. In the code: `Waypoint.distance == nil`.
 
 note
 
-: A waypoint's `<desc>`. In the code: `Waypoint.note`.
+: What the athlete has written down about a waypoint, kept in the file as the
+waypoint's `<desc>`. In the code: `Waypoint.note`.
+
+    Special case for the Karoo export: the first line of `<desc>` holds the
+    cut-off and the planned stop, and the note starts on the line below.
 
 source
 
@@ -287,7 +291,7 @@ notes
 
 : What the athlete has written down about the route as a whole: plain text, also
 in the route plan, kept in the file (`gpeeks:notes`). No device shows them. Not
-a waypoint's note, which is its `<desc>`. In the code: `ViewerModel.notes`.
+a waypoint's note. In the code: `ViewerModel.notes`.
 
 offset
 
