@@ -206,7 +206,7 @@ export const analysis = [
 				alt: 'Each climb has a single colour for its average gradient. The two longest climbs appear in yellow.',
 			},
 		] satisfies Frame[],
-		text: 'Set the minimum elevation change and average gradient for climbs and descents. Compare their length, average gradient and steepest 200 m. Colour the track by local gradient or by the average of each climb.',
+		text: 'Set the minimum elevation change and average gradient for climbs and descents. Compare their length, average gradient and steepest stretch. Colour the track by local gradient or by the average of each climb.',
 	},
 	{
 		id: 'surface',
