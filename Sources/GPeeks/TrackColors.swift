@@ -1,5 +1,12 @@
 import SwiftUI
 
+extension DarkSpan {
+    /// Dusk and dawn have half the opacity of night on both the map and the profile.
+    func color(nightShade: Double) -> Color {
+        Color(red: 0.05, green: 0.08, blue: 0.3).opacity(isNight ? nightShade : nightShade / 2)
+    }
+}
+
 /// The colours of the track that depend on what lies under it: one entry for each kind of map,
 /// in light and in dark mode. This is the one place to tune them.
 ///

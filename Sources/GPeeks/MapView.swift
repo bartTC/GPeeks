@@ -515,6 +515,9 @@ private func waypointPill(
 
 /// What sets off a part of the track on the map: the climb or the stage under the mouse.
 enum SideLine {
+    /// The casing adds 3 points to the track, leaving 4.5 points for a band on either side.
+    static let extraWidth: CGFloat = 12
+
     /// The colour of what the mouse points at, on the map and in the profile.
     static let signal = NSColor(red: 1, green: 0.1, blue: 0.7, alpha: 1)
 
@@ -1108,6 +1111,8 @@ struct TrackMapView: NSViewRepresentable {
     let gradeSpans: [ViewerModel.GradeSpan]
     /// The surface along the track; when not empty, the line shows it, and the gradient lies on it.
     let surfaceSpans: [SurfaceSpan]
+    var darkSpans: [DarkSpan] = []
+    var nightShade = ElevationPanel.defaultNightShade
     /// The climbs and descents to label on the map; empty to show none.
     let climbs: [Climb]
     /// The waypoints to show on the map; empty to show none.
@@ -1322,8 +1327,11 @@ struct TrackMapView: NSViewRepresentable {
                 state.layoutClimbLabels(on: map)
             }
         }
-        // The same track turned round: only start and finish change places, and the kilometres.
+        // Turning the track around moves everything placed by distance from the start.
         let turned = !newTrack && state.ends != Self.ends(of: track)
+        if newTrack || turned || widthChanged || state.darkSpans != darkSpans || state.nightShade != nightShade {
+            updateDarkBands(on: map, state: state, reset: newTrack || turned)
+        }
         if turned { putEnds(on: container.map, state: state) }
         if newTrack || turned || state.finishCutoff != finishCutoff {
             state.finishCutoff = finishCutoff
@@ -1447,14 +1455,50 @@ struct TrackMapView: NSViewRepresentable {
         track.lines(in: range).map { MKPolyline(coordinates: $0, count: $0.count) }
     }
 
+    /// A stop can move one night without changing the earlier ones. Keep each span on the map
+    /// until its distance or the track itself changes.
+    private func updateDarkBands(on map: MKMapView, state: Coordinator, reset: Bool) {
+        state.darkSpans = darkSpans
+        state.nightShade = nightShade
+        let keep = reset ? [] : Set(darkSpans)
+        for (span, band) in state.darkBands where !keep.contains(span) {
+            map.removeOverlay(band)
+            state.lineStyles[ObjectIdentifier(band)] = nil
+            state.darkBands[span] = nil
+        }
+        guard let above = state.sideOverlays.first ?? state.polylines.first else { return }
+        let width = lineWidth + SideLine.extraWidth
+        for span in darkSpans {
+            let color = NSColor(span.color(nightShade: nightShade))
+            if let band = state.darkBands[span] {
+                let id = ObjectIdentifier(band)
+                guard state.lineStyles[id]?.width != width || state.lineStyles[id]?.color != color else { continue }
+                state.lineStyles[id] = (color, width)
+                if let renderer = map.renderer(for: band) as? MKMultiPolylineRenderer {
+                    renderer.strokeColor = color
+                    renderer.lineWidth = width
+                    renderer.setNeedsDisplay()
+                }
+            } else {
+                let pieces = lines(for: span.range)
+                guard !pieces.isEmpty else { continue }
+                let band = MKMultiPolyline(pieces)
+                state.darkBands[span] = band
+                state.lineStyles[ObjectIdentifier(band)] = (color, width)
+                map.insertOverlay(band, below: above)
+            }
+        }
+    }
+
     /// The track line itself: in the colours of its surface, with the gradient of the climbs and
     /// descents on it, in either of the two alone, or plain red.
     private func drawTrack(on map: MKMapView, state: Coordinator) {
         map.removeOverlays(state.polylines)
+        for line in state.polylines { state.lineStyles[ObjectIdentifier(line)] = nil }
 
         // A dark casing under the whole track keeps light colours readable on any map.
         let casing = MKMultiPolyline(track.segments.map { MKPolyline(coordinates: $0, count: $0.count) })
-        state.lineStyles = [ObjectIdentifier(casing): (NSColor.black.withAlphaComponent(0.55), lineWidth + 3)]
+        state.lineStyles[ObjectIdentifier(casing)] = (NSColor.black.withAlphaComponent(0.55), lineWidth + 3)
         state.polylines = [casing]
         let graded = colorByGrade && !gradeSpans.isEmpty
         if !surfaceSpans.isEmpty {
@@ -1500,7 +1544,6 @@ struct TrackMapView: NSViewRepresentable {
             state.polylines.append(overlay)
         }
         map.addOverlays(state.polylines, level: .aboveLabels)
-        state.layoutSideLines(on: map)
     }
 
     private func updateHover(on map: MKMapView, state: Coordinator) {
@@ -2080,7 +2123,10 @@ struct TrackMapView: NSViewRepresentable {
         /// The dashed lines across the gaps between segments, one of the polylines.
         var gapLines: MKMultiPolyline?
         var highlightLines: [SideLine.Line] = []
-        private var sideOverlays: [MKMultiPolyline] = []
+        fileprivate var sideOverlays: [MKMultiPolyline] = []
+        var darkSpans: [DarkSpan] = []
+        var darkBands: [DarkSpan: MKMultiPolyline] = [:]
+        var nightShade = ElevationPanel.defaultNightShade
 
         /// Sets the highlighted part of the track off by a wide band under the track, which shows
         /// on both sides of it.
@@ -2092,8 +2138,7 @@ struct TrackMapView: NSViewRepresentable {
             sideOverlays = []
             guard !lines.isEmpty else { return }
             let band = MKMultiPolyline(lines.map { MKPolyline(points: $0.points, count: $0.points.count) })
-            // The track's casing (its width and 3) and 4.5 points of the colour on either side.
-            lineStyles[ObjectIdentifier(band)] = (lines[0].color, lineWidth + 12)
+            lineStyles[ObjectIdentifier(band)] = (lines[0].color, lineWidth + SideLine.extraWidth)
             sideOverlays.append(band)
             if let track = polylines.first {
                 map.insertOverlay(band, below: track)
@@ -2116,7 +2161,8 @@ struct TrackMapView: NSViewRepresentable {
                 let style = lineStyles[ObjectIdentifier(lines)]
                 renderer.strokeColor = style?.color ?? .systemRed
                 renderer.lineWidth = style?.width ?? 3.5
-                renderer.lineCap = .round
+                // Round ends would darken the join between twilight and night twice.
+                renderer.lineCap = darkBands.values.contains { $0 === lines } ? .butt : .round
                 renderer.lineJoin = .round
                 if lines === gapLines {
                     renderer.lineCap = .butt

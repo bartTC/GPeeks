@@ -7,6 +7,9 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-30] Added a blue band behind the track on the map to show dusk, night
+  and dawn when Day/Night is on.
+
 ### [1.3] - 2026-12-29
 
 You can now preview your routes right in Finder. Select a GPX file and press the

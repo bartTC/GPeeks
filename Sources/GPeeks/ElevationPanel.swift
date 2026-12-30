@@ -171,9 +171,6 @@ struct ElevationPanel: View {
                     HStack(spacing: 8) {
                         Spacer(minLength: 0)
                         if track.hasElevation, model.estimate != nil {
-                            // Day and night are a matter of this panel: the veil over the profile and
-                            // the lines of sunset and sunrise in the stages. The start time they
-                            // need is in the side panel, with what else the times are worked out from.
                             Toggle(
                                 isOn: Binding(
                                     get: { model.fileSettings.dayNight && model.startDate != nil },
@@ -186,7 +183,7 @@ struct ElevationPanel: View {
                             .fixedSize()
                             .disabled(model.startDate == nil)
                             .help(
-                                "Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)"
+                                "Show dusk, night and dawn on the map and profile, and sunset and sunrise in the stages (needs a start time)"
                             )
                         }
                         if track.hasElevation, model.estimate != nil, !showStages {
@@ -818,12 +815,12 @@ struct ElevationPanel: View {
     /// Dusk, dawn and night, as far as the athlete is on the road then: a veil over the profile.
     @ChartContentBuilder
     private var darkMarks: some ChartContent {
-        ForEach(model.fileSettings.dayNight ? model.darkSpans.filter { $0.range.overlaps(range) } : []) { span in
+        ForEach(model.shownDarkSpans.filter { $0.range.overlaps(range) }) { span in
             RectangleMark(
                 xStart: .value("From", xa(max(span.range.lowerBound, range.lowerBound))),
                 xEnd: .value("To", xa(min(span.range.upperBound, range.upperBound)))
             )
-            .foregroundStyle(veil(night: span.isNight))
+            .foregroundStyle(span.color(nightShade: nightShade))
         }
     }
 
@@ -1129,7 +1126,7 @@ struct ElevationPanel: View {
                     RectangleMark(
                         xStart: .value("From", span.range.lowerBound), xEnd: .value("To", span.range.upperBound)
                     )
-                    .foregroundStyle(veil(night: span.isNight))
+                    .foregroundStyle(span.color(nightShade: nightShade))
                 }
                 RuleMark(xStart: .value("From", from), xEnd: .value("To", to), y: .value("Elevation", elevation))
                     .foregroundStyle(Color.blue)
@@ -1139,11 +1136,6 @@ struct ElevationPanel: View {
                     .lineStyle(StrokeStyle(lineWidth: 2, dash: [2, 4]))
             }
         }
-    }
-
-    /// The colour laid over the profile in the dark; dusk and dawn get half of the night's strength.
-    private func veil(night: Bool) -> Color {
-        Color(red: 0.05, green: 0.08, blue: 0.3).opacity(night ? nightShade : nightShade / 2)
     }
 
     /// Dusk, dawn and night while the athlete stays at a waypoint, in hours on the time axis.

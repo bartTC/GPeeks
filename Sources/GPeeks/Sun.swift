@@ -32,7 +32,7 @@ struct SunEvent: Identifiable {
 }
 
 /// A part of the track covered without daylight, given the start time and the time estimate.
-struct DarkSpan: Identifiable {
+struct DarkSpan: Identifiable, Hashable {
     /// Metres from the start of the track.
     let range: ClosedRange<Double>
     /// Night (sun more than 6° below the horizon) rather than dusk or dawn.

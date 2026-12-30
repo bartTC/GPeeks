@@ -169,6 +169,9 @@ enum RoutePicture {
                 ? model.gradeSpans(detail: !DisplaySetting.averageGradient.isOn(), climbs: climbs, descents: descents)
                 : [],
             surfaceSpans: model.showsSurface ? model.surfaceSpans : [],
+            darkSpans: model.shownDarkSpans,
+            nightShade: defaults.object(forKey: ElevationPanel.nightShadeKey) as? Double
+                ?? ElevationPanel.defaultNightShade,
             climbs: (DisplaySetting.climbs.isOn() ? model.climbs : [])
                 + (DisplaySetting.descents.isOn() ? model.descents : []),
             waypoints: DisplaySetting.waypoints.isOn() ? model.shownWaypoints : [],

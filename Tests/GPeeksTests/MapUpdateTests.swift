@@ -21,6 +21,8 @@ extension AllTests {
             var colorByGrade = false
             var gradeSpans: [ViewerModel.GradeSpan] = []
             var surfaceSpans: [SurfaceSpan] = []
+            var darkSpans: [DarkSpan] = []
+            var nightShade = 0.5
             var climbs: [Climb]
             var waypoints: [Waypoint]
             var waypointVersion = 1
@@ -43,7 +45,8 @@ extension AllTests {
                 TrackMapView(
                     track: track, loadCount: loadCount, fitCount: fitCount, kind: kind, relief: relief, units: units,
                     timeZone: TimeZone(identifier: "Europe/Berlin")!, colorByGrade: colorByGrade,
-                    gradeSpans: gradeSpans, surfaceSpans: surfaceSpans, climbs: climbs, waypoints: waypoints,
+                    gradeSpans: gradeSpans, surfaceSpans: surfaceSpans, darkSpans: darkSpans, nightShade: nightShade,
+                    climbs: climbs, waypoints: waypoints,
                     waypointVersion: waypointVersion, stageNumbers: stageNumbers, finishCutoff: finishCutoff,
                     activeWaypoint: activeWaypoint,
                     hoveredWaypoint: hoveredWaypoint, showKmMarkers: showKmMarkers, zoom: zoom,
@@ -355,6 +358,100 @@ extension AllTests {
             #expect(update() == Change(overlaysGone: 1, overlaysNew: 1))
             scene.highlight = nil
             #expect(update() == Change(overlaysGone: 1))
+        }
+
+        @Test mutating func theDayNightSwitchAndStartTimeAlsoApplyToMapPictures() throws {
+            func picture() -> TrackMapView {
+                RoutePicture.scene(of: model, track: scene.track, zoom: nil, active: nil, kind: .standard)
+            }
+            let midnight = try #require(ISO8601DateFormatter().date(from: "2027-01-01T00:00:00+01:00"))
+            model.moveStart(to: midnight)
+            model.fileSettings.dayNight = true
+            let night = picture()
+            #expect(night.darkSpans.count == 1)
+            #expect(night.darkSpans.first?.isNight == true)
+            scene.darkSpans = night.darkSpans
+            #expect(update() == Change(overlaysNew: 1))
+
+            model.fileSettings.dayNight = false
+            #expect(!model.darkSpans.isEmpty)
+            scene.darkSpans = picture().darkSpans
+            #expect(update() == Change(overlaysGone: 1))
+
+            model.fileSettings.dayNight = true
+            model.moveStart(to: midnight.addingTimeInterval(12 * 3600))
+            #expect(picture().darkSpans.isEmpty)
+            model.removeStart()
+            #expect(picture().darkSpans.isEmpty)
+        }
+
+        @Test mutating func theNightBandStopsAtGaps() throws {
+            scene.track = try GPXLoader.load(url: AllTests.FixtureFilesTests.url("tracks/two-segments-apart.gpx"))
+            scene.loadCount += 1
+            scene.darkSpans = [DarkSpan(range: scene.track.fullRange, isNight: true)]
+            _ = update()
+            let band = try #require(container.map.overlays.first as? MKMultiPolyline)
+            #expect(band.polylines.count == 2)
+            let renderer = try #require(state.mapView(container.map, rendererFor: band) as? MKMultiPolylineRenderer)
+            #expect(renderer.lineCap == .butt)
+            #expect(renderer.lineWidth == 15.5)
+        }
+
+        @Test mutating func nightLiesBelowTheTrackAndItsHighlight() throws {
+            scene.colorByGrade = true
+            scene.gradeSpans = model.gradeSpans(detail: true, climbs: true, descents: true)
+            scene.surfaceSpans = [SurfaceSpan(id: 0, range: scene.track.fullRange, kind: .gravel)]
+            scene.highlight = 2_000...7_000
+            _ = update()
+            let map = container.map
+            let original = map.overlays.map { ObjectIdentifier($0) }
+            let colours = original.map { state.lineStyles[$0]?.color }
+            scene.darkSpans = [
+                DarkSpan(range: 2_000...4_000, isNight: false),
+                DarkSpan(range: 4_000...9_000, isNight: true),
+            ]
+            #expect(update() == Change(overlaysNew: 2))
+            #expect(map.overlays.dropFirst(2).map { ObjectIdentifier($0) } == original)
+            #expect(original.map { state.lineStyles[$0]?.color } == colours)
+            let bands = map.overlays.prefix(2).compactMap { $0 as? MKMultiPolyline }
+            try #require(bands.count == 2)
+            for band in bands {
+                let line = try #require(band.polylines.first)
+                let night = line.points()[0].coordinate.latitude > 53.63
+                let style = try #require(state.lineStyles[ObjectIdentifier(band)])
+                #expect(style.width == 15.5)
+                let color = try #require(style.color.usingColorSpace(.sRGB))
+                #expect(abs(color.redComponent - 0.05) < 0.001)
+                #expect(abs(color.greenComponent - 0.08) < 0.001)
+                #expect(abs(color.blueComponent - 0.3) < 0.001)
+                #expect(color.alphaComponent == (night ? 0.5 : 0.25))
+            }
+            scene.nightShade = 0.75
+            #expect(update() == .none)
+            #expect(
+                bands.compactMap { state.lineStyles[ObjectIdentifier($0)]?.color.alphaComponent }.sorted() == [
+                    0.375, 0.75,
+                ])
+            scene.highlight = nil
+            #expect(update() == Change(overlaysGone: 1))
+            scene.darkSpans = []
+            #expect(update() == Change(overlaysGone: 2))
+        }
+
+        @Test mutating func onlyTheNightThatMovesIsReplaced() {
+            let dusk = DarkSpan(range: 1_000...2_000, isNight: false)
+            scene.darkSpans = [dusk, DarkSpan(range: 2_000...7_000, isNight: true)]
+            #expect(update() == Change(overlaysNew: 2))
+            #expect(update() == .none)
+            scene.darkSpans[1] = DarkSpan(range: 2_000...8_000, isNight: true)
+            #expect(update() == Change(overlaysGone: 1, overlaysNew: 1))
+            scene.lineWidth = 6
+            #expect(update() == Change(overlaysGone: 2, overlaysNew: 2))
+            let widths = container.map.overlays.compactMap { state.lineStyles[ObjectIdentifier($0)]?.width }
+            #expect(widths == [18, 18, 9, 6])
+            scene.loadCount += 1
+            let change = update()
+            #expect(change.overlaysGone == 4 && change.overlaysNew == 4)
         }
 
         /// Another colouring draws the line anew, and nothing that stands on it.

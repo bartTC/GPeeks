@@ -12,6 +12,7 @@ struct ContentView: View {
     @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
     @AppStorage(DisplaySetting.kmMarkersKey) private var showKmMarkers = true
     @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
+    @AppStorage(ElevationPanel.nightShadeKey) private var nightShade = ElevationPanel.defaultNightShade
     @AppStorage(SidePanel.showKey) private var showClimbList = true
     /// Whether the panel on the map, with what is drawn on it, is there.
     static let showDisplayKey = "showDisplayPanel"
@@ -181,6 +182,7 @@ struct ContentView: View {
             gradeSpans: byGrade
                 ? model.gradeSpans(detail: !averageColor, climbs: colorClimbs, descents: colorDescents) : [],
             surfaceSpans: model.showsSurface ? model.surfaceSpans : [],
+            darkSpans: model.shownDarkSpans, nightShade: nightShade,
             climbs: (showClimbPins ? model.climbs : []) + (showDescentPins ? model.descents : []),
             waypoints: showWaypoints ? model.shownWaypoints : [],
             waypointVersion: model.waypointVersion,

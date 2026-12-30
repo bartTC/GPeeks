@@ -295,6 +295,7 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var startDate: Date?
     /// The parts of the track covered at dusk, dawn or night; empty without a start time.
     @Published private(set) var darkSpans: [DarkSpan] = []
+    var shownDarkSpans: [DarkSpan] { fileSettings.dayNight ? darkSpans : [] }
     /// Every sunset and sunrise between start and finish, in order; empty without a start time.
     @Published private(set) var sunEvents: [SunEvent] = []
     /// Most recently opened first.
