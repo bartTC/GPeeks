@@ -105,13 +105,14 @@ TESTS = (
     ),
     Step(
         "tools",
-        "Release, skill, schema and menu tests",
-        "Tests of the release tools, the skill, the GPX schemas and the just menus.",
+        "Release, skill, schema, menu and upgrade tests",
+        "Tests of the release tools, the skill, the GPX schemas, the just menus and the upgrade.",
         (
             ("just", "_release_test"),
             ("just", "_skill_test"),
             ("just", "_gpx_schema-test"),
             ("just", "_repo_menu-test"),
+            ("just", "_repo_upgrade-test"),
         ),
     ),
     Step(

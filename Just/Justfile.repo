@@ -34,6 +34,10 @@ repo *args:
     args = "<article...> [--replace]"
     help = "Start Claude Code to give each article a summary in its frontmatter."
 
+    [Dependencies.upgrade]
+    recipe = "_repo_upgrade"
+    help = "Raise npm packages and hooks to their newest versions and report the rest."
+
     ["Shared Assets".icons]
     recipe = "_repo_icons"
     help = "Export the shared Apple touch icon for Companion and the website."
@@ -41,6 +45,10 @@ repo *args:
     [Tooling."test reviews"]
     recipe = "_repo_reviews-test"
     help = "Test the tools of Tools/Reviews on articles in a temporary folder."
+
+    [Tooling."test upgrade"]
+    recipe = "_repo_upgrade-test"
+    help = "Test the upgrade of pinned versions with npm and the network faked."
 
     [Tooling."test menu"]
     recipe = "_repo_menu-test"
@@ -58,6 +66,14 @@ _repo_icons:
         --export-image --output-file "$tmp/icon.png" --platform iOS --rendition Default \
         --width 216 --height 216 --scale 1 >/dev/null
     sips -c 180 180 "$tmp/icon.png" --out Shared/Icons/apple-touch-icon.png >/dev/null
+
+[private]
+_repo_upgrade:
+    @Tools/upgrade.py
+
+[private]
+_repo_upgrade-test:
+    @Tools/pytest Tests/test_upgrade.py
 
 [private]
 _repo_menu-test:
