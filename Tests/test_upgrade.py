@@ -68,6 +68,8 @@ class Npm:
             answer = json.dumps(OUTDATED)
         elif command[:3] == ("npm", "view", "@types/node@24"):
             answer = json.dumps(["24.19.5", "24.20.0", "24.20.1"])
+        elif command[:3] == ("npm", "view", "typescript@6"):
+            answer = json.dumps(["6.0.2", "6.0.3"])
         elif command[:3] == ("npm", "view", "oxfmt"):
             answer = json.dumps(["0.85.0"])
         elif command[:3] == ("npm", "view", "rust-just"):
@@ -123,10 +125,10 @@ def test_only_the_named_packages_change_in_package_json() -> None:
     assert TOOL["rewrite"](PACKAGE, {"astro": "^7.5.5"}) == expected
 
 
-def test_packages_go_to_the_newest_version_and_types_node_stays_in_its_major(
+def test_packages_go_to_the_newest_version_and_held_ones_stay_in_their_major(
     checkout: Path,
 ) -> None:
-    """Raise three packages, hold @types/node to 24, and fetch WebKit for the new Playwright."""
+    """Raise two packages, hold @types/node to 24 and TypeScript to 6, and fetch WebKit."""
     npm = Npm(checkout)
     folder = checkout / "Website"
     with patch.dict(TOOL["upgrade_packages"].__globals__, run=npm):
@@ -135,7 +137,7 @@ def test_packages_go_to_the_newest_version_and_types_node_stays_in_its_major(
         ("@types/node", "24.19.5", "24.20.1"),
         ("astro", "^7.4.14", "^7.5.5"),
         ("playwright", "1.65.2", "1.66.1"),
-        ("typescript", "~6.0.0", "~7.1.2"),
+        ("typescript", "~6.0.0", "~6.0.3"),
     ]
     package = json.loads((folder / "package.json").read_text())
     assert package["dependencies"] == {"astro": "^7.5.5", "sharp": "^0.35.6"}
@@ -144,6 +146,7 @@ def test_packages_go_to_the_newest_version_and_types_node_stays_in_its_major(
         ["npm", "install"],
         ["npm", "outdated", "--json"],
         ["npm", "view", "@types/node@24", "version", "--json"],
+        ["npm", "view", "typescript@6", "version", "--json"],
         ["npm", "update"],
         ["node_modules/.bin/playwright", "install", "webkit"],
     ]
@@ -204,6 +207,7 @@ def test_the_run_raises_packages_first_and_commits_nothing(checkout: Path) -> No
         ("@types/node", 24, 26, ["Website/package.json", "Companion/package.json"]),
         ("actions/checkout", 5, 6, [".github/workflows/test.yml"]),
         ("pytest", 9, 10, ["Tools/pytest"]),
+        ("typescript", 6, 7, ["Website/package.json", "Companion/package.json"]),
     ]
     assert report.audit == {
         "Website": {"high": 8, "moderate": 3},

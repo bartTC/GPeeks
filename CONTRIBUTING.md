@@ -674,11 +674,11 @@ frontmatter, on articles in a temporary folder (`Tests/test_reviews.py`).
 : Sets every package in `Website/package.json` and `Companion/package.json` to
 its newest version and installs it, then raises the hooks in
 `.pre-commit-config.yaml` and their Oxfmt (`Tools/upgrade.py`). `@types/node`
-stays in its major version, which is that of the Node in the workflows. The
-report lists each version before and after, the places where a newer major
-version is out (the packages that `uv` fetches, the actions and `just` in the
-workflows) and what `npm audit` finds. Nothing is committed: run `just test` and
-commit what holds.
+and `typescript` stay in their major version (`HELD` in the tool gives the
+reasons). The report lists each version before and after, the places where a
+newer major version is out (the packages that `uv` fetches, the actions and
+`just` in the workflows) and what `npm audit` finds. Nothing is committed: run
+`just test` and commit what holds.
 
 `just repo test upgrade`
 

@@ -36,8 +36,14 @@ ROOT = pathlib.Path(
 )
 FOLDERS = ("Website", "Companion")
 HOOKS = ROOT / ".pre-commit-config.yaml"
-# @types/node describes the Node of the workflows, so it stays in the major version it has.
-HELD = ("@types/node",)
+# Packages that stay in the major version they have. The report names a newer one.
+HELD = (
+    # Describes the Node of the workflows.
+    "@types/node",
+    # svelte-check 4 checks Svelte files under TypeScript 7 only as an experiment,
+    # and only with a content mapper in tsconfig.json.
+    "typescript",
+)
 SECTIONS = ("dependencies", "devDependencies")
 
 SPEC = re.compile(r"^([\^~]?)(\d.*)$")
