@@ -550,6 +550,21 @@ def test_invalid_arguments_never_start_another_recipe(
     assert reason in menu(project, *args, command=name, status=2)
 
 
+def test_the_test_of_everything_takes_no_arguments(project: Path) -> None:
+    """Reject an argument to just test with status 2, and start no test and no other recipe."""
+    started = project / "started"
+    tool = project / "Tools/publish.py"
+    tool.parent.mkdir(exist_ok=True)
+    tool.write_text(f'#!/bin/sh\ntouch "{started}"\n')
+    tool.chmod(0o755)
+    for args in (("skill",), ("Tests/test_skill.py",), ("-k", "name")):
+        error = menu(project, *args, command="test", status=2)
+        assert "just test" in error, args
+        assert not started.exists(), args
+    menu(project, command="test")
+    assert started.exists()
+
+
 def test_swift_filter_reaches_the_tool_as_one_argument(project: Path) -> None:
     """Pass a filter containing spaces to swift test as a single argument."""
     swift = project / "swift"
