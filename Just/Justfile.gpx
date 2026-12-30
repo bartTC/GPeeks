@@ -113,7 +113,7 @@ _gpx_validate *files:
 
 [private]
 _gpx_schema-test:
-    @python3 -I Tests/test_schema.py
+    @Tools/pytest Tests/test_schema.py
 
 [private]
 _gpx_fixtures:

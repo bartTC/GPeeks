@@ -10,7 +10,8 @@
 #   refuse a file they cannot edit safely, and read the surface as the shared
 #   fixtures say.
 #
-# The skill needs only Python and nothing of the apps, so the job takes seconds.
+# The skill needs only Python and nothing of the apps, and its tests only uv,
+# which fetches pytest, so the job takes seconds.
 #
 # Overview
 # ========
@@ -42,7 +43,9 @@ on:
       - .github/workflows/test-skill.yml
       - Contrib/Skills/**
       - Tests/test_skill.py
+      - Tools/pytest
       - Tools/skill-zip.py
+      - pytest.toml
   pull_request:
     paths: *inputs
   workflow_dispatch:
@@ -63,6 +66,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.15"
+      - uses: astral-sh/setup-uv@v7
 
       - name: Check the downloadable skill and its GPX scripts
-        run: python3 -I Tests/test_skill.py
+        run: Tools/pytest Tests/test_skill.py

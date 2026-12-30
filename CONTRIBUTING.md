@@ -16,7 +16,8 @@ references are at the end.
 - [`just`](https://just.systems) 1.60 or later for the recipes and
   [`pre-commit`](https://pre-commit.com) for the hooks:
   `brew install just pre-commit`, then once `pre-commit install`.
-- [`uv`](https://docs.astral.sh/uv/) for the translation tables and to install
+- [`uv`](https://docs.astral.sh/uv/) for the translation tables, for the tests
+  written in Python, which it fetches pytest for, and to install
   [`just-more`](https://pypi.org/project/just-more/) for the command menus. Run
   `brew install uv`, then `uv tool install just-more==0.3.0`. In the shell that
   runs `just`, `just-more --version` should print `just-more 0.3.0`. If the

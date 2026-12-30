@@ -1,15 +1,14 @@
-"""Run python3 -I Tests/test_schema.py: the schemas in Documentation/schemas, held against the shared fixtures, what the skill writes and the tables of Documentation/file-format.md."""
+"""Run just gpx schema-test: the schemas in Documentation/schemas, held against the shared fixtures, what the skill writes and the tables of Documentation/file-format.md."""
 
 import json
 import re
 import runpy
 import subprocess
 import sys
-import tempfile
-import unittest
 from pathlib import Path
-from typing import ClassVar
 from xml.etree import ElementTree as ET
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / "Documentation/schemas"
@@ -171,194 +170,192 @@ def changed(old: str | re.Pattern[str], new: str) -> str:
     return text
 
 
-class ValidatorTests(unittest.TestCase):
-    """Run the validator on whole plans and on plans with one change each."""
-
-    def setUp(self) -> None:
-        """Give each test a temporary folder, removed after the test."""
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
-
-    def files(self, cases: Cases) -> dict[str, Path]:
-        """Write each changed plan to a file of its own and return the paths by case."""
-        paths = {}
-        for index, (case, (old, new)) in enumerate(cases.items()):
-            paths[case] = self.folder / f"{index}.gpx"
-            paths[case].write_text(changed(old, new))
-        return paths
-
-    def test_a_whole_plan_and_its_variants_pass(self) -> None:
-        """The plan and each of its variants pass the validator."""
-        whole = self.folder / "plan.gpx"
-        whole.write_text(PLAN)
-        paths = self.files(VARIANTS)
-        self.assertEqual(problems(whole, *paths.values()), {})
-
-    def test_each_mistake_is_found_once(self) -> None:
-        """Each mistake is reported once, in the file that holds it."""
-        paths = self.files(MISTAKES)
-        found = problems(*paths.values())
-        for case, path in paths.items():
-            with self.subTest(case=case):
-                self.assertEqual(len(found.get(str(path), [])), 1, found.get(str(path)))
-
-    def test_the_example_of_the_article_passes(self) -> None:
-        """The complete example of the article passes the validator."""
-        article = (ROOT / "Documentation/file-format.md").read_text()
-        example = re.search(
-            r"## A complete file\n.*?```xml\n(.*?)```", article, re.DOTALL
-        ).group(1)
-        path = self.folder / "example.gpx"
-        path.write_text(example)
-        self.assertEqual(problems(path), {})
+# The validator, on whole plans and on plans with one change each
 
 
-class FixtureTests(unittest.TestCase):
-    """Check the findings of the validator on the shared fixtures."""
+def files(folder: Path, cases: Cases) -> dict[str, Path]:
+    """Write each changed plan to a file of its own in the folder and return the paths by case."""
+    paths = {}
+    for index, (case, (old, new)) in enumerate(cases.items()):
+        paths[case] = folder / f"{index}.gpx"
+        paths[case].write_text(changed(old, new))
+    return paths
 
-    # No XML: nothing in these can be checked.
-    BROKEN: ClassVar[list[str]] = [
-        "binary",
-        "empty",
-        "html",
-        "json",
-        "mismatched-tags",
-        "not-xml",
-        "truncated",
-    ]
-    # How many values of each a reader has to pass over, counted in Fixtures/make.py.
-    INVALID: ClassVar[dict[str, int]] = {
-        "compatibility/invalid.gpx": 1,
-        # GPX 1.0, whose root the schemas do not take.
-        "files/gpx-1.0.gpx": 1,
-        "files/settings-odd.gpx": 7,
-        "files/start-unreadable.gpx": 1,
-        "surface/invalid-number.gpx": 1,
-        "surface/missing.gpx": 1,
-        "surface/other-kind.gpx": 1,
-        "waypoints/cutoffs-unreadable.gpx": 3,
-        "waypoints/odd-values.gpx": 4,
-        # Written by hand with a stop alone: gpeeks:waypoint has no kind, which every writer gives.
-        "timing/hiking-fatigue.gpx": 1,
-        "timing/hiking-midnight.gpx": 2,
-        "timing/running-fatigue.gpx": 1,
-        "timing/running-midnight.gpx": 2,
+
+@pytest.fixture(scope="module")
+def mistakes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[str]]:
+    """Return what one run of the validator finds in a file for each mistake, by mistake."""
+    paths = files(tmp_path_factory.mktemp("mistakes"), MISTAKES)
+    found = problems(*paths.values())
+    return {case: found.get(str(path), []) for case, path in paths.items()}
+
+
+def test_a_whole_plan_and_its_variants_pass(tmp_path: Path) -> None:
+    """The plan and each of its variants pass the validator."""
+    whole = tmp_path / "plan.gpx"
+    whole.write_text(PLAN)
+    paths = files(tmp_path, VARIANTS)
+    assert problems(whole, *paths.values()) == {}
+
+
+@pytest.mark.parametrize("case", MISTAKES)
+def test_each_mistake_is_found_once(mistakes: dict[str, list[str]], case: str) -> None:
+    """Each mistake is reported once, in the file that holds it."""
+    assert len(mistakes[case]) == 1, mistakes[case]
+
+
+def test_the_example_of_the_article_passes(tmp_path: Path) -> None:
+    """The complete example of the article passes the validator."""
+    article = (ROOT / "Documentation/file-format.md").read_text()
+    example = re.search(
+        r"## A complete file\n.*?```xml\n(.*?)```", article, re.DOTALL
+    ).group(1)
+    path = tmp_path / "example.gpx"
+    path.write_text(example)
+    assert problems(path) == {}
+
+
+# The findings of the validator on the shared fixtures
+
+# No XML: nothing in these can be checked.
+BROKEN = [
+    "binary",
+    "empty",
+    "html",
+    "json",
+    "mismatched-tags",
+    "not-xml",
+    "truncated",
+]
+# How many values of each a reader has to pass over, counted in Fixtures/make.py.
+INVALID = {
+    "compatibility/invalid.gpx": 1,
+    # GPX 1.0, whose root the schemas do not take.
+    "files/gpx-1.0.gpx": 1,
+    "files/settings-odd.gpx": 7,
+    "files/start-unreadable.gpx": 1,
+    "surface/invalid-number.gpx": 1,
+    "surface/missing.gpx": 1,
+    "surface/other-kind.gpx": 1,
+    "waypoints/cutoffs-unreadable.gpx": 3,
+    "waypoints/odd-values.gpx": 4,
+    # Written by hand with a stop alone: gpeeks:waypoint has no kind, which every writer gives.
+    "timing/hiking-fatigue.gpx": 1,
+    "timing/hiking-midnight.gpx": 2,
+    "timing/running-fatigue.gpx": 1,
+    "timing/running-midnight.gpx": 2,
+}
+
+
+def test_only_the_deliberately_wrong_fixtures_fail() -> None:
+    """Only the deliberately wrong fixtures are reported, each with its number of findings."""
+    fixtures = ROOT / "Fixtures"
+    expected = {f"broken/{name}.gpx": 1 for name in BROKEN} | INVALID
+    # Fixtures/large is not in the repository.
+    names = sorted(
+        name for name in json.loads((ROOT / "Tests/GPXFixtures.json").read_text())
+    )
+    assert len(names) > 100
+    found = problems(*(fixtures / name for name in names))
+    counted = {
+        str(Path(path).relative_to(fixtures)): len(lines)
+        for path, lines in found.items()
     }
-
-    def test_only_the_deliberately_wrong_fixtures_fail(self) -> None:
-        """Only the deliberately wrong fixtures are reported, each with its number of findings."""
-        fixtures = ROOT / "Fixtures"
-        expected = {f"broken/{name}.gpx": 1 for name in self.BROKEN} | self.INVALID
-        # Fixtures/large is not in the repository.
-        names = sorted(
-            name for name in json.loads((ROOT / "Tests/GPXFixtures.json").read_text())
-        )
-        self.assertGreater(len(names), 100)
-        found = problems(*(fixtures / name for name in names))
-        counted = {
-            str(Path(path).relative_to(fixtures)): len(lines)
-            for path, lines in found.items()
-        }
-        self.assertEqual(counted, expected)
+    assert counted == expected
 
 
-class SkillTests(unittest.TestCase):
-    """Check the routes that the skill's scripts write."""
+# The routes that the skill's scripts write
 
-    # About 2.2 km along the equator, with heights for the estimate.
-    ROUTE = (
-        '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test"><trk><name>Lakes</name><trkseg>'
-        '<trkpt lat="0" lon="0"><ele>10</ele></trkpt><trkpt lat="0" lon="0.01"><ele>20</ele></trkpt>'
-        '<trkpt lat="0" lon="0.02"><ele>10</ele></trkpt></trkseg></trk></gpx>'
+# About 2.2 km along the equator, with heights for the estimate.
+ROUTE = (
+    '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test"><trk><name>Lakes</name><trkseg>'
+    '<trkpt lat="0" lon="0"><ele>10</ele></trkpt><trkpt lat="0" lon="0.01"><ele>20</ele></trkpt>'
+    '<trkpt lat="0" lon="0.02"><ele>10</ele></trkpt></trkseg></trk></gpx>'
+)
+
+
+def run_script(name: str, *args: str | Path) -> None:
+    """Run one of the skill's scripts with this Python, failing on an error exit."""
+    subprocess.run(
+        [sys.executable, "-I", SKILL / name, *args],
+        capture_output=True,
+        text=True,
+        check=True,
     )
 
-    def run_script(self, name: str, *args: str | Path) -> None:
-        """Run one of the skill's scripts with this Python, failing on an error exit."""
-        subprocess.run(
-            [sys.executable, "-I", SKILL / name, *args],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
 
-    def test_what_the_skill_writes_passes(self) -> None:
-        """The routes the skill writes pass the validator."""
-        waypoints = runpy.run_path(str(SKILL / "add_waypoints.py"))
-        settings = runpy.run_path(str(SKILL / "set_settings.py"))
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        # Every kind twice, shown and hidden, with all a waypoint can have.
-        points = [
-            {
-                "name": f"{kind} {index}",
-                "kind": kind,
-                "km": index * 0.15,
-                "hidden": hidden,
-                "stop": 20,
-                "note": 'Gate "A"\n<bridge> & café',
-                "cutoff": "2027-07-24T12:00:00+02:00",
-                "stage": index % 2 == 0,
-            }
-            for index, kind in enumerate(waypoints["KINDS"])
-            for hidden in (False, True)
-        ]
-        points.append({"name": "Plain", "lat": 0.001, "lon": 0.012})
-        data = Path(folder.name) / "points.json"
-        data.write_text(json.dumps(points))
-        cases = [
-            (sport, bike)
-            for sport in settings["DEFAULTS"]
-            for bike in (settings["BIKES"] if sport == "cycling" else [None])
-        ]
-        written = []
-        for index, (sport, bike) in enumerate(cases):
-            profile = list(waypoints["PROFILES"])[index % len(waypoints["PROFILES"])]
-            route = Path(folder.name) / f"{sport}-{bike}-{profile}.gpx"
-            route.write_text(self.ROUTE)
-            own = (
-                ["--power", "180.5", "--mass", "85", "--bike", bike, "--maxspeed", "50"]
-                if bike
-                else ["--flatspeed", "5.5", "--climbrate", "400"]
-            )
-            self.run_script(
-                "set_settings.py",
-                route,
-                "--sport",
-                sport,
-                *own,
-                "--start",
-                "2027-07-24T06:00Z",
-                "--cutoff",
-                "2027-07-24T20:00:00+02:00",
-                "--pause",
-                "5",
-                "--fatigue",
-                "1.5",
-                "--offset",
-                "-0.5",
-                "--notes",
-                "Bring <cash> & a lamp",
-            )
-            self.run_script("add_waypoints.py", route, data, "--profile", profile)
-            text = route.read_text()
-            self.assertEqual(
-                text.count("<gpeeks:waypoint "), len(waypoints["KINDS"]) + 1
-            )
-            self.assertEqual(text.count("<gpeeks:hidden "), len(waypoints["KINDS"]))
-            written.append(route)
-        self.assertEqual(
-            set(waypoints["PROFILES"]),
-            {path.stem.rsplit("-", 1)[1] for path in written},
+def test_what_the_skill_writes_passes(tmp_path: Path) -> None:
+    """The routes the skill writes pass the validator."""
+    waypoints = runpy.run_path(str(SKILL / "add_waypoints.py"))
+    settings = runpy.run_path(str(SKILL / "set_settings.py"))
+    # Every kind twice, shown and hidden, with all a waypoint can have.
+    points = [
+        {
+            "name": f"{kind} {index}",
+            "kind": kind,
+            "km": index * 0.15,
+            "hidden": hidden,
+            "stop": 20,
+            "note": 'Gate "A"\n<bridge> & café',
+            "cutoff": "2027-07-24T12:00:00+02:00",
+            "stage": index % 2 == 0,
+        }
+        for index, kind in enumerate(waypoints["KINDS"])
+        for hidden in (False, True)
+    ]
+    points.append({"name": "Plain", "lat": 0.001, "lon": 0.012})
+    data = tmp_path / "points.json"
+    data.write_text(json.dumps(points))
+    cases = [
+        (sport, bike)
+        for sport in settings["DEFAULTS"]
+        for bike in (settings["BIKES"] if sport == "cycling" else [None])
+    ]
+    written = []
+    for index, (sport, bike) in enumerate(cases):
+        profile = list(waypoints["PROFILES"])[index % len(waypoints["PROFILES"])]
+        route = tmp_path / f"{sport}-{bike}-{profile}.gpx"
+        route.write_text(ROUTE)
+        own = (
+            ["--power", "180.5", "--mass", "85", "--bike", bike, "--maxspeed", "50"]
+            if bike
+            else ["--flatspeed", "5.5", "--climbrate", "400"]
         )
-        self.assertEqual(problems(*written), {})
+        run_script(
+            "set_settings.py",
+            route,
+            "--sport",
+            sport,
+            *own,
+            "--start",
+            "2027-07-24T06:00Z",
+            "--cutoff",
+            "2027-07-24T20:00:00+02:00",
+            "--pause",
+            "5",
+            "--fatigue",
+            "1.5",
+            "--offset",
+            "-0.5",
+            "--notes",
+            "Bring <cash> & a lamp",
+        )
+        run_script("add_waypoints.py", route, data, "--profile", profile)
+        text = route.read_text()
+        assert text.count("<gpeeks:waypoint ") == len(waypoints["KINDS"]) + 1
+        assert text.count("<gpeeks:hidden ") == len(waypoints["KINDS"])
+        written.append(route)
+    assert set(waypoints["PROFILES"]) == {
+        path.stem.rsplit("-", 1)[1] for path in written
+    }
+    assert problems(*written) == {}
 
 
 def declared() -> dict[str, dict[str, list[str] | None]]:
     """Of each element a schema declares: its attributes, with the values of one that takes a fixed set."""
     elements = {}
     for file in ("gpeeks-gpx-1.xsd", "gpeeks-compatibility-1.xsd"):
-        # The schemas are this repository's own files, and the tests run with python3 -I and no packages.
+        # The schemas are this repository's own files, and the tests run with no package but pytest.
         root = ET.parse(SCHEMAS / file).getroot()  # noqa: S314
         sets = {
             kind.get("name"): [
@@ -404,65 +401,57 @@ def quoted(cell: str) -> list[str]:
     return re.findall(r"`([^`]+)`", cell)
 
 
-class ArticleTests(unittest.TestCase):
-    """Check the tables of Documentation/file-format.md against the schemas."""
+# The tables of Documentation/file-format.md, against the schemas
 
-    # The tables of attributes in Documentation/file-format.md, by heading: the elements they describe, in order.
-    DESCRIBED: ClassVar[dict[str, list[str]]] = {
-        "File compatibility": ["compatibility"],
-        "The settings of the route": ["settings"],
-        "Saved surface": ["surface", "span"],
-        "`gpeeks:waypoint`": ["waypoint"],
-        "A hidden waypoint": ["hidden"],
+# The tables of attributes in Documentation/file-format.md, by heading: the elements they describe, in order.
+DESCRIBED = {
+    "File compatibility": ["compatibility"],
+    "The settings of the route": ["settings"],
+    "Saved surface": ["surface", "span"],
+    "`gpeeks:waypoint`": ["waypoint"],
+    "A hidden waypoint": ["hidden"],
+}
+
+
+def test_the_overview_names_every_element() -> None:
+    """The overview lists every element the schemas declare, except span."""
+    (overview,) = [
+        rows
+        for heading, titles, rows in tables()
+        if titles[0] == "Element" and heading == "A complete file"
+    ]
+    named = {quoted(row[0])[0].removeprefix("gpeeks:") for row in overview}
+    assert named == set(declared()) - {"span"}
+
+
+def test_each_table_of_attributes_matches_its_element(
+    subtests: pytest.Subtests,
+) -> None:
+    """Each table of attributes lists the attributes its element declares."""
+    elements = declared()
+    kinds = [
+        quoted(row[0])[0]
+        for heading, _, rows in tables()
+        if heading == "The kinds"
+        for row in rows
+    ]
+    described: dict[str | None, list[list[list[str]]]] = {}
+    for heading, titles, rows in tables():
+        if titles[0] == "Attribute":
+            described.setdefault(heading, []).append(rows)
+    assert {heading: len(found) for heading, found in described.items()} == {
+        heading: len(names) for heading, names in DESCRIBED.items()
     }
-
-    def test_the_overview_names_every_element(self) -> None:
-        """The overview lists every element the schemas declare, except span."""
-        (overview,) = [
-            rows
-            for heading, titles, rows in tables()
-            if titles[0] == "Element" and heading == "A complete file"
-        ]
-        named = {quoted(row[0])[0].removeprefix("gpeeks:") for row in overview}
-        self.assertEqual(named, set(declared()) - {"span"})
-
-    def test_each_table_of_attributes_matches_its_element(self) -> None:
-        """Each table of attributes lists the attributes its element declares."""
-        elements = declared()
-        kinds = [
-            quoted(row[0])[0]
-            for heading, _, rows in tables()
-            if heading == "The kinds"
-            for row in rows
-        ]
-        described: dict[str | None, list[list[list[str]]]] = {}
-        for heading, titles, rows in tables():
-            if titles[0] == "Attribute":
-                described.setdefault(heading, []).append(rows)
-        self.assertEqual(
-            {heading: len(found) for heading, found in described.items()},
-            {heading: len(names) for heading, names in self.DESCRIBED.items()},
-        )
-        for heading, names in self.DESCRIBED.items():
-            for name, rows in zip(names, described[heading], strict=True):
-                with self.subTest(element=name):
-                    self.assertEqual(
-                        sorted(quoted(row[0])[0] for row in rows),
-                        sorted(elements[name]),
-                    )
-                    for row in rows:
-                        values = elements[name][quoted(row[0])[0]]
-                        if values:
-                            given = (
-                                kinds if "(#the-kinds)" in row[1] else quoted(row[1])
-                            )
-                            self.assertEqual(sorted(given), sorted(values), row[0])
-        with_attributes = {name for name, attributes in elements.items() if attributes}
-        self.assertEqual(
-            with_attributes,
-            {name for names in self.DESCRIBED.values() for name in names},
-        )
-
-
-if __name__ == "__main__":
-    unittest.main()
+    for heading, names in DESCRIBED.items():
+        for name, rows in zip(names, described[heading], strict=True):
+            with subtests.test(element=name):
+                assert sorted(quoted(row[0])[0] for row in rows) == sorted(
+                    elements[name]
+                )
+                for row in rows:
+                    values = elements[name][quoted(row[0])[0]]
+                    if values:
+                        given = kinds if "(#the-kinds)" in row[1] else quoted(row[1])
+                        assert sorted(given) == sorted(values), row[0]
+    with_attributes = {name for name, attributes in elements.items() if attributes}
+    assert with_attributes == {name for names in DESCRIBED.values() for name in names}

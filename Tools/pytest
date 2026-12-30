@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs pytest on the given test files, as the just recipes and the workflows do.
+#
+# uv fetches pytest, which is pinned here, and no other package. python -I keeps
+# the settings and packages of whoever runs the tests out, and -B leaves no
+# __pycache__ folder in the checkout.
+exec uv run --quiet --no-project --python 3.15 --with pytest==9.2.0 python -I -B -m pytest "$@"

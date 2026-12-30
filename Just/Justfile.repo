@@ -61,7 +61,7 @@ _repo_icons:
 
 [private]
 _repo_menu-test:
-    @python3 -I Tests/test_just_menu.py
+    @Tools/pytest Tests/test_just_menu.py
 
 [private]
 _repo_format-docs:
@@ -138,7 +138,7 @@ _repo_summary-write *args:
 
 [private]
 _repo_reviews-test:
-    @python3 -I Tests/test_reviews.py
+    @Tools/pytest Tests/test_reviews.py
 
 [private]
 _repo_hooks:

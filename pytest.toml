@@ -1,0 +1,4 @@
+[pytest]
+# importlib keeps Tests/ off sys.path, and no cache folder is left in the checkout.
+addopts = ["-q", "--import-mode=importlib", "-p", "no:cacheprovider"]
+strict = true
