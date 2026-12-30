@@ -7,6 +7,10 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-30] Added Apple Maps Light alongside Apple Maps Dark so the map can
+  be light while the rest of the window stays dark.
+- [2026-12-30] Renamed the Apple Maps setting from `standard` to `dark` in MCP
+  and saved preferences, keeping `standard` as an alias for `dark`.
 - [2026-12-30] Added a blue band behind the track on the map to show dusk, night
   and dawn when Day/Night is on.
 

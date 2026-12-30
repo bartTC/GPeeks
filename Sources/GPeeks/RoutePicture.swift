@@ -140,7 +140,7 @@ enum RoutePicture {
         try await Task.sleep(nanoseconds: 300_000_000)
         container.settle()
         try await Task.sleep(nanoseconds: 100_000_000)
-        let kind = UserDefaults.standard.string(forKey: MapKind.key).flatMap(MapKind.init(rawValue:)) ?? .standard
+        let kind = MapKind.selected()
         guard let picture = container.picture(credit: kind.credit) else {
             throw MCPTools.Problem(text: "GPeeks could not take a picture of the map.")
         }
@@ -155,12 +155,11 @@ enum RoutePicture {
         relief: Bool = true
     ) -> TrackMapView {
         let defaults = UserDefaults.standard
-        let kind = kind ?? defaults.string(forKey: MapKind.key).flatMap(MapKind.init(rawValue:)) ?? .standard
+        let kind = kind ?? MapKind.selected(in: defaults)
         let climbs = DisplaySetting.climbColours.isOn()
         let descents = DisplaySetting.descentColours.isOn()
         let byGrade = track.hasElevation && (climbs || descents)
         let width = defaults.object(forKey: ViewerModel.lineWidthKey) as? Double ?? ViewerModel.defaultLineWidth
-        let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         return TrackMapView(
             track: track, loadCount: model.mapRevision, kind: kind, relief: relief, units: model.units,
             timeZone: model.timeZone,
@@ -178,7 +177,7 @@ enum RoutePicture {
             waypointVersion: model.waypointVersion, stageNumbers: model.stageNumbers,
             finishCutoff: model.finishCutoff.map(model.clock), activeWaypoint: active, hoveredWaypoint: nil,
             showKmMarkers: DisplaySetting.kmMarkers.isOn(), zoom: zoom, hoverIndex: nil, lineWidth: width,
-            darkMode: dark, highlight: nil, onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in },
+            highlight: nil, onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in },
             onSelectClimb: { _ in }, onZoomClimb: { _ in }, onZoomWaypoint: { _ in }, onSelectWaypoint: { _ in },
             onAddWaypoint: { _, _ in }, onMoveWaypoint: { _, _ in })
     }

@@ -457,7 +457,7 @@ enum MCPTools {
                 Argument(
                     name: "map", type: "string",
                     description: """
-                        The map below the track: standard is Apple Maps, satellite and hybrid are Apple's \
+                        Use dark for Apple Maps Dark or light for Apple Maps Light. Satellite and hybrid are Apple's \
                         pictures from above without and with roads, osm is OpenStreetMap, cyclosm is \
                         CyclOSM, a map for cycling.
                         """,
@@ -1371,7 +1371,7 @@ enum MCPTools {
 
     /// The kind of map and the switches of the display panel as they are: `display` in an answer.
     static func display(in defaults: UserDefaults = .standard) -> String {
-        let kind = defaults.string(forKey: MapKind.key).flatMap(MapKind.init(rawValue:)) ?? .standard
+        let kind = MapKind.selected(in: defaults)
         let switches = DisplaySetting.allCases.map { part($0.rawValue, $0.isOn(in: defaults) ? "true" : "false") }
         return "{" + ([part("map", RouteInfo.quoted(kind.rawValue))] + switches).joined(separator: ", ") + "}"
     }

@@ -147,7 +147,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate {
             }
             choice.target = self
             choice.action = #selector(chooseMap(_:))
-            choice.toolTip = L("Map type (⌥⌘1 to ⌥⌘5)")
+            choice.toolTip = L("Map type (⌥⌘1 to ⌥⌘6)")
             item.view = choice
             item.label = L("Map")
             item.paletteLabel = L("Map")
@@ -262,7 +262,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate {
             let name = model.documentTitle
             if let field = item.view as? NSTextField, field.stringValue != name { field.stringValue = name }
         case .map:
-            let chosen = UserDefaults.standard.string(forKey: MapKind.key) ?? MapKind.standard.rawValue
+            let chosen = MapKind.selected().rawValue
             if let choice = item.view as? NSPopUpButton, choice.selectedItem?.representedObject as? String != chosen {
                 choice.selectItem(at: choice.indexOfItem(withRepresentedObject: chosen))
             }

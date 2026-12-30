@@ -171,9 +171,7 @@ extension AllTests {
             return (view as? Kind) ?? view.subviews.lazy.compactMap { find(kind, in: $0) }.first
         }
 
-        /// The item of the map is a menu that shows which map is on, and nothing beside it:
-        /// "Apple Maps" says what it is. The menu was titled "Map Type" whatever was chosen,
-        /// then had "Map:" before it. Apple's map is the first, by its name.
+        /// The map menu shows the selected map, with both Apple Maps appearances together.
         @Test func theMapItemShowsTheMapThatIsChosen() throws {
             UserDefaults.standard.set(MapKind.satellite.rawValue, forKey: MapKind.key)
             defer { UserDefaults.standard.removeObject(forKey: MapKind.key) }
@@ -181,12 +179,18 @@ extension AllTests {
             let map = try item(.map, of: bar)
             #expect(find(NSTextField.self, in: map.view) == nil)
             let menu = try #require(map.view as? NSPopUpButton)
-            #expect(menu.itemTitles == ["Apple Maps", "Satellite", "Hybrid", "OpenStreetMap", "CyclOSM"])
+            #expect(
+                menu.itemTitles == [
+                    "Apple Maps Dark", "Apple Maps Light", "Satellite", "Hybrid", "OpenStreetMap", "CyclOSM",
+                ])
             #expect(menu.titleOfSelectedItem == "Satellite")
             // Choosing another one, as a click in the menu does.
+            menu.selectItem(at: 1)
+            #expect(menu.sendAction(menu.action, to: menu.target))
+            #expect(UserDefaults.standard.string(forKey: MapKind.key) == "light")
             menu.selectItem(at: 0)
             #expect(menu.sendAction(menu.action, to: menu.target))
-            #expect(UserDefaults.standard.string(forKey: MapKind.key) == MapKind.standard.rawValue)
+            #expect(UserDefaults.standard.string(forKey: MapKind.key) == "dark")
         }
 
         /// The tooltip of an item names the key that does the same: the plain digits for the
@@ -194,7 +198,7 @@ extension AllTests {
         /// The maps had ⌘1 to ⌘5, and the tooltips of the panels named no key.
         @Test func theTooltipsNameTheKeys() throws {
             let bar = WindowToolbar(model: ViewerModel())
-            #expect(try item(.map, of: bar).view?.toolTip == "Map type (⌥⌘1 to ⌥⌘5)")
+            #expect(try item(.map, of: bar).view?.toolTip == "Map type (⌥⌘1 to ⌥⌘6)")
             #expect(try item(.displayPanel, of: bar).toolTip?.hasSuffix(" (⌘1)") == true)
             #expect(try item(.panel, of: bar).toolTip?.hasSuffix(" (⌘2)") == true)
             #expect(try item(.bottomPanel, of: bar).toolTip?.hasSuffix(" (⌘3)") == true)

@@ -1348,7 +1348,7 @@ extension AllTests {
             let own = try ownDefaults()
             defer { own.defaults.removePersistentDomain(forName: own.name) }
             let display = try object(MCPTools.display(in: own.defaults))
-            #expect(display["map"] as? String == "standard")
+            #expect(display["map"] as? String == "dark")
             let on = ["climb_colours", "km_markers", "waypoints", "climbs"]
             let off = ["surface", "descent_colours", "average_gradient", "descents"]
             for name in on { #expect(display[name] as? Bool == true, "\(name)") }
@@ -1359,6 +1359,20 @@ extension AllTests {
             let model = try opened()
             #expect(try call("get_overview", model)["display"] is [String: Any])
             #expect(try call("show", model, ["climb": 1])["display"] is [String: Any])
+        }
+
+        @Test func thePreviousAppleMapNameAlwaysMeansDark() throws {
+            let own = try ownDefaults()
+            defer { own.defaults.removePersistentDomain(forName: own.name) }
+            own.defaults.set("standard", forKey: "mapKind")
+            #expect(MapKind(rawValue: "standard")?.rawValue == "dark")
+            #expect(try object(MCPTools.display(in: own.defaults))["map"] as? String == "dark")
+            for name in ["light", "dark", "standard"] {
+                let expected = name == "light" ? "light" : "dark"
+                let answer = try object(try MCPTools.setDisplay(["map": name], in: own.defaults))
+                #expect((answer["display"] as? [String: Any])?["map"] as? String == expected)
+                #expect(own.defaults.string(forKey: "mapKind") == expected)
+            }
         }
 
         /// Only what is given changes, in the settings the views read: the key of each switch
@@ -1373,7 +1387,7 @@ extension AllTests {
                 try MCPTools.setDisplay(["map": "cyclosm", "climbs": false, "descents": true], in: own.defaults))
             let before = try #require(answer["before"] as? [String: Any])
             let now = try #require(answer["display"] as? [String: Any])
-            #expect(before["map"] as? String == "standard")
+            #expect(before["map"] as? String == "dark")
             #expect(before["climbs"] as? Bool == true)
             #expect(before["descents"] as? Bool == false)
             #expect(now["map"] as? String == "cyclosm")
@@ -1418,7 +1432,7 @@ extension AllTests {
             #expect(problem([:])?.contains("Nothing to set") == true)
             #expect(
                 problem(["climbs": false, "map": "google"])?.contains(
-                    "one of: standard, satellite, hybrid, osm, cyclosm") == true)
+                    "one of: dark, light, satellite, hybrid, osm, cyclosm") == true)
             #expect(
                 problem(["climbs": false, "waypoints": "off"])?.contains("`waypoints` has to be true or false") == true)
             #expect(problem(["climbs": false, "units": "imperial"])?.contains("The display has no `units`") == true)

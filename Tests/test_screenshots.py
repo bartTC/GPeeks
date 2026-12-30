@@ -114,7 +114,7 @@ def test_map_center_and_scene_use_the_visible_window(subtests: pytest.Subtests) 
     ui("window", "front")
     ui("set", "showProfilePanel", "false")
     time.sleep(1)
-    for kind in ("standard", "satellite", "hybrid", "osm", "cyclosm"):
+    for kind in ("dark", "light", "satellite", "hybrid", "osm", "cyclosm"):
         with subtests.test(kind=kind):
             ui("set", "mapKind", kind)
             time.sleep(0.5)

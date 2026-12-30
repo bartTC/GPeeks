@@ -81,6 +81,8 @@
 "Save As…" = "Sichern unter …";
 "Save" = "Sichern";
 "Map" = "Karte";
+"Apple Maps Dark" = "Apple Maps Dunkel";
+"Apple Maps Light" = "Apple Maps Hell";
 "Satellite" = "Satellit";
 "Hybrid" = "Hybrid";
 "© OpenStreetMap contributors · Map style: CyclOSM" = "© OpenStreetMap-Mitwirkende · Kartenstil: CyclOSM";
@@ -321,7 +323,7 @@
 "The elevation data could not be loaded: %@" = "Die Höhendaten konnten nicht geladen werden: %@";
 "Fetches a height for every point of the track from publicly available elevation data. Saving writes the heights into the file." = "Holt für jeden Punkt des Tracks eine Höhe aus öffentlich verfügbaren Höhendaten. Beim Sichern werden die Höhen in die Datei geschrieben.";
 "the file's track points do not match the loaded heights" = "die Trackpunkte der Datei passen nicht zu den geladenen Höhen";
-"Map type (⌥⌘1 to ⌥⌘5)" = "Kartentyp (⌥⌘1 bis ⌥⌘5)";
+"Map type (⌥⌘1 to ⌥⌘6)" = "Kartentyp (⌥⌘1 bis ⌥⌘6)";
 "No waypoints" = "Keine Wegpunkte";
 "Add one with a right click on the map or on the profile." = "Füge einen mit einem Rechtsklick auf die Karte oder das Profil hinzu.";
 "Position" = "Position";

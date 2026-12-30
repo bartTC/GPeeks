@@ -34,11 +34,10 @@ extension AllTests {
             var zoom: ClosedRange<Double>?
             var hoverIndex: Int?
             var lineWidth: CGFloat = 3.5
-            var darkMode = false
             var highlight: ClosedRange<Double>?
             var panelInset: CGFloat = 0
             var supply: [SupplyPlace] = []
-            var kind = MapKind.standard
+            var kind = MapKind.dark
             var relief = true
 
             var view: TrackMapView {
@@ -50,7 +49,7 @@ extension AllTests {
                     waypointVersion: waypointVersion, stageNumbers: stageNumbers, finishCutoff: finishCutoff,
                     activeWaypoint: activeWaypoint,
                     hoveredWaypoint: hoveredWaypoint, showKmMarkers: showKmMarkers, zoom: zoom,
-                    hoverIndex: hoverIndex, lineWidth: lineWidth, darkMode: darkMode, highlight: highlight,
+                    hoverIndex: hoverIndex, lineWidth: lineWidth, highlight: highlight,
                     onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in }, onSelectClimb: { _ in },
                     onZoomClimb: { _ in }, onZoomWaypoint: { _ in }, onSelectWaypoint: { _ in },
                     onAddWaypoint: { _, _ in }, onMoveWaypoint: { _, _ in }, panelInset: panelInset, supply: supply)
@@ -362,7 +361,7 @@ extension AllTests {
 
         @Test mutating func theDayNightSwitchAndStartTimeAlsoApplyToMapPictures() throws {
             func picture() -> TrackMapView {
-                RoutePicture.scene(of: model, track: scene.track, zoom: nil, active: nil, kind: .standard)
+                RoutePicture.scene(of: model, track: scene.track, zoom: nil, active: nil, kind: .dark)
             }
             let midnight = try #require(ISO8601DateFormatter().date(from: "2027-01-01T00:00:00+01:00"))
             model.moveStart(to: midnight)
@@ -484,7 +483,7 @@ extension AllTests {
                 container.map.overlays.map { rgb(state.lineStyles[ObjectIdentifier($0)]?.color) }
             }
             let total = scene.track.totalDistance
-            let neutral = rgb(NSColor(Color(hex: TrackColors.entry(for: .standard, dark: false).flat)))
+            let neutral = rgb(NSColor(Color(hex: TrackColors.entry(for: .dark).flat)))
             let salmon = rgb(NSColor(GradePalette.all[7].color))
             scene.surfaceSpans = [
                 SurfaceSpan(id: 0, range: 0...4_000, kind: .asphalt),
@@ -524,7 +523,7 @@ extension AllTests {
             scene.gradeSpans = []
             _ = update()
             #expect(container.map.overlays.count == 2)
-            #expect(colours().last == rgb(NSColor(Color(hex: TrackColors.entry(for: .standard, dark: false).plain))))
+            #expect(colours().last == rgb(NSColor(Color(hex: TrackColors.entry(for: .dark).plain))))
         }
 
         @Test mutating func kilometreMarks() {
@@ -551,14 +550,11 @@ extension AllTests {
             #expect(update() == Change(new: ["ClimbAnnotation"]))
         }
 
-        /// The kind of map: Apple's three can be tilted, the maps of tiles cannot and are set
-        /// straight. The lines are drawn anew, since their colours go with the kind of map; no label
-        /// and no waypoint is touched.
+        /// Apple's maps can be tilted. The maps of tiles are set straight.
         @Test mutating func theKindOfMap() {
-            for kind in [MapKind.hybrid, .satellite, .standard] {
+            for kind in [MapKind.hybrid, .satellite, .light, .dark] {
                 scene.kind = kind
-                let change = update()
-                #expect(change.gone.isEmpty && change.new.isEmpty)
+                #expect(update() == .none)
                 #expect(container.map.isPitchEnabled && container.map.showsPitchControl)
             }
             scene.kind = .osm
@@ -569,6 +565,31 @@ extension AllTests {
             #expect(!container.map.isPitchEnabled && !container.map.showsPitchControl)
             #expect(container.map.camera.pitch == 0)
             #expect(update() == .none)
+        }
+
+        @Test mutating func appleMapColoursAreIndependentOfTheWindow() {
+            let map = container.map
+            container.appearance = NSAppearance(named: .aqua)
+            #expect(map.effectiveAppearance.name == .darkAqua)
+            scene.darkSpans = [DarkSpan(range: 1_000...6_000, isNight: true)]
+            scene.highlight = 3_000...4_000
+            _ = update()
+            container.appearance = NSAppearance(named: .darkAqua)
+            scene.kind = .light
+            #expect(update() == .none)
+            #expect(map.effectiveAppearance.name == .aqua)
+            #expect(map.preferredConfiguration is MKStandardMapConfiguration)
+            #expect(map.isPitchEnabled && map.showsPitchControl)
+            #expect(update() == .none)
+            #expect(container.effectiveAppearance.name == .darkAqua)
+            scene.kind = .dark
+            #expect(update() == .none)
+            #expect(map.effectiveAppearance.name == .darkAqua)
+            scene.kind = .light
+            _ = update()
+            scene.kind = .hybrid
+            _ = update()
+            #expect(map.appearance == nil)
         }
 
         /// Apple's maps without their relief, as a Quick Look preview shows them: flat, not to be

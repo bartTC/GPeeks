@@ -47,9 +47,11 @@ enum QuickLookPreview {
 
     /// The map of a preview: the whole route over Apple's map, whatever map is chosen in the app,
     /// flat and without the control for tilting it.
-    static func scene(of model: ViewerModel) -> TrackMapView? {
+    static func scene(of model: ViewerModel, appearance: NSAppearance) -> TrackMapView? {
         guard let track = model.track else { return nil }
-        return RoutePicture.scene(of: model, track: track, zoom: nil, active: nil, kind: .standard, relief: false)
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return RoutePicture.scene(
+            of: model, track: track, zoom: nil, active: nil, kind: dark ? .dark : .light, relief: false)
     }
 
     /// Whether this process is the extension and not the app.
@@ -112,7 +114,7 @@ final class QuickLookPreviewController: NSViewController, QLPreviewingController
     /// only the markers.
     private func draw() {
         guard let model, view.window != nil, container.map.bounds.width > 0 else { return }
-        QuickLookPreview.scene(of: model)?.update(container, state: state)
+        QuickLookPreview.scene(of: model, appearance: container.effectiveAppearance)?.update(container, state: state)
     }
 
     deinit {

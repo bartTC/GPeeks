@@ -158,12 +158,12 @@ extension AllTests {
             let state = TrackMapView.Coordinator()
             container.map.delegate = state
             TrackMapView(
-                track: track, loadCount: 1, kind: .standard, timeZone: model.timeZone, colorByGrade: true,
+                track: track, loadCount: 1, kind: .dark, timeZone: model.timeZone, colorByGrade: true,
                 gradeSpans: model.gradeSpans(detail: true, climbs: true, descents: true),
                 surfaceSpans: model.surfaceSpans, climbs: model.climbs + model.descents,
                 waypoints: model.shownWaypoints,
                 waypointVersion: 1, activeWaypoint: nil, hoveredWaypoint: nil, showKmMarkers: true, zoom: nil,
-                hoverIndex: 0, lineWidth: 3.5, darkMode: true,
+                hoverIndex: 0, lineWidth: 3.5,
                 highlight: track.totalDistance > 0 ? track.fullRange : nil,
                 onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in }, onSelectClimb: { _ in }, onZoomClimb: { _ in },
                 onZoomWaypoint: { _ in }, onSelectWaypoint: { _ in }, onAddWaypoint: { _, _ in },

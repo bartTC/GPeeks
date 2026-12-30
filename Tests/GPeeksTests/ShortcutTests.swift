@@ -15,11 +15,10 @@ extension AllTests {
             #expect(FileCommands.profilePanelShortcut == KeyboardShortcut("3", modifiers: .command))
         }
 
-        /// ⌥⌘1 to ⌥⌘5 choose the map, in the order of the toolbar's menu. With ⌥ and not with
-        /// ⇧: ⇧⌘3 to ⇧⌘5 take pictures of the screen, whatever app is in front.
+        /// Apple Maps Light sits beside Dark in the menu and leaves the other keys in place.
         @Test func theDigitsWithOptionChooseTheMap() {
             let maps: [(MapKind, KeyEquivalent)] = [
-                (.standard, "1"), (.satellite, "2"), (.hybrid, "3"), (.osm, "4"), (.cyclosm, "5"),
+                (.dark, "1"), (.light, "6"), (.satellite, "2"), (.hybrid, "3"), (.osm, "4"), (.cyclosm, "5"),
             ]
             #expect(maps.count == MapKind.allCases.count)
             for (map, key) in maps {

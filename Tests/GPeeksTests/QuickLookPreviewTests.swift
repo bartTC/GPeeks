@@ -26,8 +26,9 @@ extension AllTests {
             let model = try #require(QuickLookPreview.model(of: try Fixture.file(Fixture.line())))
             #expect(model.climbs.count == 1)
             defer { model.retire() }
-            let scene = try #require(QuickLookPreview.scene(of: model))
-            #expect(scene.kind == .standard)
+            let scene = try #require(QuickLookPreview.scene(of: model, appearance: NSAppearance(named: .darkAqua)!))
+            #expect(scene.kind == .dark)
+            #expect(QuickLookPreview.scene(of: model, appearance: NSAppearance(named: .aqua)!)?.kind == .light)
             #expect(!scene.relief)
             #expect(scene.zoom == nil)
             #expect(scene.track.points.count == 101)
@@ -88,7 +89,7 @@ extension AllTests {
             }
             guard !FixtureFilesTests.knownIssues.contains(path) else { return }
             let model = try #require(preview)
-            let scene = try #require(QuickLookPreview.scene(of: model))
+            let scene = try #require(QuickLookPreview.scene(of: model, appearance: NSAppearance(named: .darkAqua)!))
             #expect(scene.track.points.count == row.points)
             #expect(model.readOnly == (row.readOnly ?? false))
             #expect(Fixture.told(scene.waypoints) == Fixture.told(window.shownWaypoints))

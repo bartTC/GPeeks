@@ -6,8 +6,7 @@ import UniformTypeIdentifiers
 // with full Xcode, not with the command line tools. View state lives in ViewerModel or @AppStorage.
 struct ContentView: View {
     @EnvironmentObject private var model: ViewerModel
-    @AppStorage(MapKind.key) private var mapKind: MapKind = .standard
-    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(MapKind.key) private var mapKind = MapKind.defaultKind
     @AppStorage(ViewerModel.showClimbsKey) private var showClimbPins = true
     @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
     @AppStorage(DisplaySetting.kmMarkersKey) private var showKmMarkers = true
@@ -191,7 +190,7 @@ struct ContentView: View {
             activeWaypoint: model.activeWaypoint,
             hoveredWaypoint: model.hoveredWaypoint,
             showKmMarkers: showKmMarkers, zoom: model.zoom, hoverIndex: model.hoverIndex,
-            lineWidth: lineWidth, darkMode: colorScheme == .dark, highlight: model.hoveredClimbRange,
+            lineWidth: lineWidth, highlight: model.hoveredClimbRange,
             onHoverClimb: { key in
                 if let key {
                     model.hover(climb: key, inside: true)

@@ -21,13 +21,26 @@ struct TileSource {
 }
 
 enum MapKind: String, CaseIterable, Identifiable {
-    case standard, satellite, hybrid, osm, cyclosm
+    case dark, light, satellite, hybrid, osm, cyclosm
 
     static let key = "mapKind"
+    static let defaultKind = MapKind.dark
+
+    init?(rawValue: String) {
+        // Earlier releases saved the dark Apple map as "standard", also used by MCP clients.
+        let name = rawValue == "standard" ? "dark" : rawValue
+        guard let kind = Self.allCases.first(where: { $0.rawValue == name }) else { return nil }
+        self = kind
+    }
+
+    static func selected(in defaults: UserDefaults = .standard) -> MapKind {
+        defaults.string(forKey: key).flatMap(MapKind.init(rawValue:)) ?? defaultKind
+    }
 
     var title: String {
         switch self {
-        case .standard: return "Apple Maps"
+        case .dark: return L("Apple Maps Dark")
+        case .light: return L("Apple Maps Light")
         case .satellite: return L("Satellite")
         case .hybrid: return L("Hybrid")
         case .osm: return "OpenStreetMap"
@@ -54,7 +67,7 @@ enum MapKind: String, CaseIterable, Identifiable {
                 maximumZ: 19,
                 attribution: L("© OpenStreetMap contributors · Map style: CyclOSM"),
                 cacheName: "cyclosm")
-        case .standard, .satellite, .hybrid:
+        case .dark, .light, .satellite, .hybrid:
             return nil
         }
     }
@@ -1133,8 +1146,6 @@ struct TrackMapView: NSViewRepresentable {
     let hoverIndex: Int?
     /// Width of the track's line in points.
     let lineWidth: CGFloat
-    /// Whether the window is in dark mode.
-    let darkMode: Bool
     /// The part of the track to set off: the climb or descent whose label is under the mouse.
     let highlight: ClosedRange<Double>?
     /// Called with the climb's or descent's key when the mouse comes over its label, and
@@ -1227,18 +1238,17 @@ struct TrackMapView: NSViewRepresentable {
             colorByGrade
             ? gradeSpans.reduce(gradeSpans.count) { ($0 &* 31 &+ $1.band &+ Int($1.range.upperBound)) % 1_000_000_007 }
             : 0
-        // Some colours depend on the kind of map and on light or dark mode.
-        let look = kind.rawValue + (darkMode ? "-dark" : "-light")
-        let widthChanged = state.lineWidth != lineWidth || state.look != look
+        let colors = TrackColors.entry(for: kind)
+        let widthChanged = state.lineWidth != lineWidth
         state.lineWidth = lineWidth
-        state.look = look
-        if newTrack || widthChanged || state.colorByGrade != colorByGrade || state.surfaceKey != surfaceKey
-            || state.gradeKey != gradeKey
+        if newTrack || widthChanged || state.colors != colors || state.colorByGrade != colorByGrade
+            || state.surfaceKey != surfaceKey || state.gradeKey != gradeKey
         {
+            state.colors = colors
             state.gradeKey = gradeKey
             state.surfaceKey = surfaceKey
             state.colorByGrade = colorByGrade
-            drawTrack(on: map, state: state)
+            drawTrack(on: map, state: state, colors: colors)
         }
         state.track = track
         state.onSelectClimb = onSelectClimb
@@ -1376,9 +1386,19 @@ struct TrackMapView: NSViewRepresentable {
             map.removeOverlay(old)
             state.tileOverlay = nil
         }
+        switch kind {
+        case .dark: map.appearance = NSAppearance(named: .darkAqua)
+        case .light: map.appearance = NSAppearance(named: .aqua)
+        default: map.appearance = nil
+        }
         let elevation: MKMapConfiguration.ElevationStyle = relief ? .realistic : .flat
         switch kind {
-        case .standard: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: elevation)
+        case .dark, .light:
+            if !(map.preferredConfiguration is MKStandardMapConfiguration)
+                || map.preferredConfiguration.elevationStyle != elevation
+            {
+                map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: elevation)
+            }
         case .satellite: map.preferredConfiguration = MKImageryMapConfiguration(elevationStyle: elevation)
         // With the relief, MapKit lays the track onto the ground as a picture and stretches that
         // with the zoom, so that the line is broad and blurred when zoomed out. Both satellite
@@ -1389,7 +1409,7 @@ struct TrackMapView: NSViewRepresentable {
         }
         // Tilting, with MapKit's own control for it, where the map has a relief to look at:
         // on Apple's maps, unless they are drawn flat.
-        let tilts = relief && (kind == .standard || kind == .satellite || kind == .hybrid)
+        let tilts = relief && kind.tileSource == nil
         map.showsPitchControl = tilts
         map.isPitchEnabled = tilts
         if !tilts, map.camera.pitch != 0, let camera = map.camera.copy() as? MKMapCamera {
@@ -1492,7 +1512,7 @@ struct TrackMapView: NSViewRepresentable {
 
     /// The track line itself: in the colours of its surface, with the gradient of the climbs and
     /// descents on it, in either of the two alone, or plain red.
-    private func drawTrack(on map: MKMapView, state: Coordinator) {
+    private func drawTrack(on map: MKMapView, state: Coordinator, colors: TrackColors.Entry) {
         map.removeOverlays(state.polylines)
         for line in state.polylines { state.lineStyles[ObjectIdentifier(line)] = nil }
 
@@ -1512,7 +1532,7 @@ struct TrackMapView: NSViewRepresentable {
         } else if !graded {
             let line = MKMultiPolyline(track.segments.map { MKPolyline(coordinates: $0, count: $0.count) })
             state.lineStyles[ObjectIdentifier(line)] = (
-                NSColor(Color(hex: TrackColors.entry(for: kind, dark: darkMode).plain)), lineWidth
+                NSColor(Color(hex: colors.plain)), lineWidth
             )
             state.polylines.append(line)
         }
@@ -1526,7 +1546,7 @@ struct TrackMapView: NSViewRepresentable {
                 state.lineStyles[ObjectIdentifier(overlay)] = (
                     GradePalette.all.indices.contains(band)
                         ? NSColor(GradePalette.all[band].color)
-                        : NSColor(Color(hex: TrackColors.entry(for: kind, dark: darkMode).flat)), lineWidth
+                        : NSColor(Color(hex: colors.flat)), lineWidth
                 )
                 state.polylines.append(overlay)
             }
@@ -1538,7 +1558,7 @@ struct TrackMapView: NSViewRepresentable {
         if !gaps.isEmpty {
             let overlay = MKMultiPolyline(gaps.map { MKPolyline(coordinates: $0, count: $0.count) })
             state.lineStyles[ObjectIdentifier(overlay)] = (
-                NSColor(Color(hex: TrackColors.entry(for: kind, dark: darkMode).plain)), max(2, lineWidth * 0.6)
+                NSColor(Color(hex: colors.plain)), max(2, lineWidth * 0.6)
             )
             state.gapLines = overlay
             state.polylines.append(overlay)
@@ -1581,7 +1601,7 @@ struct TrackMapView: NSViewRepresentable {
         /// The waypoint whose marker the mouse is on.
         private var markerUnderMouse: Int?
         var lineWidth: CGFloat = 0
-        var look = ""
+        var colors: TrackColors.Entry?
         var highlight: ClosedRange<Double>?
         var onZoomWaypoint: ((Int) -> Void)?
         var climbKey: [Double] = []

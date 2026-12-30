@@ -87,20 +87,28 @@ struct FileCommands: Commands {
     @AppStorage(ElevationPanel.showKey) private var showProfilePanel = true
     @AppStorage(SidePanel.showKey) private var showSidePanel = true
     @AppStorage(ContentView.showDisplayKey) private var showDisplayPanel = true
-    @AppStorage(MapKind.key) private var mapKind: MapKind = .standard
+    @AppStorage(MapKind.key) private var mapKind = MapKind.defaultKind
     @AppStorage(SupplySettings.showKey) private var showSupply = false
 
     /// The keys of the numbered entries of the View menu. The plain digits switch the three
     /// panels, in the order of the menu: a panel is shown and hidden more often than the map
-    /// is changed. The maps have the same digits with ⌥, in the order of the toolbar's menu;
-    /// not with ⇧, since ⇧⌘3 to ⇧⌘5 are the system's pictures of the screen.
+    /// is changed. The maps use ⌥ because ⇧⌘3 to ⇧⌘5 take pictures of the screen.
     static let displayPanelShortcut = KeyboardShortcut("1")
     static let sidePanelShortcut = KeyboardShortcut("2")
     static let profilePanelShortcut = KeyboardShortcut("3")
 
     static func shortcut(for map: MapKind) -> KeyboardShortcut {
-        let number = (MapKind.allCases.firstIndex(of: map) ?? 0) + 1
-        return KeyboardShortcut(KeyEquivalent(Character(String(number))), modifiers: [.command, .option])
+        // Keep the shortcuts independent of menu order so a new map never shifts the others.
+        let key: KeyEquivalent =
+            switch map {
+            case .dark: "1"
+            case .satellite: "2"
+            case .hybrid: "3"
+            case .osm: "4"
+            case .cyclosm: "5"
+            case .light: "6"
+            }
+        return KeyboardShortcut(key, modifiers: [.command, .option])
     }
 
     /// The latest of the files opened lately: the start window shows them all.
@@ -176,7 +184,6 @@ struct FileCommands: Commands {
                 .keyboardShortcut("0")
                 .disabled(focused?.track == nil)
             Divider()
-            // The maps, ⌥⌘1 to ⌥⌘5 in the order of the toolbar's menu; the one shown has the tick.
             ForEach(MapKind.allCases) { kind in
                 Toggle(kind.title, isOn: Binding(get: { mapKind == kind }, set: { _ in mapKind = kind }))
                     .keyboardShortcut(Self.shortcut(for: kind))
