@@ -69,11 +69,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10
 
       - name: Hold the schemas against the fixtures, the skill and the article
         run: Tools/pytest Tests/test_schema.py
