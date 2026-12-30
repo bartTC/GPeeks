@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Takes the pictures of GPeeks that Screenshots/scenes.txt describes, in English.
+"""
+Take the pictures of GPeeks that Screenshots/scenes.txt describes, in English.
 
 just mac screenshots                 every scene
 just mac screenshots <name> …        only these
@@ -24,14 +25,23 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 UITEST = ROOT / "Tools" / "uitest"
 FOLDER = ROOT / "Screenshots"
+# MapKit gives back a zoom a few thousandths off the one it was told: a pixel at most.
+MAP_TOLERANCE = (0.002, 0.002, 0.02)
+
+# A line of a scene: a command for the app, or ("file", path) for the file of this scene.
+Command = str | tuple[str, Path]
+Common = dict[str, Any]
+# The last line of a scene that says what the picture is taken of.
+PICTURES = (["picture profile"], ["picture device"])
 
 
-def read_scenes(path):
-    """The lines before the first scene say what holds for all; then each scene with its commands."""
+def read_scenes(path: Path) -> tuple[Common, list[tuple[str, list[Command]]]]:
+    """Read what holds for all scenes from the lines before the first one, then each scene with its commands."""
     common = {"file": None, "languages": [("en", "")], "size": None, "settle": 2.0}
     scenes = []
     for number, raw in enumerate(path.read_text().splitlines(), 1):
@@ -51,43 +61,56 @@ def read_scenes(path):
             common["file"] = (path.parent / rest).resolve()
         elif word == "languages":
             # en=en_IE: the language, and the region whose way of writing numbers and dates goes with it.
-            common["languages"] = [tuple(part.partition("=")[::2]) for part in rest.split()]
+            common["languages"] = [
+                tuple(part.partition("=")[::2]) for part in rest.split()
+            ]
         elif word == "size":
             common["size"] = rest
         elif word == "settle":
             common["settle"] = float(rest)
         else:
-            sys.exit(f"{path.name}:{number}: before the first scene only file, languages, size and settle: {line}")
+            sys.exit(
+                f"{path.name}:{number}: before the first scene only file, languages, size and settle: {line}"
+            )
     return common, scenes
 
 
-def tell(*words):
-    """Sends one command to the app and gives its answer; ends the run if the app refuses."""
-    done = subprocess.run([UITEST, *words], capture_output=True, text=True)
+def uitest(*words: str) -> subprocess.CompletedProcess[str]:
+    """Run Tools/uitest with these words and give how it ended."""
+    return subprocess.run([UITEST, *words], capture_output=True, text=True, check=False)
+
+
+def tell(*words: str) -> dict[str, Any]:
+    """Send one command to the app and give its answer; end the run if the app refuses."""
+    done = uitest(*words)
     if done.returncode != 0:
-        raise RuntimeError(f"{' '.join(words)}: {done.stderr.strip() or done.stdout.strip()}")
+        msg = f"{' '.join(words)}: {done.stderr.strip() or done.stdout.strip()}"
+        raise RuntimeError(msg)
     answer = json.loads(done.stdout) if done.stdout.strip() else {}
     if answer.get("ok") is False:
-        raise RuntimeError(f"{' '.join(words)}: {answer.get('error')}")
+        msg = f"{' '.join(words)}: {answer.get('error')}"
+        raise RuntimeError(msg)
     return answer
 
 
-def stop():
-    subprocess.run([UITEST, "stop"], capture_output=True)
+def stop() -> None:
+    """Quit the test app and wait until it is gone."""
+    uitest("stop")
     # Until it is gone: the next start would find it still running.
     for _ in range(50):
-        if subprocess.run([UITEST, "state"], capture_output=True).returncode != 0:
+        if uitest("state").returncode != 0:
             return
         time.sleep(0.1)
 
 
-def route_tool(command):
+def route_tool(command: str) -> None:
     """Resolve the route and waypoint IDs anew each time the test app opens the file."""
     name, arguments = command.split(maxsplit=1)
     args = json.loads(arguments)
     routes = json.loads(tell("tool", "list_routes")["text"])["routes"]
     if len(routes) != 1:
-        raise RuntimeError("expected just the route of the screenshot")
+        msg = "expected just the route of the screenshot"
+        raise RuntimeError(msg)
     args["route"] = routes[0]["route"]
     if name == "update_waypoints":
         query = json.dumps({"route": args["route"]})
@@ -96,122 +119,177 @@ def route_tool(command):
             label = edit.pop("match")
             ids = [point["id"] for point in points if point["name"] == label]
             if len(ids) != 1:
-                raise RuntimeError(f"expected exactly one waypoint named {label}")
+                msg = f"expected exactly one waypoint named {label}"
+                raise RuntimeError(msg)
             edit["id"] = ids[0]
     tell("tool", name, json.dumps(args, ensure_ascii=False))
 
 
-def front_app():
-    """The bundle id of the app that is active now, or None."""
-    asn = subprocess.run(["lsappinfo", "front"], capture_output=True, text=True).stdout.strip()
-    info = subprocess.run(["lsappinfo", "info", "-only", "bundleid", asn], capture_output=True, text=True).stdout
+def front_app() -> str | None:
+    """Give the bundle id of the app that is active now, or None."""
+    asn = subprocess.run(
+        ["lsappinfo", "front"], capture_output=True, text=True, check=False
+    ).stdout.strip()
+    info = subprocess.run(
+        ["lsappinfo", "info", "-only", "bundleid", asn],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout
     found = re.search(r'bundleID="([^"]+)"', info, re.IGNORECASE)
     return found.group(1) if found else None
 
 
-def wait_until_loaded(scene):
+def wait_until_loaded(scene: str) -> dict[str, Any]:
+    """Wait until the app has nothing left to load, and give its state."""
     for _ in range(600):
         state = tell("state")
         if not state.get("busy"):
             return state
         time.sleep(0.2)
-    raise RuntimeError(f"{scene}: still loading after two minutes: {', '.join(state['busy'])}")
+    msg = f"{scene}: still loading after two minutes: {', '.join(state['busy'])}"
+    raise RuntimeError(msg)
 
 
-def hold_the_map(scene, commands, settle):
-    """The app fits the track into the map when a file is opened, on its own time: on a slow start
+def hold_the_map(scene: str, commands: list[str], settle: float) -> None:
+    """
+    Put the map back where the scene said, where the app has moved it.
+
+    The app fits the track into the map when a file is opened, on its own time: on a slow start
     that comes after the scene has said where the map is to be. So the place is looked at
-    again, and said again where the map has left it."""
-    wanted = next((line for line in reversed(commands) if line.startswith("map center ")), None)
+    again, and said again where the map has left it.
+    """
+    wanted = next(
+        (line for line in reversed(commands) if line.startswith("map center ")), None
+    )
     if not wanted:
         return
     numbers = [float(word) for word in wanted.split()[2:]]
     for _ in range(3):
-        # `uitest scene` prints the lines themselves, not the app's answer.
-        asked = subprocess.run([UITEST, "scene"], capture_output=True, text=True)
-        shown = next((line for line in asked.stdout.splitlines() if line.startswith("map center ")), "")
+        # uitest scene prints the lines themselves, not the app's answer.
+        asked = uitest("scene")
+        shown = next(
+            (
+                line
+                for line in asked.stdout.splitlines()
+                if line.startswith("map center ")
+            ),
+            "",
+        )
         there = [float(word) for word in shown.split()[2:]]
-        # MapKit gives back a zoom a few thousandths off the one it was told: a pixel at most.
-        if len(there) == 3 and all(abs(a - b) < limit for a, b, limit in zip(numbers, there, (0.002, 0.002, 0.02))):
+        if len(there) == len(MAP_TOLERANCE) and all(
+            abs(a - b) < limit
+            for a, b, limit in zip(numbers, there, MAP_TOLERANCE, strict=False)
+        ):
             return
         tell(*wanted.split())
         time.sleep(settle)
-    raise RuntimeError(f"{scene}: the map does not stay at {wanted}")
+    msg = f"{scene}: the map does not stay at {wanted}"
+    raise RuntimeError(msg)
 
 
-def take(scene, commands, language, region, common, *, preview=False):
+def perform(commands: list[str], common: Common, *, front: bool) -> None:
+    """Size the window, bring it to the front where it is to be seen, and send the commands of the scene."""
+    if common["size"]:
+        tell("window", "size", *common["size"].split())
+    if front:
+        tell("window", "front")
+    for command in commands:
+        word, _, rest = command.partition(" ")
+        if word == "wait":
+            time.sleep(float(rest))
+        elif word == "route":
+            route_tool(rest)
+        else:
+            tell(*command.split())
+
+
+def settle(scene: str, commands: list[str], common: Common) -> None:
+    """Let the app finish drawing with the map in its place, then give it the keyboard."""
+    # What the map and the lists still draw after the last command.
+    time.sleep(common["settle"])
+    hold_the_map(scene, commands, common["settle"])
+    state = wait_until_loaded(scene)
+    if not state.get("window", {}).get("visible"):
+        msg = f"{scene}: the window of GPeeks Test is not to be seen on the screen"
+        raise RuntimeError(msg)
+    # MapKit needs a visible window, but only the actual exposure needs keyboard focus.
+    activated = uitest("activate")
+    if activated.returncode != 0:
+        msg = f"{scene}: {activated.stderr.strip()}"
+        raise RuntimeError(msg)
+
+
+def expose(scene: str, out: Path, *, device_panel: bool) -> None:
+    """Take the picture from the screen: the whole of it, or the export window alone."""
+    time.sleep(0.5)
+    capture = ["screen", str(out)]
+    if device_panel:
+        windows = tell("windows")["numbers"].split()
+        if len(windows) != len(("route", "export")):
+            msg = f"{scene}: expected the route and its export window"
+            raise RuntimeError(msg)
+        capture = ["shot", str(out), windows[1]]
+    shot = uitest(*capture)
+    if shot.returncode != 0 or not out.exists():
+        msg = f"{scene}: no picture: {shot.stderr.strip()}"
+        raise RuntimeError(msg)
+
+
+def take(
+    scene: str,
+    commands: list[Command],
+    locale: tuple[str, str],
+    common: Common,
+    *,
+    preview: bool = False,
+) -> Path | None:
+    """Take the picture of a scene and give its path; with preview, leave its window open instead."""
+    language, region = locale
     out = FOLDER / language / f"{scene}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    file = next((line[1] for line in commands if isinstance(line, tuple)), common["file"])
-    commands = [line for line in commands if not isinstance(line, tuple)]
-    export_profile = commands[-1:] == ["picture profile"]
-    device_panel = commands[-1:] == ["picture device"]
-    if export_profile or device_panel:
-        commands.pop()
-        export_profile = export_profile and not preview
+    file = next(
+        (line[1] for line in commands if isinstance(line, tuple)), common["file"]
+    )
+    lines = [line for line in commands if isinstance(line, str)]
+    ending = lines.pop() if lines[-1:] in PICTURES else None
+    export_profile = ending == "picture profile" and not preview
     if not file or not file.exists():
-        raise RuntimeError(f"{scene}: no file at {file}")
-    started = subprocess.run([UITEST, "start", str(file), language, region], capture_output=True, text=True)
+        msg = f"{scene}: no file at {file}"
+        raise RuntimeError(msg)
+    started = uitest("start", str(file), language, region)
     if started.returncode != 0:
         raise RuntimeError(started.stderr.strip())
     leave_open = False
     try:
-        if common["size"]:
-            tell("window", "size", *common["size"].split())
-        if not export_profile:
-            tell("window", "front")
-        for command in commands:
-            word, _, rest = command.partition(" ")
-            if word == "wait":
-                time.sleep(float(rest))
-            elif word == "route":
-                route_tool(rest)
-            else:
-                tell(*command.split())
+        perform(lines, common, front=not export_profile)
         wait_until_loaded(scene)
         if export_profile:
             tell("picture", "profile", str(out))
             return out
-        # What the map and the lists still draw after the last command.
-        time.sleep(common["settle"])
-        hold_the_map(scene, commands, common["settle"])
-        state = wait_until_loaded(scene)
-        if not state.get("window", {}).get("visible"):
-            raise RuntimeError(f"{scene}: the window of GPeeks Test is not to be seen on the screen")
-        # MapKit needs a visible window, but only the actual exposure needs keyboard focus.
-        activated = subprocess.run([UITEST, "activate"], capture_output=True, text=True)
-        if activated.returncode != 0:
-            raise RuntimeError(f"{scene}: {activated.stderr.strip()}")
+        settle(scene, lines, common)
         if preview:
             leave_open = True
-            return
-        time.sleep(0.5)
-        capture = ["screen", str(out)]
-        if device_panel:
-            windows = tell("windows")["numbers"].split()
-            if len(windows) != 2:
-                raise RuntimeError(f"{scene}: expected the route and its export window")
-            capture = ["shot", str(out), windows[1]]
-        shot = subprocess.run([UITEST, *capture], capture_output=True, text=True)
-        if shot.returncode != 0 or not out.exists():
-            raise RuntimeError(f"{scene}: no picture: {shot.stderr.strip()}")
+            return None
+        expose(scene, out, device_panel=ending == "picture device")
     finally:
         if not leave_open:
             stop()
     return out
 
 
-def main():
+def main() -> None:
+    """Take the pictures of the scenes named, or of all, or open one scene for a manual picture."""
     common, scenes = read_scenes(FOLDER / "scenes.txt")
     wanted = sys.argv[1:]
     if wanted[:1] == ["--open"]:
         by_name = dict(scenes)
-        if len(wanted) != 2 or wanted[1] not in by_name:
+        names = wanted[1:]
+        if len(names) != 1 or names[0] not in by_name:
             sys.exit("Choose one scene from Screenshots/scenes.txt.")
-        name = wanted[1]
-        language, region = common["languages"][0]
+        name = names[0]
         try:
-            take(name, by_name[name], language, region, common, preview=True)
+            take(name, by_name[name], common["languages"][0], common, preview=True)
         except RuntimeError as problem:
             sys.exit(str(problem))
         print(f"Opened {name} in GPeeksTest.app. Close it with just mac ui stop.")
@@ -222,19 +300,19 @@ def main():
     stop()
     before = front_app()
     try:
-        for language, region in common["languages"]:
+        for locale in common["languages"]:
             for scene, commands in scenes:
                 if wanted and scene not in wanted:
                     continue
                 try:
-                    out = take(scene, commands, language, region, common)
+                    out = take(scene, commands, locale, common)
                 except RuntimeError as problem:
                     sys.exit(str(problem))
                 print(out.relative_to(ROOT))
     finally:
         # The keyboard goes back to the app that had it.
         if before:
-            subprocess.run(["open", "-b", before], capture_output=True)
+            subprocess.run(["open", "-b", before], capture_output=True, check=False)
 
 
 if __name__ == "__main__":

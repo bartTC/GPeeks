@@ -51,7 +51,7 @@ def test_device_picture_captures_only_the_export_panel(tmp_path: Path) -> None:
         patch("time.sleep"),
         patch("subprocess.run", side_effect=respond),
     ):
-        take("export", ["device karoo", "picture device"], "en", "en_IE", common)
+        take("export", ["device karoo", "picture device"], ("en", "en_IE"), common)
     assert ["device", "karoo"] in commands
     assert commands[-1] == ["shot", str(out), "24"]
 
