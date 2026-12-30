@@ -4,13 +4,15 @@
 # dependencies = ["rich"]
 # ///
 """
-Raise the versions that the repository pins, and report what is left.
+Raise every version that the repository names, and report what was raised.
 
 upgrade.py   first sets every package in Website/package.json and Companion/package.json to its
-             newest version and installs it. Then come the single pins: the hooks of
-             .pre-commit-config.yaml and the oxfmt that its formatter hooks install. Last it prints
-             each version before and after, the places where a newer major version is out and what
-             npm audit still finds. It commits nothing: just test says whether the new versions hold.
+             newest version and installs it. Then come the other places: the hooks of
+             .pre-commit-config.yaml and the oxfmt that its formatter hooks install, and the major
+             versions that the tools and workflows name for a package of uv, of npm or an action.
+             Last it prints each version before and after, the packages in HELD with the reason
+             they stay, and what npm audit still finds. It commits nothing: just test says whether
+             the new versions hold.
 
 The files are those of the repository; ROOT in the environment names another folder, for trying
 it on copies. Tests/test_upgrade.py holds what is expected.
@@ -36,14 +38,10 @@ ROOT = pathlib.Path(
 )
 FOLDERS = ("Website", "Companion")
 HOOKS = ROOT / ".pre-commit-config.yaml"
-# Packages that stay in the major version they have. The report names a newer one.
-HELD = (
-    # Describes the Node of the workflows.
-    "@types/node",
-    # svelte-check 4 checks Svelte files under TypeScript 7 only as an experiment,
-    # and only with a content mapper in tsconfig.json.
-    "typescript",
-)
+# Packages of package.json that stay in the major version they have, each with its reason.
+HELD = {
+    "typescript": "svelte-check 4 checks Svelte files under TypeScript 7 only as an experiment.",
+}
 SECTIONS = ("dependencies", "devDependencies")
 
 SPEC = re.compile(r"^([\^~]?)(\d.*)$")
@@ -51,23 +49,23 @@ SPEC = re.compile(r"^([\^~]?)(\d.*)$")
 SECTION = re.compile(rf'"(?:{"|".join(SECTIONS)})":\s*\{{[^}}]*\}}')
 REV = re.compile(r"- repo: https://github\.com/[^/\s]+/([^/\s]+)\n\s+rev: (\S+)")
 OXFMT = re.compile(r"(oxfmt@)(\d[\w.-]*)")
-# pytest>=9.2,<10 as uv reads it: the package and the first major version that is left out.
-PYTHON_BOUND = re.compile(r"([A-Za-z][\w-]*)>=[\d.]+,<(\d+)")
-NPM_MAJOR = re.compile(r"npm install --global ([\w-]+)@(\d+)\b")
-ACTION = re.compile(r"uses: ([\w-]+/[\w-]+)@v(\d+)\b")
+# pytest>=9.2,<10 as uv reads it: the package, the lowest version and the first major one left out.
+PYTHON_RANGE = re.compile(r"([A-Za-z][\w-]*)>=([\d.]+),<(\d+)")
+NPM_MAJOR = re.compile(r"(npm install --global ([\w-]+)@)(\d+)\b")
+ACTION = re.compile(r"(uses: ([\w-]+/[\w-]+)@v)(\d+)\b")
 MAJOR_TAG = re.compile(r"refs/tags/v(\d+)(?:\.\d+)*$", re.MULTILINE)
 
 Change = tuple[str, str, str]
 LEVELS = ("critical", "high", "moderate", "low")
 
 
-class Behind(NamedTuple):
-    """A package held to a major version below the newest one."""
+class Held(NamedTuple):
+    """A package of HELD that has a newer major version."""
 
     name: str
     held: int
     newest: int
-    places: list[str]
+    reason: str
 
 
 class Report(NamedTuple):
@@ -75,7 +73,8 @@ class Report(NamedTuple):
 
     packages: dict[str, list[Change]]
     hooks: list[Change]
-    behind: list[Behind]
+    pins: list[Change]
+    held: list[Held]
     audit: dict[str, dict[str, int]]
 
 
@@ -184,57 +183,93 @@ def upgrade_hooks() -> list[Change]:
     return changes
 
 
-def bounds(files: dict[str, str]) -> list[tuple[str, str, int, str]]:
-    """Find the major versions that files hold a package to: kind, package, major, file."""
-    found = set()
-    for path, text in files.items():
-        for name, limit in PYTHON_BOUND.findall(text):
-            found.add(("pypi", name, int(limit) - 1, path))
-        for name, version in NPM_MAJOR.findall(text):
-            found.add(("npm", name, int(version), path))
-        for name, version in ACTION.findall(text):
-            found.add(("action", name, int(version), path))
-    return sorted(found)
-
-
-def newest_major(kind: str, name: str) -> int:
-    """Ask PyPI, npm or GitHub for the newest major version of a package or an action."""
+def newest_of(kind: str, name: str) -> str:
+    """Ask PyPI, npm or GitHub for the newest version of a package, or major tag of an action."""
     if kind == "pypi":
-        return major(fetch(f"https://pypi.org/pypi/{name}/json")["info"]["version"])
+        return fetch(f"https://pypi.org/pypi/{name}/json")["info"]["version"]
     if kind == "npm":
-        return major(newest(name))
+        return newest(name)
     tags = run("git", "ls-remote", "--tags", f"https://github.com/{name}")
-    return max(int(number) for number in MAJOR_TAG.findall(tags))
+    return str(max(int(number) for number in MAJOR_TAG.findall(tags)))
 
 
-def pinned_files() -> dict[str, str]:
-    """Read the files that hold a package to a major version, by their path in the repository."""
+def raise_pins(
+    text: str, latest: Callable[[str, str], str]
+) -> tuple[str, list[Change]]:
+    """Set each major version that a text names to the newest one; give the text and the changes."""
+    changes = []
+
+    def python_range(found: re.Match[str]) -> str:
+        name, lowest, limit = found.groups()
+        version = latest("pypi", name)
+        if major(version) < int(limit):
+            return found.group(0)
+        minor = ".".join(version.split(".")[:2])
+        new = f">={minor},<{major(version) + 1}"
+        changes.append((name, f">={lowest},<{limit}", new))
+        return f"{name}{new}"
+
+    def tag(kind: str, prefix: str) -> Callable[[re.Match[str]], str]:
+        def raised(found: re.Match[str]) -> str:
+            start, name, old = found.groups()
+            new = major(latest(kind, name))
+            if new <= int(old):
+                return found.group(0)
+            changes.append((name, f"{prefix}{old}", f"{prefix}{new}"))
+            return f"{start}{new}"
+
+        return raised
+
+    text = PYTHON_RANGE.sub(python_range, text)
+    text = NPM_MAJOR.sub(tag("npm", ""), text)
+    text = ACTION.sub(tag("action", "v"), text)
+    return text, changes
+
+
+def pinned_files() -> list[pathlib.Path]:
+    """List the tools and workflows, which may name a major version."""
     paths = [*ROOT.glob("Tools/*"), *ROOT.glob(".github/workflows/*.yml")]
-    return {
-        str(path.relative_to(ROOT)): path.read_text()
+    return [
+        path
         for path in sorted(paths)
         if path.is_file() and path.name != pathlib.Path(__file__).name
-    }
-
-
-def newer_majors(outdated: dict[str, dict]) -> list[Behind]:
-    """List the places that hold a package to a major version below the newest one."""
-    places: dict[tuple[str, int, int], list[str]] = {}
-    newest_of: dict[tuple[str, str], int] = {}
-    for kind, name, version, path in bounds(pinned_files()):
-        if (kind, name) not in newest_of:
-            newest_of[kind, name] = newest_major(kind, name)
-        places.setdefault((name, version, newest_of[kind, name]), []).append(path)
-    for folder, packages in outdated.items():
-        for name in HELD:
-            if state := packages.get(name):
-                key = (name, major(state["current"]), major(state["latest"]))
-                places.setdefault(key, []).append(f"{folder}/package.json")
-    return [
-        Behind(name, held, latest, paths)
-        for (name, held, latest), paths in places.items()
-        if latest > held
     ]
+
+
+def upgrade_pins() -> list[Change]:
+    """Raise the major versions in the tools and workflows; give each change once."""
+    known: dict[tuple[str, str], str] = {}
+
+    def latest(kind: str, name: str) -> str:
+        if (kind, name) not in known:
+            known[kind, name] = newest_of(kind, name)
+        return known[kind, name]
+
+    changes = []
+    for path in pinned_files():
+        try:
+            text = path.read_text()
+        except UnicodeDecodeError:
+            continue
+        new, found = raise_pins(text, latest)
+        if new != text:
+            path.write_text(new)
+        changes += [change for change in found if change not in changes]
+    return changes
+
+
+def held(outdated: dict[str, dict]) -> list[Held]:
+    """List the packages of HELD that have a newer major version, each once."""
+    found = []
+    for packages in outdated.values():
+        for name, reason in HELD.items():
+            if state := packages.get(name):
+                entry = Held(
+                    name, major(state["current"]), major(state["latest"]), reason
+                )
+                if entry.newest > entry.held and entry not in found:
+                    found.append(entry)
+    return found
 
 
 def audit(folder: pathlib.Path) -> dict[str, int]:
@@ -246,7 +281,7 @@ def audit(folder: pathlib.Path) -> dict[str, int]:
 
 
 def upgrade(say: Callable[[str], None]) -> Report:
-    """Raise the packages, then the single pins, and gather the report."""
+    """Raise the packages, then the other places, and gather the report."""
     packages = {}
     outdated = {}
     for name in FOLDERS:
@@ -254,12 +289,11 @@ def upgrade(say: Callable[[str], None]) -> Report:
         packages[name], outdated[name] = upgrade_packages(ROOT / name)
     say("Raising the hooks")
     hooks = upgrade_hooks()
-    say("Looking for newer major versions")
-    behind = newer_majors(outdated)
+    say("Raising the tools and workflows")
+    pins = upgrade_pins()
     say("Asking npm audit")
-    return Report(
-        packages, hooks, behind, {name: audit(ROOT / name) for name in FOLDERS}
-    )
+    audits = {name: audit(ROOT / name) for name in FOLDERS}
+    return Report(packages, hooks, pins, held(outdated), audits)
 
 
 def titled(title: str, *columns: str) -> Table:
@@ -291,16 +325,15 @@ def show_changes(
 
 
 def show(console: Console, report: Report) -> None:
-    """Print the report: the packages, the hooks, the newer majors and npm audit."""
+    """Print the report: what was raised, what is held and why, and npm audit."""
     for folder, rows in report.packages.items():
         show_changes(console, f"{folder}/package.json", rows, unchanged=False)
     show_changes(console, "Hooks", report.hooks, unchanged=True)
-    if report.behind:
-        table = titled(
-            "Newer major versions, not raised", "Package", "Held at", "Newest", "Where"
-        )
-        for name, held, latest, places in report.behind:
-            table.add_row(name, str(held), f"[yellow]{latest}[/]", "\n".join(places))
+    show_changes(console, "Tools and workflows", report.pins, unchanged=False)
+    if report.held:
+        table = titled("Held, not raised", "Package", "Held at", "Newest", "Why")
+        for name, version, latest, reason in report.held:
+            table.add_row(name, str(version), f"[yellow]{latest}[/]", reason)
         console.print(table)
         console.print()
     console.print("[bold]npm audit[/]")

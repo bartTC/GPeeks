@@ -672,14 +672,13 @@ frontmatter, on articles in a temporary folder (`Tests/test_reviews.py`).
 
 `just repo upgrade`
 
-: Sets every package in `Website/package.json` and `Companion/package.json` to
-its newest version and installs it, then raises the hooks in
-`.pre-commit-config.yaml` and their Oxfmt (`Tools/upgrade.py`). `@types/node`
-and `typescript` stay in their major version (`HELD` in the tool gives the
-reasons). The report lists each version before and after, the places where a
-newer major version is out (the packages that `uv` fetches, the actions and
-`just` in the workflows) and what `npm audit` finds. Nothing is committed: run
-`just test` and commit what holds.
+: Raises every version the repository names (`Tools/upgrade.py`): the packages
+in `Website/package.json` and `Companion/package.json`, which it also installs,
+the hooks in `.pre-commit-config.yaml` with their Oxfmt, and the major versions
+that the tools and workflows name for a package of `uv` or npm and for an
+action. The report lists each version before and after, the packages that are
+held back with the reason (`HELD` in the tool) and what `npm audit` finds.
+Nothing is committed: run `just test` and commit what holds.
 
 `just repo test upgrade`
 
