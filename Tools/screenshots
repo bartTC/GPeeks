@@ -4,11 +4,11 @@ Take the pictures of GPeeks that Screenshots/scenes.txt describes, in English.
 
 just mac screenshots                 every scene
 just mac screenshots <name> …        only these
-just mac screenshots window <name>   leave that scene open for a manual picture
+just mac screenshot-window <name>    leave that scene open for a manual picture
 
 Each picture starts GPeeksTest.app (`just mac build test`) with fresh settings in the
 language of scenes.txt (English). The script sends the scene commands listed by
-`just mac ui commands` and waits for loading to finish before taking the picture.
+`just mac ui help` and waits for loading to finish before taking the picture.
 The pictures are Screenshots/<language>/<scene>.png.
 End a scene with "picture profile" for a PNG of the profile or "picture device" for the
 Export for Device window alone.

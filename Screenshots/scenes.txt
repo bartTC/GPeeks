@@ -10,7 +10,7 @@
 #   size <w> <h>        the size of the window, in points; a picture has twice as many pixels
 #   settle <seconds>    how long the map gets to draw before the picture
 # Then the scenes: `scene <name>`, and below it what the app is told, one command a line.
-# The commands are those of `just mac ui commands`; `wait <seconds>` waits.
+# The commands are those of `just mac ui help`; `wait <seconds>` waits.
 # A final `picture profile` exports the elevation profile instead of capturing the window.
 # A final `picture device` captures the Export for Device window alone.
 # `route <tool> <json>` calls a tool with the open route. In update_waypoints

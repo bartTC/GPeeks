@@ -27,6 +27,7 @@ def project(tmp_path_factory: pytest.TempPathFactory) -> Path:
         "_mac_run-language",
         "_mac_test-app",
         "_mac_ui",
+        "_mac_screenshots",
         "_mac_screenshot-window",
         "_website_test",
         "_gpx_fixture",
@@ -82,10 +83,9 @@ def menu(
 
 
 def test_help_without_app(project: Path) -> None:
-    """Show every companion command, with the same help for each help flag."""
+    """Show every companion command, with or without the word help."""
     help_text = menu(project)
-    for arg in ("help", "-h", "--help"):
-        assert menu(project, arg) == help_text
+    assert menu(project, "help") == help_text
     assert "\033" not in help_text
     for name in (
         "run",
@@ -105,23 +105,23 @@ def test_help_without_app(project: Path) -> None:
 
 def test_help_for_an_intermediate_command(project: Path) -> None:
     """Show only the subcommands of a group, under its usage line."""
-    output = menu(project, "translation", "-h", command="mac")
-    assert menu(project, "translation", "--help", command="mac") == output
+    output = menu(project, "help", "translation", command="mac")
+    assert menu(project, "translation", command="mac") == output
     assert "just mac translation <command> [arguments]" in output
     assert "just mac translation check [languages...]" in output
     assert "just mac translation new <language>" in output
     assert "just mac run" not in output
-    assert "Screenshots" not in output
+    assert "just mac screenshots" not in output
 
 
 def test_help_for_a_runnable_parent(project: Path) -> None:
     """Show a runnable parent's own usage along with its subcommands."""
-    output = menu(project, "test", "--help")
+    output = menu(project, "help", "test")
     assert "just companion test [all]" in output
     assert "just companion test fast" in output
     assert "just companion test browser [filters...]" in output
     assert "just companion build" not in output
-    build = menu(project, "build", "-h", command="mac")
+    build = menu(project, "help", "build", command="mac")
     assert "Build and sign GPeeks.app" in build
     assert "just mac build test" in build
     assert "just mac ui" not in build
@@ -129,27 +129,26 @@ def test_help_for_a_runnable_parent(project: Path) -> None:
 
 def test_help_for_one_command(project: Path) -> None:
     """Show the usage and description of one subcommand and nothing else."""
-    check = menu(project, "translation", "check", "-h", command="mac")
+    check = menu(project, "help", "translation", "check", command="mac")
     assert (
         " ".join(check.split()) == "just mac translation check [languages...] "
         "Compare translations with the English source. "
         "Pass e.g. de fr or sort with --asc or --desc."
     )
     assert max(map(len, check.splitlines())) <= 80
-    assert menu(project, "translation", "check", "de", "--help", command="mac") == check
-    new = menu(project, "translation", "new", "--help", command="mac")
+    new = menu(project, "help", "translation", "new", command="mac")
     assert "just mac translation new <language>" in new
     assert "translation check" not in new
 
 
 def test_command_help_uses_the_longest_match_without_running_it(project: Path) -> None:
     """Print help for the longest matching command without running it."""
-    output = menu(project, "test", "browser", "-h")
+    output = menu(project, "help", "test", "browser")
     assert "just companion test browser [filters...]" in output
     assert "Test the built app in WebKit." in output
     assert "just companion test [all]" not in output
     assert "_companion_test" not in output
-    run = menu(project, "run", "--help", width=48)
+    run = menu(project, "help", "run", width=48)
     assert "just companion run [ngrok]" in run
     assert "Ctrl+C" in run
     assert max(map(len, run.splitlines())) <= 48
@@ -169,14 +168,7 @@ def test_groups(project: Path) -> None:
     headings = [
         line.split(" ─")[0] for line in menu(project).splitlines() if " ─" in line
     ]
-    assert headings == [
-        "Preview",
-        "Build",
-        "Publishing",
-        "Tests",
-        "Screenshots",
-        "Code Quality",
-    ]
+    assert headings == ["Build", "Test"]
     build = menu(project, "help", "build")
     assert "just companion build sim" in build
     assert "just companion format" not in build
@@ -194,7 +186,7 @@ def test_wrapping_and_paragraphs(project: Path, width: int) -> None:
     assert column == (4 if width == 48 else 51)
     for line in lines[first + 1 : end]:
         assert len(line) - len(line.lstrip()) == column
-    detail = menu(project, "run", "--help", width=width).splitlines()
+    detail = menu(project, "help", "run", width=width).splitlines()
     assert max(map(len, detail)) <= width
     start = next(i for i, line in enumerate(detail) if "Start Companion" in line)
     stop = next(i for i, line in enumerate(detail) if "Ctrl+C" in line)
@@ -253,7 +245,7 @@ def test_overview_expanded_and_tree(project: Path) -> None:
     for name, example in [
         ("mac", "run-language <language> [file]"),
         ("companion", "fonts [ngrok]"),
-        ("website", "test live [filters...]"),
+        ("website", "logs [lines]"),
         ("gpx", "open <name>"),
         ("skill", "zip"),
         ("repo", "worktree <name>"),
@@ -354,7 +346,6 @@ complete -C 'just companion test bro'
             "setup",
             "watch",
             "coverage",
-            "code quality",
             "html",
             "fonts",
             "zsh",
@@ -372,7 +363,7 @@ def test_fish_autoload(project: Path, tmp_path: Path) -> None:
     shutil.copy(project / "Justfile", other)
     shutil.copytree(project / "Just", other / "Just")
     mac = other / "Just/Justfile.mac"
-    mac.write_text(mac.read_text().replace("[Development.run]", "[Development.launch]"))
+    mac.write_text(mac.read_text().replace("[run]", "[launch]"))
     env = dict(
         os.environ,
         XDG_DATA_HOME=str(home / "data"),
@@ -433,7 +424,7 @@ complete -C 'just mac run Justf'
 complete -C 'just companion format co'
 cd "$OTHER/Just"
 complete -C 'just mac lau'
-string replace '[Development.launch]' '[Development.startup]' < Justfile.mac > edited
+string replace '[launch]' '[startup]' < Justfile.mac > edited
 mv edited Justfile.mac
 complete -C 'just mac sta'
 cd ../..
@@ -485,7 +476,7 @@ ${_comps[just]}
     root_completions(result.stdout, ":")
     assert "live:Run unit and browser tests" in result.stdout
     assert "sim:Build the standalone simulator" in result.stdout
-    assert "ui automation:" in result.stdout
+    assert "translation:" in result.stdout
     assert "publish:" not in result.stdout
 
 
@@ -503,11 +494,19 @@ def test_the_release_menu_lists_publish(project: Path) -> None:
             ["_mac_run-language", "de", "My ride.gpx"],
         ),
         ("mac", ("build", "test"), ["_mac_test-app"]),
-        ("mac", ("ui", "commands"), ["_mac_ui", "help"]),
+        ("mac", ("ui", "help"), ["_mac_ui", "help"]),
         (
             "mac",
-            ("screenshots", "window", "map"),
-            ["_mac_screenshot-window", "map"],
+            ("run-language", "de", "--help"),
+            ["_mac_run-language", "de", "--help"],
+        ),
+        ("mac", ("screenshot-window", "map"), ["_mac_screenshot-window", "map"]),
+        ("mac", ("screenshots", "window"), ["_mac_screenshots", "window"]),
+        ("website", ("test",), ["_website_test"]),
+        (
+            "website",
+            ("test", "all", "-t", "two words"),
+            ["_website_test", "all", "-t", "two words"],
         ),
         (
             "website",
@@ -543,6 +542,9 @@ def test_other_menus(
         ("release", ("publish",), "Missing required argument <version>"),
         ("release", ("publish", "1.2", "clean"), 'Unexpected argument "clean"'),
         ("release", ("typo",), "Unknown command"),
+        ("website", ("test", "lightbox"), "Unknown command"),
+        ("companion", ("-h",), "Unknown command"),
+        ("companion", ("format", "--help"), 'Unexpected argument "--help"'),
     ],
 )
 def test_invalid_arguments_never_start_another_recipe(
@@ -595,19 +597,19 @@ def test_imported_menu_in_another_project(tmp_path: Path) -> None:
         """[positional-arguments]
 [script("just-more")]
 docs *args:
-    [Local.build]
+    [build]
     recipe = "render html"
     help = "Build the manual."
 
-    [Local."build pdf"]
+    [build.pdf]
     recipe = "render pdf"
     help = "Create a PDF."
 
-    [Local."build print proof"]
+    [build.print.proof]
     recipe = "render proof"
     help = "Preview the print layout."
 
-    [Local."build printer list"]
+    [build.printer.list]
     recipe = "render printers"
     help = "List printers."
 
@@ -619,7 +621,7 @@ render kind:
     help_text = menu(base, command="docs")
     assert "just docs build pdf" in help_text
     assert "Create a PDF." in help_text
-    branch = menu(base, "build", "print", "-h", command="docs")
+    branch = menu(base, "help", "build", "print", command="docs")
     assert "just docs build print proof" in branch
     assert "printer" not in branch
     assert "build pdf" not in branch

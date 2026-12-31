@@ -1,57 +1,58 @@
 # Manage worktrees, formatting and repository checks.
+[group("Development")]
 [positional-arguments]
 [script("just-more")]
 repo *args:
-    [Workspace.worktree]
+    [worktree]
     recipe = "_repo_worktree"
     args = "<name>"
     help = "Create .worktrees/<name> from main or an existing branch."
     long_help = "Create .worktrees/<name> from main or an existing branch and install dependencies."
 
-    [Workspace.clean]
+    [clean]
     recipe = "_repo_clean"
     help = "Remove Mac and website build output, including the disk image."
 
-    ["Code Quality".hooks]
+    [hooks]
     recipe = "_repo_hooks"
     help = "Run every pre-commit hook across the repository."
 
-    ["Code Quality".format-docs]
+    [format-docs]
     recipe = "_repo_format-docs"
     help = "Format tracked Markdown files outside Fixtures/."
 
-    ["Code Quality".compare-docs]
+    [compare-docs]
     recipe = "_repo_compare-docs"
     args = "<article> [options...]"
     help = "Write a changed article beside its committed version as HTML."
 
-    ["Code Quality".review-docs]
+    [review-docs]
     recipe = "_repo_review-docs"
     args = "<article...> [--out <folder>]"
     help = "Start Claude Code to review and rewrite articles, with a page for each."
 
-    ["Code Quality".summarise-docs]
+    [summarise-docs]
     recipe = "_repo_summarise-docs"
     args = "<article...> [--replace]"
     help = "Start Claude Code to give each article a summary in its frontmatter."
 
-    [Dependencies.upgrade]
+    [upgrade]
     recipe = "_repo_upgrade"
     help = "Raise npm packages and hooks to their newest versions and report the rest."
 
-    ["Shared Assets".icons]
+    [icons]
     recipe = "_repo_icons"
     help = "Export the shared Apple touch icon for Companion and the website."
 
-    [Tooling."test reviews"]
+    [test.reviews]
     recipe = "_repo_reviews-test"
     help = "Test the tools of Tools/Reviews on articles in a temporary folder."
 
-    [Tooling."test upgrade"]
+    [test.upgrade]
     recipe = "_repo_upgrade-test"
     help = "Test the upgrade of pinned versions with npm and the network faked."
 
-    [Tooling."test menu"]
+    [test.menu]
     recipe = "_repo_menu-test"
     help = "Check command help, the tree and argument forwarding in an isolated project."
 

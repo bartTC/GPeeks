@@ -248,8 +248,9 @@ just mac ui shot out.png       # a picture of its window
 just mac ui stop
 ```
 
-- `just mac ui commands` lists the commands. A check that needs something the
-  app cannot be told or asked yet gets a new command in `TestHooks.swift`.
+- `just mac ui help` lists the commands while the test app runs. A check that
+  needs something the app cannot be told or asked yet gets a new command in
+  `TestHooks.swift`.
 - The test app is another app to the system (`app.gpeeks.GPeeks.test`): it has
   settings of its own, which every start resets, it stays in the background, and
   its mouse events go into its own queue. It shares the caches folder with
@@ -456,9 +457,9 @@ Run `just release test` to test the release tools on temporary copies: what
 Run `just` for the top-level menus or `just help` to see all commands with
 arguments and descriptions. Use `just default --tree` for the command tree. Each
 menu opens its own help when called without arguments. For example, `just mac`
-shows Mac commands, `just mac help tests` shows the Tests group and
-`just mac translation check -h` describes one command. Use `just --help` for
-just itself.
+shows Mac commands, `just mac help translation` shows the translation commands
+and `just help mac translation check` describes one command. Use `just --help`
+for just itself.
 
 ### Tab completion
 
@@ -487,9 +488,15 @@ Keep menu bodies literal TOML so
 [just-more](https://github.com/bartTC/just-more#menu-configuration) can read
 them from `just --dump` for help and completion.
 
-Use `[positional-arguments]` and `[script("just-more")]` on a menu recipe. Add
-its group and summary to `default` in the root Justfile. The `--overview` option
-on `default` keeps the listing short.
+Use `[positional-arguments]` and `[script("just-more")]` on a menu recipe. The
+comment above the recipe is its summary in the overview, and `[group("Name")]`
+puts it under a heading there. `default` in the root Justfile has no body; its
+`--overview` option keeps the listing short.
+
+Each word of a table's name is a word of the command: `[build.test]` is
+`just mac build test`. A command either takes arguments or has commands below
+it, so `just website test all [filters...]` is a command of its own next to
+`just website test`.
 
 Name the recipe behind a command `_<menu>_<command>`, such as `_mac_test-app`,
 and mark it `[private]`. The underscore and the name of the menu keep a short
@@ -588,13 +595,13 @@ writes a page with every line marked and opens it.
 
 `just mac ui <command...>`
 
-: Drives `GPeeksTest.app` (`Tools/uitest`). Use `just mac ui commands` to list
-the commands of the running test app. `just mac ui help` shows the menu help.
+: Drives `GPeeksTest.app` (`Tools/uitest`). Use `just mac ui help` to list the
+commands of the running test app.
 
-`just mac screenshots window [scene]`
+`just mac screenshot-window [scene]`
 
 : Opens the English test app for a manual screenshot. The default `map` scene
-shows Iceland at 1160 × 770 points. Use `just mac screenshots window climbs` for
+shows Iceland at 1160 × 770 points. Use `just mac screenshot-window climbs` for
 another scene. Close it with `just mac ui stop`.
 
 `just mac screenshots [scenes...]`

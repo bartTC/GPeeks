@@ -1,92 +1,90 @@
 # Build, run and test GPeeks for Mac.
+[group("Applications")]
 [positional-arguments]
 [script("just-more")]
 mac *args:
-    [Development.run]
+    [run]
     recipe = "_mac_run"
     args = "[file]"
     help = "Build and open GPeeks with a GPX file or the last route."
 
-    [Development.run-language]
+    [run-language]
     recipe = "_mac_run-language"
     args = "<language> [file]"
     help = "Launch in another language for this session, e.g. de route.gpx."
 
-    [Development.build]
+    [build]
     recipe = "_mac_build"
     help = "Build and sign GPeeks.app without launching it."
 
-    [Development.quicklook]
+    [build.test]
+    recipe = "_mac_test-app"
+    help = "Build GPeeksTest.app with the hooks for UI automation."
+
+    [quicklook]
     recipe = "_mac_quicklook"
     args = "<file>"
     help = "Build GPeeks.app and show its Quick Look preview of a GPX file."
 
-    [Tests.test]
+    [test]
     recipe = "_mac_test"
     args = "[args...]"
     help = "Run Swift tests. Pass --filter MapUpdate to select tests by name."
 
-    [Tests.coverage]
+    [coverage]
     recipe = "_mac_coverage"
     args = "[report|html]"
     help = "Measure Swift test coverage. Print a summary or open the HTML report."
 
-    [Tests.smoke]
+    [smoke]
     recipe = "_mac_smoke"
     help = "Open each standard fixture in the test app and check that it responds."
 
-    [Tests.check]
+    [check]
     recipe = "_mac_check"
     help = "Format and lint Swift, run the tests and open the fixtures in the test app."
 
-    ["UI Automation"."build test"]
-    recipe = "_mac_test-app"
-    help = "Build GPeeksTest.app with the hooks for UI automation."
-
-    ["UI Automation".ui]
+    [ui]
     recipe = "_mac_ui"
     args = "<command...>"
     help = "Drive the test app. Start it with just mac ui start route.gpx."
+    long_help = "Drive the test app. Start it with just mac ui start route.gpx. List its commands with just mac ui help."
 
-    ["UI Automation"."ui commands"]
-    recipe = "_mac_ui help"
-    help = "List the commands supported by the running test app."
-
-    [Screenshots.screenshots]
+    [screenshots]
     recipe = "_mac_screenshots"
     args = "[scenes...]"
     help = "Capture all scenes in Screenshots/scenes.txt or only the scenes named."
 
-    [Screenshots."screenshots window"]
+    [screenshot-window]
     recipe = "_mac_screenshot-window"
     args = "[scene]"
     help = "Open the English test app for a manual screenshot. The default scene is map."
 
-    [Performance."benchmark file"]
+    [benchmark.file]
     recipe = "_mac_benchmark-file"
     args = "<file>"
     help = "Time GPX reading and writing without modifying the input."
 
-    [Performance."benchmark calculations"]
+    [benchmark.calculations]
     recipe = "_mac_benchmark-calculations"
     help = "Measure calculations on the UI actor with a large temporary plan."
 
-    [Translations."translation check"]
+    [translation.check]
     recipe = "_mac_translation-check"
     args = "[languages...]"
     help = "Compare translations with the English source."
     long_help = "Compare translations with the English source. Pass e.g. de fr or sort with --asc or --desc."
 
-    [Translations."translation new"]
+    [translation.new]
     recipe = "_mac_translation-new"
     args = "<language>"
     help = "Create files with the English source text for a new translation."
 
-    ["Code Quality".format]
+    [format]
     recipe = "_mac_format"
     help = "Format Swift sources and tests using .swift-format."
 
-    ["Code Quality".lint]
+    [lint]
     recipe = "_mac_lint"
     help = "Check Swift formatting and report remaining violations."
 

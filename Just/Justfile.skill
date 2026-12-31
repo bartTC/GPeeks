@@ -1,12 +1,13 @@
 # Test and package the GPeeks skill.
+[group("Development")]
 [positional-arguments]
 [script("just-more")]
 skill *args:
-    [Development.test]
+    [test]
     recipe = "_skill_test"
     help = "Check both GPX scripts and the downloadable package without changing it."
 
-    [Distribution.zip]
+    [zip]
     recipe = "_skill_zip"
     help = "Rebuild gpeeks.zip and the version manifest for the website."
 

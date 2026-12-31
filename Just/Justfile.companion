@@ -1,8 +1,9 @@
 # Build and test Companion and its simulator.
+[group("Applications")]
 [positional-arguments]
 [script("just-more")]
 companion *args:
-    [Preview.run]
+    [run]
     recipe = "_companion_preview run"
     flags = ["ngrok"]
     help = "Start Companion on port 8766 for your Mac or a phone on the same Wi-Fi."
@@ -13,69 +14,69 @@ companion *args:
     Press Ctrl+C to stop the server.
     """
 
-    [Preview.sim]
+    [sim]
     recipe = "_companion_preview sim"
     flags = ["ngrok", "fonts"]
     help = "Simulate a ride on port 8767."
     long_help = "Simulate a ride on port 8767. Open the timeline to control playback, time and GPS reception."
 
-    [Preview.fonts]
+    [fonts]
     recipe = "_companion_preview fonts"
     flags = ["ngrok", "sim"]
     help = "Adjust font sizes by label in the simulator on port 8768."
     long_help = "Adjust font sizes by label in the simulator on port 8768. Compare with the defaults and copy the CSS."
 
-    [Preview.ngrok]
+    [ngrok]
     recipe = "_companion_preview ngrok"
     flags = ["sim", "fonts"]
     help = "Use a private HTTPS tunnel for GPS and offline tests."
     long_help = "Use a private HTTPS tunnel for GPS and offline tests. Requires a configured ngrok CLI. Keep the link and QR code private."
 
-    [Build.build]
+    [build]
     recipe = "_companion_build"
     help = "Build Companion in Companion/dist/ without starting a server."
 
-    [Build."build sim"]
+    [build.sim]
     recipe = "_companion_build sim"
     help = "Build the standalone simulator in Companion/dist-demo/."
 
-    [Publishing.deploy]
+    [deploy]
     recipe = "_companion_deploy"
     help = "Have Cloudflare build and publish Companion from main on GitHub."
 
-    [Tests."test setup"]
-    recipe = "_companion_test setup"
-    help = "Install WebKit for browser tests and screenshots."
-    long_help = "Install WebKit for browser tests and screenshots. Run once before the first browser test."
-
-    [Tests.test]
+    [test]
     recipe = "_companion_test"
     flags = ["all"]
     help = "Run static checks, builds, unit tests, preview server tests and browser tests."
 
-    [Tests."test fast"]
+    [test.setup]
+    recipe = "_companion_test setup"
+    help = "Install WebKit for browser tests and screenshots."
+    long_help = "Install WebKit for browser tests and screenshots. Run once before the first browser test."
+
+    [test.fast]
     recipe = "_companion_test fast"
     help = "Run all checks except the WebKit browser tests."
 
-    [Tests."test browser"]
+    [test.browser]
     recipe = "_companion_test browser"
     args = "[filters...]"
     help = "Test the built app in WebKit."
     long_help = "Test the built app in WebKit. Filter by file or test name, e.g. fonts.test.ts or -t location."
 
-    [Tests."test watch"]
+    [test.watch]
     recipe = "_companion_test watch"
     args = "[filters...]"
     help = "Keep Vitest running and rerun affected tests after edits."
     long_help = "Keep Vitest running and rerun affected tests after edits. Accepts the same filters as test browser."
 
-    [Screenshots.screenshots]
+    [screenshots]
     recipe = "_companion_screenshots"
     args = "[device] [words...]"
     help = "Open light and dark screenshots for se, pro (default) or pro-max."
     long_help = "Open light and dark screenshots for se, pro (default) or pro-max. Filter by scene name, e.g. se timeline."
 
-    ["Code Quality".format]
+    [format]
     recipe = "_companion_format"
     help = "Format Companion source and test files with oxfmt."
 

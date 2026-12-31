@@ -1,42 +1,43 @@
 # Prepare, build, sign and publish a Mac release.
+[group("Distribution")]
 [positional-arguments]
 [script("just-more")]
 release *args:
-    [Preparation.test]
+    [test]
     recipe = "_release_test"
     help = "Test the release tools on temporary copies of the repository."
 
-    [Preparation.notes]
+    [notes]
     recipe = "_release_notes"
     args = "<version>"
     help = "Print the GitHub release text for the version in Info.plist."
 
-    [Build.build]
+    [build]
     recipe = "_release_build"
     help = "Build the universal Mac app signed with the Developer ID."
 
-    [Build.dmg]
+    [dmg]
     recipe = "_release_dmg"
     help = "Package the release build as a signed GPeeks.dmg."
 
-    [Build."dmg window"]
+    [dmg.window]
     recipe = "_release_dmg-window"
     help = "Regenerate the disk image background and Finder layout."
 
-    [Signing.notarize]
+    [notarize]
     recipe = "_release_notarize"
     args = "<file>"
     help = "Submit the app or disk image to Apple and staple its notarization ticket."
 
-    [Publishing.dry-run]
+    [dry-run]
     recipe = "_release_dry-run"
     help = "Test, build and notarize the checked-out commit. Publish nothing."
 
-    [Publishing.preview]
+    [preview]
     recipe = "_release_preview"
     help = "Test and build main, then ask before publishing a dated pre-release."
 
-    [Publishing.publish]
+    [publish]
     recipe = "_release_publish"
     args = "<version>"
     shorthand = '\d+\.\d+(?:\.\d+)?'

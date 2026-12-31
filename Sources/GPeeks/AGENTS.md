@@ -220,9 +220,9 @@ just mac ui shot out.png            # a picture of its window
 just mac ui stop
 ```
 
-- `just mac ui commands` lists the commands; they are in `TestHooks.swift`. A
-  check that needs something the app cannot be told or asked yet gets a new
-  command there.
+- `just mac ui help` lists the commands; they are in `TestHooks.swift`. A check
+  that needs something the app cannot be told or asked yet gets a new command
+  there.
 - The test app is another app to the system (`app.gpeeks.GPeeks.test`): it has
   settings of its own, which every start resets, it stays in the background, and
   its mouse events go into its own queue. It is started unattended and asks no

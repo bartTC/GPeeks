@@ -1,60 +1,61 @@
 # Manage fixtures, inspect GPX files and compare results.
+[group("Development")]
 [positional-arguments]
 [script("just-more")]
 gpx *args:
-    [Inspection.stats]
+    [stats]
     recipe = "_gpx_stats"
     args = "<file>"
     help = "Print the Mac app's GPX parser results without opening a window."
 
-    [Inspection.fit]
+    [fit]
     recipe = "_gpx_fit"
     args = "<source.gpx> <output.fit>"
     help = "Convert a timed GPeeks cycling plan to a Garmin FIT course."
 
-    [Schema.validate]
+    [validate]
     recipe = "_gpx_validate"
     args = "<file>..."
     help = "Check the GPeeks elements of GPX files against the schemas."
 
-    [Schema.schema-test]
+    [schema-test]
     recipe = "_gpx_schema-test"
     help = "Hold the schemas against the fixtures, the skill and the article."
 
-    [Fixtures.list]
+    [list]
     recipe = "_gpx_fixture"
     help = "List the available GPX fixtures."
 
-    [Fixtures.open]
+    [open]
     recipe = "_gpx_fixture"
     args = "<name>"
     help = "Open a temporary copy of the first matching fixture in GPeeks."
 
-    [Fixtures.generate]
+    [generate]
     recipe = "_gpx_fixtures"
     help = "Regenerate the standard GPX files and their index in Fixtures/."
 
-    [Fixtures.large]
+    [large]
     recipe = "_gpx_fixture-large"
     help = "Write a 3,262 km test route to Fixtures/large/monster.gpx."
 
-    [Fixtures.reset]
+    [reset]
     recipe = "_gpx_fixtures-reset"
     help = "Discard unstaged edits to tracked fixtures and restore them from Git."
 
-    [Parity.parity]
+    [parity]
     recipe = "_gpx_parity"
     help = "Generate both reports and compare the Mac and Companion results."
 
-    [Parity."parity swift"]
+    [parity.swift]
     recipe = "_gpx_parity swift"
     help = "Generate the Swift report on a Mac."
 
-    [Parity."parity companion"]
+    [parity.companion]
     recipe = "_gpx_parity companion"
     help = "Generate the Companion report in WebKit."
 
-    [Parity."parity compare"]
+    [parity.compare]
     recipe = "_gpx_parity compare"
     help = "Compare the two existing reports."
 

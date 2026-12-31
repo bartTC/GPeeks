@@ -1,79 +1,82 @@
 # Develop, build and test the website.
+[group("Applications")]
 [positional-arguments]
 [script("just-more")]
 website *args:
-    ["Development Server".start]
+    [start]
     recipe = "_website_start"
     help = "Start the development server at http://localhost:4321 with live updates."
 
-    ["Development Server".status]
+    [status]
     recipe = "_website_status"
     help = "Check whether Astro is serving the website and show its address."
 
-    ["Development Server".logs]
+    [logs]
     recipe = "_website_logs"
     args = "[lines]"
     help = "Print the latest server log entries. Defaults to 50 lines."
 
-    ["Development Server".stop]
+    [stop]
     recipe = "_website_stop"
     help = "Stop the background development server."
 
-    [Build.build]
+    [build]
     recipe = "_website_build"
     help = "Build the static website in Website/dist/."
 
-    [Build.preview]
+    [preview]
     recipe = "_website_preview"
     help = "Build and serve the production output at http://localhost:4321."
 
-    [Publishing.deploy]
+    [deploy]
     recipe = "_website_deploy"
     help = "Have Cloudflare build and publish the website from main on GitHub."
 
-    [Tests."test setup"]
+    [test]
+    recipe = "_website_test"
+    help = "Check test types, build the website and run unit, build and WebKit tests."
+
+    [test.setup]
     recipe = "_website_test setup"
     help = "Install WebKit for browser tests."
 
-    [Tests.test]
-    recipe = "_website_test"
-    flags = ["all"]
+    [test.all]
+    recipe = "_website_test all"
     args = "[filters...]"
-    help = "Check test types, build the website and run unit, build and WebKit tests."
-    long_help = "Check test types, build the website and run unit, build and WebKit tests. Use all before filters."
+    help = "Run the same tests as test, limited to the filters."
 
-    [Tests."test unit"]
+    [test.unit]
     recipe = "_website_test unit"
     args = "[filters...]"
     help = "Run unit tests without building the website."
 
-    [Tests."test fast"]
+    [test.fast]
     recipe = "_website_test fast"
     args = "[filters...]"
     help = "Check test types and run unit and build tests without WebKit."
 
-    [Tests."test browser"]
+    [test.browser]
     recipe = "_website_test browser"
     args = "[filters...]"
     help = "Build the website and test it in WebKit."
     long_help = "Build the website and test it in WebKit. Filter by filename or use -t to match names."
 
-    [Tests."test live"]
+    [test.live]
     recipe = "_website_test live"
     args = "[filters...]"
     help = "Run unit and browser tests against the running server."
     long_help = "Run unit and browser tests against the running server at SITE_URL or localhost:4321."
 
-    [Tests."test watch"]
+    [test.watch]
     recipe = "_website_test watch"
     args = "[filters...]"
     help = "Rerun unit and browser tests on edits using the running server."
 
-    [Analysis.time-analysis]
+    [time-analysis]
     recipe = "_website_time-analysis"
     help = "Check the time model and interactive analysis against the running website."
 
-    ["Code Quality".format]
+    [format]
     recipe = "_website_format"
     help = "Format website code, including Astro templates."
 

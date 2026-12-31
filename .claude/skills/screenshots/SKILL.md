@@ -110,8 +110,8 @@ removed, which values before and after), and what was left as it is.
    window and the place of the map. What is open only for the moment is not
    always in it. A popover or panel the user wants open gets its own line
    (`supply panel on`) before the `wait`; so does something set off as under the
-   mouse (`hover stage 2`, `hover waypoint 3 list`). `just mac ui commands`,
-   with the app running, lists what the app can be told.
+   mouse (`hover stage 2`, `hover waypoint 3 list`). `just mac ui help`, with
+   the app running, lists what the app can be told.
 
 6. `just mac ui stop`. Never leave the test app open.
 
