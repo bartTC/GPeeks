@@ -149,6 +149,9 @@ stop)
     sed -n '2,/^set -eu/p' "$0" | sed '$d'
     ;;
 *)
-    send "$*"
+    if ! send "$*"; then
+        echo "GPeeksTest.app is not running: Tools/uitest start first" >&2
+        exit 1
+    fi
     ;;
 esac

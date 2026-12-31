@@ -1,6 +1,7 @@
 """After just mac build test, run Tools/pytest Tests/test_screenshots.py on a Mac with a display."""
 
 import json
+import os
 import runpy
 import shutil
 import subprocess
@@ -22,6 +23,21 @@ TRACK = ROOT / "Fixtures/tracks/line-10km.gpx"
 def ui(*args: str | Path) -> str:
     """Run the uitest helper with the given arguments and return what it prints."""
     return subprocess.check_output([ROOT / "Tools/uitest", *args], text=True)
+
+
+def test_a_command_without_the_running_app_says_so(tmp_path: Path) -> None:
+    """Fail with a message when a command is sent and no test app answers."""
+    result = subprocess.run(
+        [ROOT / "Tools/uitest", "help"],
+        env=dict(os.environ, TMPDIR=str(tmp_path)),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert "start" in result.stderr
 
 
 # The device and manual picture scripts, with the app calls faked
