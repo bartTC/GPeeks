@@ -47,10 +47,14 @@ GPeeks is running.
 | "Open in Google Maps"                                                     | the place of that one waypoint, and for a place of supply its name too, when the user chooses it | Google, in the browser                                        |
 
 Nothing is fetched for the surface, the supply and the heights until the user
-asks for it. Without saved surface matches, GPeeks checks the local cache and
-the map data already on the Mac by itself, and downloads nothing for this. After
-the user removes the surface matches from a route, that check stays off for the
-route until it is opened again.
+asks for it. Looking up which extracts a track needs downloads none of them:
+GPeeks fetches Geofabrik's list of regions when the copy on the Mac is missing
+or older than 30 days, and asks Geofabrik for the size of each extract that is
+missing. An extract itself is downloaded only after the user agrees. Without
+saved surface matches, GPeeks checks the local cache and the map data already on
+the Mac by itself, and downloads nothing for this. After the user removes the
+surface matches from a route, that check stays off for the route until it is
+opened again.
 
 With "Enable MCP server" (Settings › AI Integration, off by default), an
 assistant on this Mac that the user has set up for it, such as Claude Desktop,

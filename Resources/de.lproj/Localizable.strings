@@ -138,7 +138,8 @@
 "Unknown" = "Unbekannt";
 "Try Again" = "Erneut versuchen";
 "Map data needed: %@" = "Kartendaten nötig: %@";
-"Download" = "Laden";
+"Download" = "Herunterladen";
+"Not Now" = "Nicht jetzt";
 "Looking up the region …" = "Suche die Region …";
 "Downloading %@ …" = "Lade %@ …";
 "%@ of %@ MB" = "%@ von %@ MB";

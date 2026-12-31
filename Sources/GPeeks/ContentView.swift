@@ -284,9 +284,9 @@ struct ContentView: View {
         let shares =
             model.showsSurface && model.surfaceState == .idle
             ? model.surfaceShares(in: model.zoom ?? track.fullRange) : []
-        // Until the surface is there, its place is taken by what is going on with the map data:
-        // the question for the download, the progress, a failure.
-        let fetching = model.showsSurface && model.surfaceState != .idle
+        // Until the surface or the supply is there, this place is taken by what is going on with
+        // the map data: the question for the download, the progress, a failure.
+        let fetching = model.showsMapDataOnMap
         if fetching {
             MapDataStatus()
                 .frame(width: 230, alignment: .leading)
@@ -409,18 +409,23 @@ struct MapDataStatus: View {
     var body: some View {
         switch model.mapDataState {
         case .needsData(let names, let bytes):
-            VStack(alignment: .leading, spacing: 4) {
-                Text(
-                    String(format: L("Map data needed: %@"), names)
-                        + (bytes > 0
-                            ? " (" + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + ")" : "")
-                )
-                .fixedSize(horizontal: false, vertical: true)
-                Button("Download") { model.fetchMapData(download: true) }.controlSize(.small)
+            let needed = MapDataStatus.needed(names: names, bytes: bytes)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(String(format: L("Map data needed: %@"), needed.summary))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let list = needed.list {
+                    Text(list).font(.caption).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Button("Download") { model.fetchMapData(download: true) }
+                    Button("Not Now") { model.declineMapData() }
+                }
             }
-            .font(.caption)
         case .loading:
-            SurfaceProgressBar(progress: model.mapDataProgress)
+            VStack(alignment: .leading, spacing: 8) {
+                SurfaceProgressBar(progress: model.mapDataProgress)
+                Button("Cancel") { model.cancelMapData() }.controlSize(.small)
+            }
         case .failed(let message):
             HStack(alignment: .top) {
                 Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
@@ -430,6 +435,17 @@ struct MapDataStatus: View {
         case .idle:
             EmptyView()
         }
+    }
+}
+
+extension MapDataStatus {
+    /// How the missing regions are named in the question. Up to three are named in the
+    /// sentence; more are counted there and listed below it, so that the sentence stays one.
+    static func needed(names: String, bytes: Int64) -> (summary: String, list: String?) {
+        let size = bytes > 0 ? " (" + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + ")" : ""
+        let count = names.components(separatedBy: ", ").count
+        guard count > 3 else { return (names + size, nil) }
+        return (String(format: L("%d regions"), count) + size, names)
     }
 }
 

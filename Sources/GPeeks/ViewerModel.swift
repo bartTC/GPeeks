@@ -951,7 +951,10 @@ final class ViewerModel: ObservableObject {
         surfaceEnabled = surfaceDefaults?.bool(forKey: Self.showSurfaceKey) ?? false
         // Keep the lookup local to this window. A test supplying matches for
         // one route must not start map reads in other open windows.
-        if UserDefaults.standard.object(forKey: Self.surfaceOnDiskKey) as? Bool == false { surfaceOnDisk = nil }
+        if UserDefaults.standard.object(forKey: Self.surfaceOnDiskKey) as? Bool == false {
+            surfaceOnDisk = nil
+            missingMapsOnDisk = nil
+        }
         // Scrolling moves a label or a row away from under the mouse without the mouse
         // leaving it, so nothing says that it is no longer pointed at.
         scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .magnify]) { [weak self] event in
@@ -1399,7 +1402,10 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var supplyState = SupplyState.idle
     /// Whether the panel behind the toolbar's button is open.
     @Published var showSupplyPanel = false {
-        didSet { if !showSupplyPanel { showMoreSupply = false } }
+        didSet {
+            if !showSupplyPanel { showMoreSupply = false }
+            if showSupplyPanel != oldValue { updateSupply() }
+        }
     }
     // Keep checkboxes in place while the user changes the expanded selection.
     @Published private(set) var supplySelectionAtExpansion: Set<SupplyKind>?
@@ -1408,8 +1414,32 @@ final class ViewerModel: ObservableObject {
         set { supplySelectionAtExpansion = newValue ? SupplySettings.kinds : nil }
     }
     private var supplyReach: Double?
-    private var supplyTask: Task<Void, Never>?
+    private(set) var supplyTask: Task<Void, Never>?
+    /// The user agreed to a download while the suggestions were switched off: the map data is
+    /// fetched and nothing more. The suggestions stay off until the user switches them on.
+    private var supplyAgreed = false
     private var supplyMemo: (key: String, places: [SupplyPlace])?
+    /// The names of the extracts the track needs that are not on this Mac, by the list of
+    /// regions on disk; nil without such a list. Nothing is fetched. A test puts its own in place.
+    var missingMapsOnDisk: (@Sendable ([(latitude: Double, longitude: Double)]) -> [String]?)? = { places in
+        guard let extracts = try? OSMExtracts.coveringOnDisk(places), !extracts.isEmpty else { return nil }
+        return extracts.filter { !$0.isDownloaded }.map(\.name)
+    }
+    /// What missingMapsOnDisk gave for the open track and the distance searched, worked out
+    /// when the track is opened: the panel knows what to show the moment it opens. Nil while
+    /// it is not known.
+    private var supplyMissing: (reach: Double, names: [String])?
+    private(set) var supplyMissingTask: Task<Void, Never>?
+    /// The distance that was last looked up on disk: once is enough for each.
+    private var supplyMissingTried: Double?
+    // Tests supply regional maps and places without touching the network, the user's cache or
+    // the stored setting.
+    var prepareSupplyMaps = MapDataLoader.prepare
+    var readSupply = SupplyLoader.load
+    var cachedSupply = SupplyLoader.cached
+    var storeSupply = SupplyLoader.store
+    var supplyShown: () -> Bool = { SupplySettings.shown }
+    var showSupply: (Bool) -> Void = { UserDefaults.standard.set($0, forKey: SupplySettings.showKey) }
 
     private func resetSupply() {
         supplyTask?.cancel()
@@ -1417,40 +1447,88 @@ final class ViewerModel: ObservableObject {
         supplyCache = nil
         supplyReach = nil
         supplyState = .idle
+        supplyAgreed = false
         supplyMemo = nil
+        supplyMissingTask?.cancel()
+        supplyMissingTask = nil
+        supplyMissing = nil
+        supplyMissingTried = nil
+    }
+
+    private func findMissingMaps(_ points: [SupplyLoader.TrackPlace], reach: Double) {
+        guard let find = missingMapsOnDisk, supplyMissingTried != reach else { return }
+        supplyMissingTried = reach
+        let load = loadCount
+        supplyMissingTask?.cancel()
+        supplyMissingTask = Task { [weak self] in
+            let missing = await Task.detached(priority: .userInitiated) {
+                find(SupplyLoader.regionSamples(along: points, reach: reach))
+            }.value
+            guard let self, self.loadCount == load, !Task.isCancelled else { return }
+            self.supplyMissingTask = nil
+            if let missing { self.supplyMissing = (reach, missing) }
+        }
     }
 
     /// Finds the places along the track if the user wants them suggested and they are not
     /// there yet. Map data that is missing is only downloaded once the user has agreed.
+    /// Switched off, nothing is read; the open panel alone asks whether map data is missing,
+    /// since that decides what it shows.
     func updateSupply(retry: Bool = false, download: Bool = false) {
-        guard SupplySettings.shown, let track, track.totalDistance > 0 else { return }
+        guard let track, track.totalDistance > 0 else { return }
+        if download, !supplyShown() { supplyAgreed = true }
+        let wanted = supplyShown() || supplyAgreed
         let reach = max(SupplyLoader.baseReach, SupplySettings.reach)
-        if supplyReach != reach {
-            supplyTask?.cancel()
-            supplyReach = reach
-            supplyState = .idle
-        }
-        if supplyCache?.covers(reach) == true { return }
-        switch supplyState {
-        case .loading: return
-        case .failed where !retry: return
-        case .needsData where !retry && !download: return
-        default: break
-        }
-        if supplyCache == nil, let cached = SupplyLoader.cached(for: track) {
-            supplyCache = cached
-            if cached.covers(reach) { return }
-        }
         let points: [SupplyLoader.TrackPlace] = track.points.map {
             ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance)
         }
+        if wanted {
+            if supplyReach != reach {
+                supplyTask?.cancel()
+                supplyTask = nil
+                supplyReach = reach
+                supplyState = .idle
+            }
+            if supplyCache?.covers(reach) == true { return }
+            switch supplyState {
+            case .loading: return
+            case .failed where !retry: return
+            case .needsData where !retry && !download: return
+            default: break
+            }
+        } else {
+            if supplyState != .idle, !showSupplyPanel || retry {
+                supplyTask?.cancel()
+                supplyTask = nil
+                supplyState = .idle
+            }
+            guard showSupplyPanel else { return findMissingMaps(points, reach: reach) }
+            guard supplyState == .idle, supplyTask == nil, supplyCache?.covers(reach) != true else { return }
+        }
+        if supplyCache == nil, let cached = cachedSupply(track) {
+            if wanted { supplyCache = cached }
+            if cached.covers(reach) {
+                supplyAgreed = false
+                return
+            }
+        }
         let load = loadCount
-        supplyState = .loading
-        startSupplyPhase(L("Looking up the region …"), at: 0)
+        let prepare = prepareSupplyMaps
+        let read = readSupply
+        if !wanted, let missing = supplyMissing, missing.reach == reach {
+            // Known from what is on this Mac: the panel opens with its settings or with the
+            // question, and only the size of the download is still asked for.
+            guard !missing.names.isEmpty else { return }
+            supplyState = .needsData(missing.names.joined(separator: ", "), 0)
+        } else {
+            supplyState = .loading
+            startSupplyPhase(L("Looking up the region …"), at: 0)
+        }
+        supplyTask?.cancel()
         supplyTask = Task { [weak self] in
             do {
                 let places = SupplyLoader.regionSamples(along: points, reach: reach)
-                let prepared = try await MapDataLoader.prepare(places: places, download: download) {
+                let prepared = try await prepare(places, download) {
                     [weak self] phase, text, value in
                     Task { @MainActor [weak self] in
                         guard let self, self.loadCount == load, self.supplyReach == reach, self.supplyState == .loading,
@@ -1460,26 +1538,39 @@ final class ViewerModel: ObservableObject {
                         self.setSupplyProgress(phase, text, value, load)
                     }
                 }
-                guard self?.loadCount == load, !Task.isCancelled else { return }
+                guard let self, self.loadCount == load, !Task.isCancelled else { return }
                 let extracts: [OSMExtract]
                 switch prepared {
                 case .needsData(let names, let bytes):
-                    self?.supplyState = .needsData(names, bytes)
+                    self.supplyTask = nil
+                    self.supplyMissing = (reach, names.components(separatedBy: ", "))
+                    self.supplyState = .needsData(names, bytes)
                     return
                 case .ready(let ready): extracts = ready
                 }
+                self.supplyMissing = (reach, [])
+                guard self.supplyShown() else {
+                    self.supplyTask = nil
+                    self.supplyAgreed = false
+                    self.supplyState = .idle
+                    // The surface was waiting for the same map data.
+                    if download, case .needsData = self.surfaceState { self.updateSurface(retry: true) }
+                    return
+                }
                 let label = L("Reading the map data …")
-                self?.startSupplyPhase(label, at: 0)
-                let found = try await SupplyLoader.load(points: points, files: extracts.map(\.file), reach: reach) {
+                self.startSupplyPhase(label, at: 0)
+                let found = try await read(points, extracts.map(\.file), reach) {
                     [weak self] value in
                     Task { @MainActor [weak self] in
                         guard self?.supplyReach == reach else { return }
                         self?.setSupplyProgress(label, label, value, load)
                     }
                 }
-                guard let self, self.loadCount == load, !Task.isCancelled, let track = self.track else { return }
+                guard self.loadCount == load, !Task.isCancelled, let track = self.track else { return }
                 let cache = SupplyLoader.Cache(places: found, reach: reach)
-                SupplyLoader.store(cache, for: track)
+                self.storeSupply(cache, track)
+                self.supplyTask = nil
+                self.supplyAgreed = false
                 self.supplyMemo = nil
                 self.supplyCache = cache
                 self.supplyState = .idle
@@ -1491,7 +1582,13 @@ final class ViewerModel: ObservableObject {
                 }
             } catch {
                 guard let self, self.loadCount == load, !Task.isCancelled, !(error is CancellationError) else { return }
-                self.supplyState = .failed(error.localizedDescription)
+                self.supplyTask = nil
+                if wanted {
+                    self.supplyState = .failed(error.localizedDescription)
+                } else if self.supplyState == .loading {
+                    // A lookup for the panel alone says nothing when it fails: the panel shows its settings.
+                    self.supplyState = .idle
+                }
             }
         }
     }
@@ -1517,11 +1614,10 @@ final class ViewerModel: ObservableObject {
     // MARK: Map data, for the surface and the supply alike
 
     /// What the map data is being fetched or read for, in one: the surface's state while it
-    /// has something to say, else the supply's. Both read the same files, and there is one
-    /// place in the window that shows it and asks for the download.
+    /// has something to say, else the supply's. Both read the same files, and one view shows
+    /// it and asks for the download, on the map and in the supply's panel.
     var mapDataState: SurfaceState {
         if showsSurface, surfaceState != .idle { return surfaceState }
-        guard SupplySettings.shown else { return .idle }
         switch supplyState {
         case .idle: return .idle
         case .loading: return .loading(supplyProgress.text, 0)
@@ -1535,16 +1631,60 @@ final class ViewerModel: ObservableObject {
             ? surfaceProgress : supplyProgress
     }
 
+    /// Whether the map says what is going on with the map data. For the supply only while
+    /// the suggestions are wanted: what the open panel asks by itself stays in the panel.
+    /// Not while the supply's panel says it: the same question or progress would stand twice,
+    /// side by side.
+    var showsMapDataOnMap: Bool {
+        if showSupplyPanel, supplyState != .idle { return false }
+        if showsSurface, surfaceState != .idle { return true }
+        return supplyState != .idle && (supplyShown() || supplyAgreed)
+    }
+
     /// Only the Download button grants consent. A retry or a lookup following
     /// another lookup checks again for missing regions before fetching anything.
     func fetchMapData(download: Bool = false) {
         if download {
             guard case .needsData = mapDataState else { return }
+            if showSupplyPanel, !supplyShown() { supplyAgreed = true }
         }
         if showsSurface, surfaceState != .idle {
             updateSurface(retry: true, download: download)
         } else {
             updateSupply(retry: true, download: download)
+        }
+        // The map shows the download from here on; the panel has nothing to choose until it has ended.
+        if download { showSupplyPanel = false }
+    }
+
+    /// Stops the lookup or download under way and asks again where map data is still missing.
+    /// What has arrived of a download stays on disk and is taken up by the next one.
+    func cancelMapData() {
+        if showsSurface, case .loading = surfaceState {
+            surfaceTask?.cancel()
+            surfaceTask = nil
+            surfaceState = .idle
+            if surfaceMode == .refresh { surfaceMode = .removed }
+            updateSurface()
+        } else if supplyState == .loading {
+            supplyTask?.cancel()
+            supplyTask = nil
+            supplyAgreed = false
+            supplyState = .idle
+            updateSupply()
+        }
+    }
+
+    /// The answer no to the question for a download: whatever waits for the map data is
+    /// switched off, the surface and the suggestions alike, and the supply's panel closes.
+    /// Both ask with the same words for the same files, so one no answers both.
+    func declineMapData() {
+        guard case .needsData = mapDataState else { return }
+        if showsSurface, surfaceState != .idle { showSurface(false) }
+        if case .needsData = supplyState {
+            if supplyShown() { showSupply(false) }
+            showSupplyPanel = false
+            updateSupply()
         }
     }
 
@@ -1552,7 +1692,7 @@ final class ViewerModel: ObservableObject {
     /// without what is a waypoint already.
     var shownSupply: [SupplyPlace] {
         let reach = SupplySettings.reach
-        guard SupplySettings.shown, let supplyCache, supplyCache.covers(reach), !supplyCache.places.isEmpty else {
+        guard supplyShown(), let supplyCache, supplyCache.covers(reach), !supplyCache.places.isEmpty else {
             return []
         }
         let supply = supplyCache.places

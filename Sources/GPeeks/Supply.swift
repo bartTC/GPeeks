@@ -396,9 +396,24 @@ struct SupplyPanel: View {
     @AppStorage(SupplySettings.pinsKey) private var pins = SupplySettings.defaultPins
 
     var body: some View {
+        Group {
+            // Without the map data no place can be suggested and no setting has an effect:
+            // getting it is all there is to do, and takes the whole panel.
+            if model.supplyState != .idle {
+                MapDataStatus()
+            } else {
+                form
+            }
+        }
+        .padding(14)
+        .frame(width: 336, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var form: some View {
         let categories = SupplySettings.Categories(
             pins: pins, selection: model.supplySelectionAtExpansion ?? SupplySettings.kinds(kinds))
-        VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 10) {
             Toggle(isOn: $show) {
                 Text("Suggest supply points").fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -452,35 +467,26 @@ struct SupplyPanel: View {
                     }
                 }
                 Divider()
-                status
+                found
             }
         }
-        .padding(14)
-        .frame(width: 336, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder private var status: some View {
-        switch model.supplyState {
-        case .idle:
-            let found = model.shownSupply
-            VStack(alignment: .leading, spacing: 3) {
-                Text(String(format: L("%d suggestions"), found.count)).fontWeight(.medium)
-                if let (gap, distances) = model.supplyGap, let track = model.track {
-                    gapBar(gap, length: track.totalDistance, distances: distances)
-                    HStack {
-                        Text("Longest gap")
-                        Spacer()
-                        Text(Format.km(gap.upperBound - gap.lowerBound))
-                    }
-                    .fontWeight(.medium)
+    private var found: some View {
+        let found = model.shownSupply
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(String(format: L("%d suggestions"), found.count)).fontWeight(.medium)
+            if let (gap, distances) = model.supplyGap, let track = model.track {
+                gapBar(gap, length: track.totalDistance, distances: distances)
+                HStack {
+                    Text("Longest gap")
+                    Spacer()
+                    Text(Format.km(gap.upperBound - gap.lowerBound))
                 }
+                .fontWeight(.medium)
             }
-            .monospacedDigit()
-        default:
-            // The same view as in the side panel, where the surface asks for the same map data.
-            MapDataStatus()
         }
+        .monospacedDigit()
     }
 
     private func gapBar(_ gap: ClosedRange<Double>, length: Double, distances: [Double]) -> some View {
