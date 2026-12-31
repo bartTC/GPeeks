@@ -192,11 +192,13 @@ def test_wrapping_and_paragraphs(project: Path, width: int) -> None:
     end = next(i for i, line in enumerate(lines) if "just companion sim " in line)
     column = lines[first].index("Start")
     assert column == (4 if width == 48 else 51)
-    assert "" in lines[first:end]
     for line in lines[first + 1 : end]:
-        if line:
-            assert len(line) - len(line.lstrip()) == column
-    assert "Ctrl+C" in " ".join(lines[first:end])
+        assert len(line) - len(line.lstrip()) == column
+    detail = menu(project, "run", "--help", width=width).splitlines()
+    assert max(map(len, detail)) <= width
+    start = next(i for i, line in enumerate(detail) if "Start Companion" in line)
+    stop = next(i for i, line in enumerate(detail) if "Ctrl+C" in line)
+    assert "" in detail[start:stop]
     if width == 240:
         longest = max(len(line[column:]) for line in lines if line.startswith(" "))
         assert 70 < longest <= 80

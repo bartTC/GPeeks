@@ -39,7 +39,8 @@ website *args:
     recipe = "_website_test"
     flags = ["all"]
     args = "[filters...]"
-    help = "Check test types, build the website and run unit, build and WebKit tests. Use all before filters."
+    help = "Check test types, build the website and run unit, build and WebKit tests."
+    long_help = "Check test types, build the website and run unit, build and WebKit tests. Use all before filters."
 
     [Tests."test unit"]
     recipe = "_website_test unit"
@@ -54,12 +55,14 @@ website *args:
     [Tests."test browser"]
     recipe = "_website_test browser"
     args = "[filters...]"
-    help = "Build the website and test it in WebKit. Filter by filename or use -t to match names."
+    help = "Build the website and test it in WebKit."
+    long_help = "Build the website and test it in WebKit. Filter by filename or use -t to match names."
 
     [Tests."test live"]
     recipe = "_website_test live"
     args = "[filters...]"
-    help = "Run unit and browser tests against the running server at SITE_URL or localhost:4321."
+    help = "Run unit and browser tests against the running server."
+    long_help = "Run unit and browser tests against the running server at SITE_URL or localhost:4321."
 
     [Tests."test watch"]
     recipe = "_website_test watch"

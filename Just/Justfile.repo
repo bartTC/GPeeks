@@ -5,7 +5,8 @@ repo *args:
     [Workspace.worktree]
     recipe = "_repo_worktree"
     args = "<name>"
-    help = "Create .worktrees/<name> from main or an existing branch and install dependencies."
+    help = "Create .worktrees/<name> from main or an existing branch."
+    long_help = "Create .worktrees/<name> from main or an existing branch and install dependencies."
 
     [Workspace.clean]
     recipe = "_repo_clean"
@@ -145,8 +146,7 @@ _repo_summarise-docs *args:
     command -v claude >/dev/null || { echo "Claude Code (claude) is not installed." >&2; exit 1; }
     exec claude "Read Tools/Reviews/docs-summarise.md and apply it to these articles: ${articles[*]}.$replace"
 
-# Writes a text file as the summary of an article; the prompt
-# Tools/Reviews/docs-summarise.md calls it.
+# Writes an article's summary file; Tools/Reviews/docs-summarise.md calls it.
 [private]
 [positional-arguments]
 _repo_summary-write *args:
@@ -160,8 +160,7 @@ _repo_reviews-test:
 _repo_hooks:
     pre-commit run --all-files
 
-# The hooks as just test runs them: the Swift tests and the Swift linter are
-# steps of their own there.
+# The hooks without the Swift tests and linter, which just test runs itself.
 [private]
 _repo_hooks-check:
     SKIP=swift-test,swift-format-lint pre-commit run --all-files

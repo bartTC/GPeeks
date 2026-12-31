@@ -5,7 +5,8 @@ companion *args:
     [Preview.run]
     recipe = "_companion_preview run"
     flags = ["ngrok"]
-    help = """
+    help = "Start Companion on port 8766 for your Mac or a phone on the same Wi-Fi."
+    long_help = """
     Start Companion on port 8766. Open the local link on your Mac or scan the QR code with a phone on the same Wi-Fi network.
 
     The preview rebuilds when you edit a file. Reload the page to see the changes. If a build fails, the last working version stays available.
@@ -15,17 +16,20 @@ companion *args:
     [Preview.sim]
     recipe = "_companion_preview sim"
     flags = ["ngrok", "fonts"]
-    help = "Simulate a ride on port 8767. Open the timeline to control playback, time and GPS reception."
+    help = "Simulate a ride on port 8767."
+    long_help = "Simulate a ride on port 8767. Open the timeline to control playback, time and GPS reception."
 
     [Preview.fonts]
     recipe = "_companion_preview fonts"
     flags = ["ngrok", "sim"]
-    help = "Adjust font sizes by label in the simulator on port 8768. Compare with the defaults and copy the CSS."
+    help = "Adjust font sizes by label in the simulator on port 8768."
+    long_help = "Adjust font sizes by label in the simulator on port 8768. Compare with the defaults and copy the CSS."
 
     [Preview.ngrok]
     recipe = "_companion_preview ngrok"
     flags = ["sim", "fonts"]
-    help = "Use a private HTTPS tunnel for GPS and offline tests. Requires a configured ngrok CLI. Keep the link and QR code private."
+    help = "Use a private HTTPS tunnel for GPS and offline tests."
+    long_help = "Use a private HTTPS tunnel for GPS and offline tests. Requires a configured ngrok CLI. Keep the link and QR code private."
 
     [Build.build]
     recipe = "_companion_build"
@@ -41,7 +45,8 @@ companion *args:
 
     [Tests."test setup"]
     recipe = "_companion_test setup"
-    help = "Install WebKit for browser tests and screenshots. Run once before the first browser test."
+    help = "Install WebKit for browser tests and screenshots."
+    long_help = "Install WebKit for browser tests and screenshots. Run once before the first browser test."
 
     [Tests.test]
     recipe = "_companion_test"
@@ -55,17 +60,20 @@ companion *args:
     [Tests."test browser"]
     recipe = "_companion_test browser"
     args = "[filters...]"
-    help = "Test the built app in WebKit. Filter by file or test name, e.g. fonts.test.ts or -t location."
+    help = "Test the built app in WebKit."
+    long_help = "Test the built app in WebKit. Filter by file or test name, e.g. fonts.test.ts or -t location."
 
     [Tests."test watch"]
     recipe = "_companion_test watch"
     args = "[filters...]"
-    help = "Keep Vitest running and rerun affected tests after edits. Accepts the same filters as test browser."
+    help = "Keep Vitest running and rerun affected tests after edits."
+    long_help = "Keep Vitest running and rerun affected tests after edits. Accepts the same filters as test browser."
 
     [Screenshots.screenshots]
     recipe = "_companion_screenshots"
     args = "[device] [words...]"
-    help = "Open light and dark screenshots for se, pro (default) or pro-max. Filter by scene name, e.g. se timeline."
+    help = "Open light and dark screenshots for se, pro (default) or pro-max."
+    long_help = "Open light and dark screenshots for se, pro (default) or pro-max. Filter by scene name, e.g. se timeline."
 
     ["Code Quality".format]
     recipe = "_companion_format"

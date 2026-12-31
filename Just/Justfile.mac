@@ -74,7 +74,8 @@ mac *args:
     [Translations."translation check"]
     recipe = "_mac_translation-check"
     args = "[languages...]"
-    help = "Compare translations with the English source. Pass e.g. de fr or sort with --asc or --desc."
+    help = "Compare translations with the English source."
+    long_help = "Compare translations with the English source. Pass e.g. de fr or sort with --asc or --desc."
 
     [Translations."translation new"]
     recipe = "_mac_translation-new"
