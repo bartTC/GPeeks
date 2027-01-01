@@ -71,6 +71,9 @@ enum MCPTools {
     /// than an assistant can take in. A tool that has more says so and asks for a shorter part.
     static let rowLimit = 200
 
+    /// The closest the rows of get_track lie, in metres.
+    static let finestStep = 100.0
+
     private static let route = Argument(
         name: "route", type: "string", description: "The id of an open route, as list_routes gives it.",
         required: true)
@@ -124,12 +127,15 @@ enum MCPTools {
                     required: true),
             ]),
         Definition(
-            name: "get_profile", title: "Elevation profile",
+            name: "get_track", title: "Track",
             description: """
-                Height and moving time along a route or a part of it, a row at every step: `km`, `ele_m` and \
-                `moving_s`, the moving time since the start of the route without breaks and stops. At most \
-                \(rowLimit) rows: where the step asked for gives more, a wider one is taken, and `step_km` in \
-                the answer says which.
+                Where a route runs, with height and moving time: the track or a part of it as `points`, a row \
+                at every step with `km`, `lat` and `lon`, `ele_m` and `moving_s`, the moving time since the \
+                start of the route without breaks and stops. The rows are places along the track a step \
+                apart, not the points of the file. At most \(rowLimit) rows: where the step asked for gives \
+                more, a wider one of whole kilometres is taken, and `step_km` in the answer says which. For \
+                more detail ask for a shorter part with a smaller step: `finest_step_km` is the smallest \
+                step, and `finest_part_km` the longest part that can be read with it.
                 """,
             arguments: [
                 route, from, to,
@@ -669,7 +675,7 @@ enum MCPTools {
         switch name {
         case "get_overview": return overview(of: model, track)
         case "get_section": return section(of: model, track, in: try range(arguments, of: track, needed: true))
-        case "get_profile": return try profile(of: model, track, arguments)
+        case "get_track": return try points(of: model, track, arguments)
         case "get_waypoints": return try waypoints(of: model, track, arguments)
         case "get_stages": return "{\"stages\": " + RouteInfo.list(model.infoStages(of: track)) + "}"
         case "get_climbs": return try climbs(of: model, track, arguments)
@@ -812,7 +818,7 @@ enum MCPTools {
         return lower...min(upper, total)
     }
 
-    /// The step of a profile in metres: the one asked for, or where that gives more rows than
+    /// The step of get_track in metres: the one asked for, or where that gives more rows than
     /// rowLimit the next whole kilometre that does not.
     static func step(for length: Double, asked: Double) -> Double {
         length / asked <= Double(rowLimit) ? asked : (length / Double(rowLimit) / 1000).rounded(.up) * 1000
@@ -914,16 +920,18 @@ enum MCPTools {
         return row.json
     }
 
-    @MainActor private static func profile(of model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any]) throws
+    @MainActor private static func points(of model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any]) throws
         -> String
     {
         let range = try range(arguments, of: track)
         let asked = (try number(arguments, "step_km") ?? 1) * 1000
-        guard asked >= 100 else { throw Problem(text: "`step_km` has to be 0.1 or more.") }
+        guard asked >= finestStep else { throw Problem(text: "`step_km` has to be 0.1 or more.") }
         let step = step(for: range.upperBound - range.lowerBound, asked: asked)
         return object([
             part("step_km", String(format: "%g", step / 1000)),
-            part("profile", RouteInfo.list(model.infoProfile(of: track, in: range, step: step))),
+            part("finest_step_km", String(format: "%g", finestStep / 1000)),
+            part("finest_part_km", String(format: "%g", finestStep * Double(rowLimit) / 1000)),
+            part("points", RouteInfo.list(model.infoTrack(of: track, in: range, step: step))),
         ])
     }
 

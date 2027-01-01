@@ -79,7 +79,7 @@ extension AllTests {
             let tools = try #require(try result(reply)["tools"] as? [[String: Any]])
             #expect(
                 tools.map { $0["name"] as? String } == [
-                    "list_routes", "get_overview", "get_section", "get_profile", "get_waypoints", "get_stages",
+                    "list_routes", "get_overview", "get_section", "get_track", "get_waypoints", "get_stages",
                     "get_climbs", "get_daylight", "get_surface", "find_supply", "get_route_plan", "add_waypoints",
                     "update_waypoints", "delete_waypoints", "set_settings", "set_notes", "set_name",
                     "reverse_track", "set_surface", "show", "estimate_with",

@@ -136,16 +136,19 @@ extension ViewerModel {
         return totals
     }
 
-    /// Height and moving time since the start at every step along a part of the track, and at
-    /// its end: what the moving time is made of, so that the times can be worked out anew for
-    /// other stops and breaks.
-    func infoProfile(of track: GPXTrack, in range: ClosedRange<Double>, step: Double) -> [RouteInfo.Line] {
+    /// Place, height and moving time since the start at every step along a part of the track,
+    /// and at its end: what the moving time is made of, so that the times can be worked out anew
+    /// for other stops and breaks.
+    func infoTrack(of track: GPXTrack, in range: ClosedRange<Double>, step: Double) -> [RouteInfo.Line] {
         guard track.totalDistance > 0 else { return [] }
         var marks = Array(stride(from: range.lowerBound, through: range.upperBound, by: step))
         if let last = marks.last, range.upperBound - last >= 1 { marks.append(range.upperBound) }
         return marks.map { distance in
             var row = RouteInfo.Line(timeZone)
             row.km("km", distance)
+            let place = track.coordinate(at: distance)
+            row.number("lat", place.latitude, digits: 6)
+            row.number("lon", place.longitude, digits: 6)
             row.whole("ele_m", track.points[track.pointIndex(at: distance)].elevation)
             row.whole("moving_s", estimate?.movingTime(at: distance))
             return row

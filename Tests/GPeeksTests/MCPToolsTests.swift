@@ -235,13 +235,22 @@ extension AllTests {
             #expect(problem("get_section", model, ["from_km": true, "to_km": 4])?.contains("number") == true)
         }
 
-        /// As the profile of the line: every kilometre and the finish, about 7 m after the tenth.
-        @Test func theProfile() throws {
+        /// The line by its places: every kilometre and the finish, about 7 m after the tenth.
+        @Test func theTrack() throws {
             let model = try opened()
-            let whole = try call("get_profile", model)
+            let whole = try call("get_track", model)
             #expect(try number(whole, "step_km") == 1)
-            let profile = try rows(whole, "profile")
+            // 200 rows every 100 m are 20 km.
+            #expect(try number(whole, "finest_step_km") == 0.1)
+            #expect(try number(whole, "finest_part_km") == 20)
+            let profile = try rows(whole, "points")
             #expect(profile.count == 12)
+            // Due north along 13.2° E from 53.6° N, with a point every 0.0009°. The points are 100.07 m
+            // apart, so kilometre 5 is 3.5 m before the fiftieth at 53.645° N: 0.00003° south of it.
+            #expect(try number(profile[0], "lat") == 53.6)
+            #expect(try profile.map { try number($0, "lon") } == Array(repeating: 13.2, count: 12))
+            #expect(abs(try number(profile[5], "lat") - 53.64497) < 0.00001)
+            #expect(try number(profile[11], "lat") == 53.69)
             #expect(try profile.prefix(11).map { try number($0, "km") } == Array(0...10).map(Double.init))
             // 100 m at the start, 30 points up at 8 m each by kilometre 5, 350 m at the finish.
             #expect(try number(profile[0], "ele_m") == 100)
@@ -252,16 +261,16 @@ extension AllTests {
             #expect(moving == moving.sorted())
 
             // A part, every 500 m: 2, 2.5, 3, 3.5 and 4 km, up 40 m with each.
-            let part = try rows(try call("get_profile", model, ["from_km": 2, "to_km": 4, "step_km": 0.5]), "profile")
+            let part = try rows(try call("get_track", model, ["from_km": 2, "to_km": 4, "step_km": 0.5]), "points")
             #expect(try part.map { try number($0, "km") } == [2, 2.5, 3, 3.5, 4])
             #expect(try part.map { try number($0, "ele_m") } == [100, 140, 180, 220, 260])
             // The moving time counts from the start of the route, not of the part.
             #expect(try number(part[0], "moving_s") > 0)
-            #expect(problem("get_profile", model, ["step_km": 0.01])?.contains("0.1") == true)
+            #expect(problem("get_track", model, ["step_km": 0.01])?.contains("0.1") == true)
         }
 
         /// 3,262 km by the kilometre would be 3,262 rows: every 17 km gives 192.
-        @Test func aLongProfileGetsAWiderStep() {
+        @Test func aLongTrackGetsAWiderStep() {
             #expect(MCPTools.rowLimit == 200)
             #expect(MCPTools.step(for: 3_262_000, asked: 1000) == 17_000)
             #expect(MCPTools.step(for: 200_000, asked: 1000) == 1000)

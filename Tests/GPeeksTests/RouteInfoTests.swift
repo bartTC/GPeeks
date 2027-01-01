@@ -26,7 +26,7 @@ extension AllTests {
         private func said(_ model: ViewerModel) throws -> [String] {
             let route = try #require(MCPTools.routeID(of: model))
             let tools: [(String, [String: Any])] = [
-                ("get_overview", [:]), ("get_profile", [:]), ("get_waypoints", [:]), ("get_stages", [:]),
+                ("get_overview", [:]), ("get_track", [:]), ("get_waypoints", [:]), ("get_stages", [:]),
                 ("get_climbs", [:]), ("get_climbs", ["descents": true]), ("get_daylight", [:]), ("get_surface", [:]),
             ]
             return try tools.map { tool, more in
@@ -75,7 +75,7 @@ extension AllTests {
             #expect(info["surface_known"] as? Bool == false)
 
             // Every kilometre and the finish, about 7 m after the tenth.
-            let profile = try list(info, "profile")
+            let profile = try list(info, "points")
             #expect(profile.count == 12)
             #expect(try number(profile[0], "ele_m") == 100)
             #expect(try number(profile[5], "km") == 5)

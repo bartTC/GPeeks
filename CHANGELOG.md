@@ -7,6 +7,9 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-31] Renamed the MCP tool `get_profile` to `get_track`, which now
+  gives the coordinates along the track too, so an assistant knows where a route
+  runs.
 - [2026-12-30] Added Apple Maps Light alongside Apple Maps Dark so the map can
   be light while the rest of the window stays dark.
 - [2026-12-30] Renamed the Apple Maps setting from `standard` to `dark` in MCP
