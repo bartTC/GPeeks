@@ -354,9 +354,18 @@ test('font changes can be copied in rem and disappear on reload', async () => {
     });
   });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  // The built page names its script before its style sheets, so on a slow
+  // connection the script is there first. The sliders must still start at the
+  // sizes of the style sheet, with nothing to copy.
+  await page.route('**/*.css', async (route) => {
+    if (route.request().frame() === page.mainFrame())
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
   await page.goto(t.origin + '/demo/fonts.html');
   const slider = page.getByRole('slider', { name: 'Past waypoints' });
   const copy = page.getByRole('button', { name: 'Copy CSS' });
+  await expect(slider).toHaveValue('18');
   await expect(copy).toBeDisabled();
   await slider.fill('19');
   await copy.tap();
