@@ -1,0 +1,9 @@
+{
+  "fuel": { "size": 0, "x": 1, "y": 0 },
+  "checkpoint": { "size": -2, "x": 1, "y": 0 },
+  "lodging": { "size": -2, "x": 0, "y": 0 },
+  "shop": { "size": -1, "x": 0, "y": 0 },
+  "toilet": { "size": -1, "x": 0, "y": 0 },
+  "summit": { "size": -1, "x": 0, "y": -1 },
+  "danger": { "size": 0, "x": 0, "y": -1 }
+}

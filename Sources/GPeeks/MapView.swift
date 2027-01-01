@@ -449,7 +449,7 @@ private final class ClimbAnnotation: LabelAnnotation {
 /// on the place. Unlike a climb's label the line is vertical and the box is round. The line
 /// is of the given length: longer for a marker that stands above another one.
 private func waypointPill(
-    symbol: String, symbolColor: NSColor, text: NSAttributedString?, color: NSColor, stage: Int? = nil,
+    kind: WaypointKind, text: NSAttributedString?, color: NSColor, stage: Int? = nil,
     active: Bool = false, stem: CGFloat
 ) -> NSImage {
     let textSize = text?.size() ?? .zero
@@ -503,16 +503,9 @@ private func waypointPill(
         frame.stroke()
 
         let disc = NSRect(x: body.minX + (body.height - 20) / 2, y: body.midY - 10, width: 20, height: 20)
-        symbolColor.setFill()
+        kind.nsColor.setFill()
         NSBezierPath(ovalIn: disc).fill()
-        let look = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .semibold)
-            .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
-        if let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(look) {
-            glyph.draw(
-                in: NSRect(
-                    x: disc.midX - glyph.size.width / 2, y: disc.midY - glyph.size.height / 2,
-                    width: glyph.size.width, height: glyph.size.height))
-        }
+        kind.mapIcon.draw(in: disc.insetBy(dx: 3, dy: 3))
         text?.draw(at: NSPoint(x: disc.maxX + 5, y: body.midY - textSize.height / 2))
         if let number {
             let badge = NSRect(
@@ -569,7 +562,7 @@ private final class WaypointAnnotation: MKPointAnnotation {
         let key = level * 2 + (active ? 1 : 0)
         if let image = pills[key] { return image }
         let image = waypointPill(
-            symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor, stage: stage,
+            kind: kind, text: note, color: noteColor, stage: stage,
             active: active, stem: stem)
         pills[key] = image
         return image
@@ -632,10 +625,12 @@ final class SupplyAnnotation: MKPointAnnotation {
             field.preferredMaxLayoutWidth = 224
             return field
         }
-        let symbol = NSImageView(
-            image: NSImage(systemSymbolName: place.kind.systemImage, accessibilityDescription: nil) ?? NSImage())
+        let symbol = NSImageView(image: place.kind.icon)
         symbol.contentTintColor = place.kind.waypoint.nsColor
         symbol.symbolConfiguration = .init(pointSize: 18, weight: .semibold)
+        symbol.imageScaling = .scaleProportionallyUpOrDown
+        symbol.widthAnchor.constraint(equalToConstant: 22).isActive = true
+        symbol.heightAnchor.constraint(equalToConstant: 22).isActive = true
         let badge = NSView()
         badge.wantsLayer = true
         badge.addSubview(symbol)
@@ -709,18 +704,11 @@ final class SupplyAnnotation: MKPointAnnotation {
 
     /// The flag's badge and text: the kind's symbol on its colour, then the name.
     var flag: (number: NSAttributedString, text: NSAttributedString, color: NSColor) {
-        let number: NSAttributedString
         let configuration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold).applying(
             .init(paletteColors: [.white]))
-        if let symbol = NSImage(systemSymbolName: place.kind.systemImage, accessibilityDescription: nil)?
-            .withSymbolConfiguration(configuration)
-        {
-            let attachment = NSTextAttachment()
-            attachment.image = symbol
-            number = NSAttributedString(attachment: attachment)
-        } else {
-            number = NSAttributedString(string: "•", attributes: [.foregroundColor: NSColor.white])
-        }
+        let attachment = NSTextAttachment()
+        attachment.image = place.kind.systemIcon?.withSymbolConfiguration(configuration) ?? place.kind.waypoint.mapIcon
+        let number = NSAttributedString(attachment: attachment)
         var name = place.title
         if name.count > 24 { name = name.prefix(23).trimmingCharacters(in: .whitespaces) + "…" }
         let text = NSAttributedString(
@@ -1870,7 +1858,7 @@ struct TrackMapView: NSViewRepresentable {
                 let item = NSMenuItem(title: kind.title, action: #selector(addWaypoint(_:)), keyEquivalent: "")
                 item.target = self
                 item.representedObject = kind.rawValue
-                item.image = NSImage(systemSymbolName: kind.systemImage, accessibilityDescription: nil)
+                item.image = kind.icon
                 menu.addItem(item)
             }
             menu.popUp(positioning: nil, at: point, in: map)

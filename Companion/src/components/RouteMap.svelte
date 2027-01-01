@@ -317,10 +317,6 @@ card while this dialog is closed.
       background: var(--pin);
       color: white;
     }
-    .pin-dot svg {
-      width: 17px;
-      height: 17px;
-    }
     .map-stage-number {
       background: #262626;
       padding: 0 4px;

@@ -29,13 +29,17 @@ enum SupplyKind: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    var systemImage: String {
+    var icon: NSImage { systemIcon ?? waypoint.icon }
+
+    var systemIcon: NSImage? {
+        let symbol: String
         switch self {
-        case .caravan: "car.side.fill"
-        case .hut: "house.fill"
-        case .shelter: "house.lodge.fill"
-        default: waypoint.systemImage
+        case .caravan: symbol = "car.side.fill"
+        case .hut: symbol = "house.fill"
+        case .shelter: symbol = "house.lodge.fill"
+        default: return nil
         }
+        return NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
     }
 }
 
@@ -369,7 +373,7 @@ struct SupplyCategoryGrid: View {
             ForEach(categories) { kind in
                 Toggle(isOn: SupplySettings.includes(kind, in: $selection)) {
                     HStack(spacing: 5) {
-                        Image(systemName: kind.systemImage)
+                        Image(nsImage: kind.icon).renderingMode(.template)
                             .symbolRenderingMode(.monochrome)
                             .foregroundStyle(.primary)
                             .imageScale(.small)

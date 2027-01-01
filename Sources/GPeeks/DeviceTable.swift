@@ -213,7 +213,7 @@ struct DeviceTable: View {
     private func row(_ waypoint: Waypoint, _ fate: DeviceRow) -> some View {
         HStack(alignment: .top, spacing: 0) {
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: waypoint.kind.systemImage)
+                waypoint.kind.image
                     .foregroundStyle(waypoint.kind.color)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
@@ -282,7 +282,7 @@ struct DeviceTable: View {
     @ViewBuilder private func written(_ waypoint: Waypoint, _ fate: DeviceRow) -> some View {
         if fate.exported {
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: target.symbol(for: fate.type) ?? waypoint.kind.systemImage)
+                (target.symbol(for: fate.type).map { Image(systemName: $0) } ?? waypoint.kind.image)
                     .foregroundStyle(.secondary)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
@@ -480,7 +480,7 @@ private struct CompanionTimeline: View {
     private func row(_ row: TimelineRow, last: Bool) -> some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(spacing: 0) {
-                Image(systemName: symbol(row))
+                symbol(row)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 28, height: 28)
@@ -540,11 +540,11 @@ private struct CompanionTimeline: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func symbol(_ row: TimelineRow) -> String {
+    private func symbol(_ row: TimelineRow) -> Image {
         switch row.place {
-        case .start: return "play.fill"
-        case .finish: return "flag.checkered"
-        case .waypoint: return row.waypoint?.kind.systemImage ?? "mappin"
+        case .start: return Image(systemName: "play.fill")
+        case .finish: return Image(systemName: "flag.checkered")
+        case .waypoint: return (row.waypoint?.kind ?? .other).image
         }
     }
 

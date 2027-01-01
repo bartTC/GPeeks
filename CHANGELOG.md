@@ -7,6 +7,7 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2027-01-01] Changed the waypoint icons to match Companion.
 - [2027-01-01] Removed the kilometre and time range below the longest gap in the
   supply panel.
 - [2027-01-01] Extended supply searches to 25 km from the track and replaced the
@@ -179,6 +180,7 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2027-01-01] Adjusted waypoint icon sizes and alignment on the map.
 - [2027-01-01] Fixed the missing arrow that opens a long waypoint note on the
   timeline in Safari 27.2 and later.
 

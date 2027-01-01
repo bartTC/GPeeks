@@ -415,9 +415,8 @@ struct SidePanel: View {
                             .font(.body)
                             .frame(width: 24, height: 22)
                     } else {
-                        Image(systemName: waypoint.kind.systemImage)
+                        waypoint.kind.listImage
                             .foregroundStyle(waypoint.hidden ? Color.gray : waypoint.kind.color)
-                            .font(.title3)
                             .frame(width: 24, height: 22)
                             .opacity(waypoint.hidden ? 0.6 : 1)
                     }
@@ -651,7 +650,11 @@ struct WaypointEditor: View {
                         label("Kind")
                         Picker("Kind", selection: model.binding(id, \.kind, default: .other)) {
                             ForEach(WaypointKind.allCases) { kind in
-                                Label(kind.title, systemImage: kind.systemImage).tag(kind)
+                                Label {
+                                    Text(kind.title)
+                                } icon: {
+                                    kind.image
+                                }.tag(kind)
                             }
                         }
                         .labelsHidden()

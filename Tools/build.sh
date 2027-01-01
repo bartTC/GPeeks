@@ -47,6 +47,7 @@ if [ "$APP" = GPeeksTest.app ]; then
 fi
 mkdir -p "$APP/Contents/Resources"
 cp -R Resources/. "$APP/Contents/Resources/"
+cp -R Shared/Icons/Waypoints "$APP/Contents/Resources/"
 # The icon: Assets.car for macOS 26 and later, AppIcon.icns for older systems. Info.plist names both.
 if xcrun --find actool >/dev/null 2>&1; then
     ICONS=$(mktemp -d)
@@ -76,6 +77,7 @@ if [ "$APP" = GPeeks.app ]; then
     done
     # The texts on the map are looked up in the bundle of the extension, not in that of the app.
     cp -R Resources/. "$EXT/Contents/Resources/"
+    cp -R Shared/Icons/Waypoints "$EXT/Contents/Resources/"
 fi
 if [ -n "$RELEASE" ]; then
     # What is published has its icon.

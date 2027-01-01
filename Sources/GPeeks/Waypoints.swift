@@ -29,24 +29,73 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         }
     }
 
-    var systemImage: String {
-        switch self {
-        case .food: return "fork.knife"
-        case .water: return "drop.fill"
-        case .shop: return "cart.fill"
-        case .toilet: return "toilet.fill"
-        case .lodging: return "bed.double.fill"
-        case .camping: return "tent.fill"
-        case .checkpoint: return "flag.checkered"
-        case .summit: return "mountain.2.fill"
-        case .danger: return "exclamationmark.triangle.fill"
-        case .parking: return "parkingsign"
-        case .ferry: return "ferry.fill"
-        case .transport: return "tram.fill"
-        case .fuel: return "fuelpump.fill"
-        case .other: return "mappin"
-        }
+    #if DEBUG
+        // SwiftPM tests run without the app bundle assembled by Tools/build.sh.
+        private static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Shared/Icons/Waypoints")
+    #else
+        private static let folder = Bundle.main.resourceURL!.appendingPathComponent("Waypoints")
+    #endif
+
+    /// One template per kind for menus, lists and the elevation profile.
+    private static let icons = Dictionary(
+        uniqueKeysWithValues: allCases.map { kind in
+            let image =
+                NSImage(contentsOf: folder.appendingPathComponent(kind.rawValue + ".svg"))
+                ?? NSImage(systemSymbolName: "mappin", accessibilityDescription: nil)!
+            image.size = NSSize(width: 16, height: 16)
+            image.isTemplate = true
+            return (kind, image)
+        })
+
+    var icon: NSImage { Self.icons[self]! }
+
+    var image: Image { Image(nsImage: icon).renderingMode(.template) }
+
+    private struct Adjustment: Decodable {
+        let size, x, y: CGFloat
     }
+
+    private static let adjustments: [String: Adjustment] = {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent("adjustments.json")) else { return [:] }
+        return (try? JSONDecoder().decode([String: Adjustment].self, from: data)) ?? [:]
+    }()
+
+    /// The shared offsets are measured down from the top. AppKit draws these images with Y increasing upwards.
+    func iconRect(in box: CGRect) -> CGRect {
+        guard let adjustment = Self.adjustments[rawValue] else { return box }
+        let inset = -adjustment.size / 2
+        return box.insetBy(dx: inset, dy: inset).offsetBy(dx: adjustment.x, dy: -adjustment.y)
+    }
+
+    private static func drawings(side: CGFloat, template: Bool) -> [WaypointKind: NSImage] {
+        Dictionary(
+            uniqueKeysWithValues: allCases.map { kind in
+                let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+                    let frame = kind.iconRect(in: rect)
+                    if template {
+                        kind.icon.draw(in: frame)
+                        return true
+                    }
+                    guard let context = NSGraphicsContext.current?.cgContext else { return false }
+                    // Isolate the mask so the white fill cannot cover the coloured disc underneath.
+                    context.beginTransparencyLayer(auxiliaryInfo: nil)
+                    kind.icon.draw(in: frame)
+                    NSColor.white.setFill()
+                    rect.fill(using: .sourceAtop)
+                    context.endTransparencyLayer()
+                    return true
+                }
+                image.isTemplate = template
+                return (kind, image)
+            })
+    }
+
+    private static let listIcons = drawings(side: 19, template: true)
+    private static let mapIcons = drawings(side: 14, template: false)
+
+    var listImage: Image { Image(nsImage: Self.listIcons[self]!).renderingMode(.template) }
+    var mapIcon: NSImage { Self.mapIcons[self]! }
 
     var nsColor: NSColor {
         switch self {

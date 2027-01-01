@@ -515,7 +515,11 @@ struct ElevationPanel: View {
                                     Button {
                                         model.addWaypointFromProfile(kind: kind)
                                     } label: {
-                                        Label(kind.title, systemImage: kind.systemImage)
+                                        Label {
+                                            Text(kind.title)
+                                        } icon: {
+                                            kind.image
+                                        }
                                     }
                                 }
                             }
@@ -1049,8 +1053,8 @@ struct ElevationPanel: View {
 
     /// A waypoint's symbol on its colour, as on the map.
     private func waypointIcon(_ waypoint: Waypoint) -> some View {
-        Image(systemName: waypoint.kind.systemImage)
-            .font(.system(size: 10, weight: .semibold))
+        waypoint.kind.image.resizable()
+            .frame(width: 14, height: 14)
             .foregroundStyle(.white)
             .frame(width: 19, height: 19)
             .background(waypoint.kind.color, in: Circle())
@@ -1080,7 +1084,7 @@ struct ElevationPanel: View {
         HStack(spacing: 4) {
             if (waypoint.stop ?? 0) > 0 {
                 HStack(spacing: 4) {
-                    Image(systemName: waypoint.kind.systemImage)
+                    waypoint.kind.image.resizable().frame(width: 14, height: 14)
                     if !stopInside { Text(stopText(waypoint)).monospacedDigit() }
                 }
                 .font(.caption.weight(.semibold))

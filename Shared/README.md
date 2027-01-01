@@ -36,6 +36,23 @@ The build watch paths are listed in the
 [website README](../Website/README.md#build-watch-paths) and
 [Companion README](../Companion/README.md#build-watch-paths).
 
+## Waypoint icons
+
+Edit the SVGs in [Icons/Waypoints](Icons/Waypoints/) to change the waypoint
+symbols in both apps. Name each file after its GPX kind, such as `water.svg`.
+Use a single path on a 24 × 24 grid with `currentColor` and the even-odd fill
+rule. Each app supplies the colour.
+
+Use [adjustments.json](Icons/Waypoints/adjustments.json) to fine-tune a drawing
+in the Mac sidebar and both maps. `size` adds to the width and height before
+centring. Positive `x` moves the drawing right and positive `y` moves it down.
+Values are in Mac points or CSS pixels. Omitted kinds use the full size with no
+offset.
+
+The Mac build copies these files into GPeeks and its Quick Look extension.
+Companion bundles the paths through the link in `src/lib/waypoint-icons` so the
+map and timeline can show them offline.
+
 ## Mac
 
 - `Mac/AppIcon.icon` is the Icon Composer document that `just mac build`

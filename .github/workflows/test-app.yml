@@ -68,6 +68,7 @@ on:
       - Just/Justfile.mac
       - Package.swift
       - Resources/**
+      - Shared/Icons/Waypoints/**
       - Shared/Mac/**
       - Sources/**
       - Tests/GPeeksTests/**

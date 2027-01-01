@@ -10,7 +10,7 @@ import {
   openTimelineWithoutTimes,
   useCompanion
 } from '../support/companion.ts';
-import { FIXTURES } from '../support/paths.ts';
+import { FIXTURES, ROOT } from '../support/paths.ts';
 
 const t = useCompanion();
 
@@ -559,6 +559,49 @@ test('map loads apple on demand and falls back offline', async () => {
   );
 });
 
+test('map glyphs are optically centred inside fixed 24 px markers', async () => {
+  await t.openRide('waypoints/all-kinds.gpx');
+  await t.showMapDialog(t.page);
+  const shapes = await t.page
+    .locator('.map-pin:not(.start-pin)')
+    .evaluateAll((pins) =>
+      Object.fromEntries(
+        pins.map((pin) => {
+          const disc = pin.querySelector('.pin-dot')!.getBoundingClientRect();
+          const svg = pin.querySelector('svg')!.getBoundingClientRect();
+          return [
+            pin.getAttribute('aria-label'),
+            [
+              disc.width,
+              disc.height,
+              svg.width,
+              svg.height,
+              svg.x + svg.width / 2 - disc.x - disc.width / 2,
+              svg.y + svg.height / 2 - disc.y - disc.height / 2
+            ]
+          ];
+        })
+      )
+    );
+  const standard = [24, 24, 17, 17, 0, 0];
+  expect(shapes).toEqual({
+    Food: standard,
+    Water: standard,
+    Camping: standard,
+    Parking: standard,
+    Ferry: standard,
+    Transport: standard,
+    Other: standard,
+    Fuel: [24, 24, 17, 17, 1, 0],
+    Checkpoint: [24, 24, 15, 15, 1, 0],
+    Lodging: [24, 24, 15, 15, 0, 0],
+    Shop: [24, 24, 16, 16, 0, 0],
+    Toilet: [24, 24, 16, 16, 0, 0],
+    Summit: [24, 24, 16, 16, 0, -1],
+    Danger: [24, 24, 17, 17, 0, -1]
+  });
+});
+
 test('timeline uses map motifs and keeps ride colours', async () => {
   const page = t.page;
   await t.mockRideLocation();
@@ -575,6 +618,15 @@ test('timeline uses map motifs and keeps ride colours', async () => {
     .locator('.map-pin:not(.start-pin)')
     .evaluateAll(shapes);
   expect(Object.keys(expected).length).toBe(14);
+  for (const [label, shape] of Object.entries(expected)) {
+    const file = path.join(
+      ROOT,
+      'Shared/Icons/Waypoints',
+      label.toLowerCase() + '.svg'
+    );
+    const svg = await readFile(file, 'utf8');
+    expect(svg, label).toContain(`d="${shape}"`);
+  }
   await page.getByRole('button', { name: 'Back to timeline' }).tap();
   await openTimelineWithoutTimes(page);
   const pins = page.locator('.waypoint:not(.endpoint) .waypoint-pin');

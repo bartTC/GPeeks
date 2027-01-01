@@ -177,7 +177,7 @@ struct StageTable: View {
     private func row(waypoint: Waypoint) -> some View {
         HStack(spacing: 0) {
             HStack(spacing: 7) {
-                Image(systemName: waypoint.kind.systemImage)
+                waypoint.kind.image
                     .foregroundStyle(waypoint.kind.color)
                     .frame(width: 20)
                 Text(waypoint.name).fontWeight(.medium)
@@ -266,7 +266,7 @@ struct StageTable: View {
         ]
         return HStack(spacing: 0) {
             HStack(spacing: 7) {
-                Image(systemName: stage.waypoint?.kind.systemImage ?? "flag.fill")
+                (stage.waypoint?.kind.image ?? Image(systemName: "flag.fill"))
                     .foregroundStyle(stage.waypoint?.kind.color ?? Color.primary)
                     .frame(width: 20)
                 Text(stage.waypoint?.name ?? L("Finish")).fontWeight(.medium)
