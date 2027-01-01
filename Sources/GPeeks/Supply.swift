@@ -470,7 +470,6 @@ struct SupplyPanel: View {
                         Text(Format.km(gap.upperBound - gap.lowerBound))
                     }
                     .fontWeight(.medium)
-                    Text(gapPlace(gap))
                 }
             }
             .monospacedDigit()
@@ -503,18 +502,5 @@ struct SupplyPanel: View {
         }
         .frame(height: 16)
         .accessibilityHidden(true)
-    }
-
-    /// Where the gap is, and with a start time when the athlete is in it.
-    private func gapPlace(_ gap: ClosedRange<Double>) -> String {
-        let units = Units.current
-        func number(_ metres: Double) -> String {
-            (metres / units.distance).formatted(.number.precision(.fractionLength(0)))
-        }
-        var text = units.distanceName + " " + number(gap.lowerBound) + "–" + number(gap.upperBound)
-        if let from = model.clockTime(at: gap.lowerBound), let to = model.clockTime(at: gap.upperBound) {
-            text += " · " + model.clock(from) + " – " + model.clock(to)
-        }
-        return text
     }
 }

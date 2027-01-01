@@ -47,8 +47,7 @@ and shelters all use Lodging. For example, a search for huts also counts
 existing Lodging waypoints, even if they are hotels. A waypoint off the track
 has no distance along it and does not count.
 
-With a start time GPeeks also shows the clock times at which the athlete reaches
-the two ends of the gap.
+The panel highlights the longest gap on the line of stops and shows its length.
 
 ## Open on arrival
 

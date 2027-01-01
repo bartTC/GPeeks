@@ -7,6 +7,8 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2027-01-01] Removed the kilometre and time range below the longest gap in the
+  supply panel.
 - [2027-01-01] Extended supply searches to 25 km from the track and replaced the
   300 m default with 500 m.
 - [2027-01-01] Centred supply flags and their new Mac popovers over the same
