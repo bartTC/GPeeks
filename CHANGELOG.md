@@ -11,7 +11,8 @@ the [skill](#skill) for assistants.
   borders for waypoints and dashed grey borders for supply suggestions.
 - [2027-01-01] Added Turnaround and Shelter as waypoint types, including
   shelters saved from supply suggestions.
-- [2027-01-01] Changed the waypoint icons to match Companion.
+- [2027-01-01] Matched the waypoint icons to Companion and framed them in
+  coloured circles in the sidebar.
 - [2027-01-01] Removed the kilometre and time range below the longest gap in the
   supply panel.
 - [2027-01-01] Extended supply searches to 25 km from the track and replaced the

@@ -70,33 +70,22 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         return box.insetBy(dx: inset, dy: inset).offsetBy(dx: adjustment.x, dy: -adjustment.y)
     }
 
-    private static func drawings(side: CGFloat, template: Bool) -> [WaypointKind: NSImage] {
-        Dictionary(
-            uniqueKeysWithValues: allCases.map { kind in
-                let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-                    let frame = kind.iconRect(in: rect)
-                    if template {
-                        kind.icon.draw(in: frame)
-                        return true
-                    }
-                    guard let context = NSGraphicsContext.current?.cgContext else { return false }
-                    // Isolate the mask so the tint only covers the symbol.
-                    context.beginTransparencyLayer(auxiliaryInfo: nil)
-                    kind.icon.draw(in: frame)
-                    kind.nsColor.setFill()
-                    rect.fill(using: .sourceAtop)
-                    context.endTransparencyLayer()
-                    return true
-                }
-                image.isTemplate = template
-                return (kind, image)
-            })
-    }
+    private static let mapIcons = Dictionary(
+        uniqueKeysWithValues: allCases.map { kind in
+            let image = NSImage(size: NSSize(width: 14, height: 14), flipped: false) { rect in
+                guard let context = NSGraphicsContext.current?.cgContext else { return false }
+                // Isolate the mask so the tint only covers the symbol.
+                context.beginTransparencyLayer(auxiliaryInfo: nil)
+                kind.icon.draw(in: kind.iconRect(in: rect))
+                kind.nsColor.setFill()
+                rect.fill(using: .sourceAtop)
+                context.endTransparencyLayer()
+                return true
+            }
+            return (kind, image)
+        })
 
-    private static let listIcons = drawings(side: 19, template: true)
-    private static let mapIcons = drawings(side: 14, template: false)
-
-    var listImage: Image { Image(nsImage: Self.listIcons[self]!).renderingMode(.template) }
+    var listImage: Image { Image(nsImage: mapIcon).renderingMode(.template) }
     var mapIcon: NSImage { Self.mapIcons[self]! }
 
     static let markerBackground = NSColor(Color(hex: 0x1C1C1E))

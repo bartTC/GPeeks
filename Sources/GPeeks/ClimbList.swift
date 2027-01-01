@@ -291,9 +291,8 @@ struct SidePanel: View {
             } label: {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: end == .start ? "play.fill" : "flag.fill")
-                        .foregroundStyle(end == .start ? Color.green : Color.primary)
-                        .font(.title3)
-                        .frame(width: 24, height: 22)
+                        .font(.system(size: 11, weight: .semibold))
+                        .waypointCircle(end == .start ? Color.green : Color(nsColor: MapFlag.text))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(end == .start ? "Start" : "Finish").fontWeight(.semibold)
                             .font(.body)
@@ -411,14 +410,11 @@ struct SidePanel: View {
                     // Under the mouse the symbol turns into the eye that hides the waypoint or shows it again.
                     if model.hoveredWaypointIcon == waypoint.id {
                         Image(systemName: waypoint.hidden ? "eye.slash" : "eye")
-                            .foregroundStyle(Color.primary)
-                            .font(.body)
-                            .frame(width: 24, height: 22)
+                            .font(.system(size: 11))
+                            .waypointCircle(Color(nsColor: MapFlag.text))
                     } else {
                         waypoint.kind.listImage
-                            .foregroundStyle(waypoint.hidden ? Color.gray : waypoint.kind.color)
-                            .frame(width: 24, height: 22)
-                            .opacity(waypoint.hidden ? 0.6 : 1)
+                            .waypointCircle(waypoint.hidden ? Color.gray : waypoint.kind.color)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -1004,6 +1000,16 @@ private struct StayingPopover<Content: View>: NSViewRepresentable {
 }
 
 extension View {
+    fileprivate func waypointCircle(_ color: Color) -> some View {
+        self
+            .foregroundStyle(color)
+            .frame(width: 27, height: 27)
+            .background(Color(nsColor: WaypointKind.markerBackground), in: Circle())
+            .overlay(Circle().strokeBorder(color, lineWidth: 1.5))
+            // Keep the text column and the overlaid hide button aligned with the other rows.
+            .frame(width: 24, height: 22)
+    }
+
     /// Layout of a list row: first line as given, further lines small and grey.
     fileprivate func rowStyle(selected: Bool) -> some View {
         self

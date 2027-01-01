@@ -1,40 +1,33 @@
 import AppKit
+import SwiftUI
 import Testing
 
 @testable import GPeeks
 
 extension AllTests {
     @MainActor @Suite struct WaypointIconTests {
-        @Test func mapAndSidebarUseTheSameOpticalCorrections() {
-            let map = CGRect(x: 0, y: 0, width: 14, height: 14)
-            let list = CGRect(x: 0, y: 0, width: 19, height: 19)
+        @Test func sidebarGlyphsFitTheSameFourteenPointBoxAsMapGlyphs() {
             for kind in WaypointKind.allCases {
-                let expected: (CGRect, CGRect)
+                let view = NSHostingView(rootView: kind.listImage)
+                #expect(view.fittingSize == NSSize(width: 14, height: 14), "\(kind)")
+            }
+        }
+
+        @Test func mapAndSidebarUseTheSameOpticalCorrections() {
+            let box = CGRect(x: 0, y: 0, width: 14, height: 14)
+            for kind in WaypointKind.allCases {
+                let expected: CGRect
                 switch kind {
-                case .fuel:
-                    expected = (CGRect(x: 1, y: 0, width: 14, height: 14), CGRect(x: 1, y: 0, width: 19, height: 19))
-                case .checkpoint:
-                    expected = (CGRect(x: 2, y: 1, width: 12, height: 12), CGRect(x: 2, y: 1, width: 17, height: 17))
-                case .lodging:
-                    expected = (CGRect(x: 1, y: 1, width: 12, height: 12), CGRect(x: 1, y: 1, width: 17, height: 17))
-                case .shop, .toilet:
-                    expected = (
-                        CGRect(x: 0.5, y: 0.5, width: 13, height: 13), CGRect(x: 0.5, y: 0.5, width: 18, height: 18)
-                    )
-                case .shelter:
-                    expected = (
-                        CGRect(x: -0.5, y: 0.5, width: 13, height: 13), CGRect(x: -0.5, y: 0.5, width: 18, height: 18)
-                    )
-                case .summit:
-                    expected = (
-                        CGRect(x: 0.5, y: 1.5, width: 13, height: 13), CGRect(x: 0.5, y: 1.5, width: 18, height: 18)
-                    )
-                case .danger:
-                    expected = (CGRect(x: 0, y: 1, width: 14, height: 14), CGRect(x: 0, y: 1, width: 19, height: 19))
-                default: expected = (map, list)
+                case .fuel: expected = CGRect(x: 1, y: 0, width: 14, height: 14)
+                case .checkpoint: expected = CGRect(x: 2, y: 1, width: 12, height: 12)
+                case .lodging: expected = CGRect(x: 1, y: 1, width: 12, height: 12)
+                case .shop, .toilet: expected = CGRect(x: 0.5, y: 0.5, width: 13, height: 13)
+                case .shelter: expected = CGRect(x: -0.5, y: 0.5, width: 13, height: 13)
+                case .summit: expected = CGRect(x: 0.5, y: 1.5, width: 13, height: 13)
+                case .danger: expected = CGRect(x: 0, y: 1, width: 14, height: 14)
+                default: expected = box
                 }
-                #expect(kind.iconRect(in: map) == expected.0)
-                #expect(kind.iconRect(in: list) == expected.1)
+                #expect(kind.iconRect(in: box) == expected)
             }
         }
 
