@@ -126,6 +126,18 @@ _mac_quicklook file: _mac_build
     #!/bin/sh
     set -eu
     extension="{{ app }}/Contents/PlugIns/QuickLook.appex"
+    # Quick Look falls back to the plain preview while LaunchServices still lists a copy of
+    # GPeeks that is gone from disk, such as the build of a removed worktree.
+    lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+    "$lsregister" -dump \
+        | sed -n -E 's|^path: +(/.*/GPeeks(Test)?\.app) \(0x[0-9a-f]+\)$|\1|p' \
+        | sort -u \
+        | while IFS= read -r copy; do
+            if [ ! -e "$copy" ]; then
+                "$lsregister" -u "$copy"
+                echo "No longer registered: $copy"
+            fi
+        done
     # After a rebuild, the first pluginkit -a only drops the record of the build before.
     for attempt in 1 2 3; do
         pluginkit -a "$extension"

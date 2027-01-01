@@ -553,7 +553,10 @@ English, to be translated.
 : Builds `GPeeks.app`, registers its Quick Look extension with macOS and shows
 the preview of the file, as the Finder does at the space bar. macOS uses one
 copy of the extension, so previews in the Finder come from this build until
-another copy of GPeeks is registered.
+another copy of GPeeks is registered. Copies that are gone from disk, such as
+the build of a removed worktree, are taken out of the LaunchServices database
+first and named: while one is listed, Quick Look shows the plain preview. A
+Finder that still shows the plain preview afterwards needs `killall Finder`.
 
 `just gpx open <name>`
 
