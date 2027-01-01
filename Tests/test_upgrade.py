@@ -172,7 +172,7 @@ def test_major_versions_in_tools_and_workflows_are_raised() -> None:
     )
     versions = {
         ("pypi", "pytest"): "10.1.0",
-        ("action", "actions/checkout"): "6",
+        ("action", "actions/checkout"): "v6",
         ("npm", "rust-just"): "1.60.0",
     }
     new, changes = TOOL["raise_pins"](text, lambda kind, name: versions[kind, name])
@@ -185,6 +185,42 @@ def test_major_versions_in_tools_and_workflows_are_raised() -> None:
         ("pytest", ">=9.2,<10", ">=10.1,<11"),
         ("actions/checkout", "v5", "v6"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("tags", "expected"),
+    [
+        # v6 is published beside its exact versions.
+        (("v5", "v5.0.1", "v6", "v6.0.0", "v6.1.0"), "v6"),
+        # Majors 8 to 10 have exact tags only, as astral-sh/setup-uv publishes them.
+        (("v7", "v7.6.0", "v8.0.0", "v9.0.0", "v10.4.1", "v10.4.2"), "v10.4.2"),
+        # By number: 10 is after 9, and 4.10 after 4.9.
+        (("v9.0.0", "v10.4.9", "v10.4.10"), "v10.4.10"),
+    ],
+)
+def test_an_action_is_named_by_a_tag_that_its_repository_has(
+    tags: tuple[str, ...], expected: str
+) -> None:
+    """Give the newest major tag, or the newest exact tag where that major has none."""
+    answer = "".join(f"abc\trefs/tags/{tag}\n" for tag in tags)
+    with patch.dict(TOOL["newest_of"].__globals__, run=lambda *_command: answer):
+        assert TOOL["newest_of"]("action", "astral-sh/setup-uv") == expected
+
+
+@pytest.mark.parametrize("old", ["v7", "v10", "v8.3.2"])
+def test_an_action_without_a_major_tag_gets_its_exact_version(old: str) -> None:
+    """Write v10.4.2 over a major tag and over an older exact tag."""
+    new, changes = TOOL["raise_pins"](
+        f"- uses: astral-sh/setup-uv@{old}\n", lambda _kind, _name: "v10.4.2"
+    )
+    assert new == "- uses: astral-sh/setup-uv@v10.4.2\n"
+    assert changes == [("astral-sh/setup-uv", old, "v10.4.2")]
+
+
+def test_an_action_at_its_newest_tag_stays() -> None:
+    """Leave v10.4.2 and report no change."""
+    text = "- uses: astral-sh/setup-uv@v10.4.2\n"
+    assert TOOL["raise_pins"](text, lambda _kind, _name: "v10.4.2") == (text, [])
 
 
 def test_a_range_that_holds_the_newest_version_stays() -> None:

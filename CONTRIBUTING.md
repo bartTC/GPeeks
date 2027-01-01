@@ -684,11 +684,13 @@ frontmatter, on articles in a temporary folder (`Tests/test_reviews.py`).
 
 : Raises every version the repository names (`Tools/upgrade.py`): the packages
 in `Website/package.json` and `Companion/package.json`, which it also installs,
-the hooks in `.pre-commit-config.yaml` with their Oxfmt, and the major versions
-that the tools and workflows name for a package of `uv` or npm and for an
-action. The report lists each version before and after, the packages that are
-held back with the reason (`HELD` in the tool) and what `npm audit` finds.
-Nothing is committed: run `just test` and commit what holds.
+the hooks in `.pre-commit-config.yaml` with their Oxfmt, and the versions that
+the tools and workflows name: the major version of a package of `uv` or npm, and
+the tag of an action. That is the major tag such as `v7`, or the exact one such
+as `v10.4.2` for an action that publishes no major tag. The report lists each
+version before and after, the packages that are held back with the reason
+(`HELD` in the tool) and what `npm audit` finds. Nothing is committed: run
+`just test` and commit what holds.
 
 `just repo test upgrade`
 

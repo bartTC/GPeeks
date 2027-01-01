@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       # The npm wrapper returns the Fish setup script instead of completion candidates.
       - run: uv tool install 'rust-just>=1.60,<2'
       - run: uv tool install just-more

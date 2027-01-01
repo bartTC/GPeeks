@@ -8,8 +8,9 @@ Raise every version that the repository names, and report what was raised.
 
 upgrade.py   first sets every package in Website/package.json and Companion/package.json to its
              newest version and installs it. Then come the other places: the hooks of
-             .pre-commit-config.yaml and the oxfmt that its formatter hooks install, and the major
-             versions that the tools and workflows name for a package of uv, of npm or an action.
+             .pre-commit-config.yaml and the oxfmt that its formatter hooks install, and the versions
+             that the tools and workflows name: the major one of a package of uv or of npm, and
+             the tag of an action, which is its major tag where the action has one.
              Last it prints each version before and after, the packages in HELD with the reason
              they stay, and what npm audit still finds. It commits nothing: just test says whether
              the new versions hold.
@@ -52,8 +53,8 @@ OXFMT = re.compile(r"(oxfmt@)(\d[\w.-]*)")
 # pytest>=9.2,<10 as uv reads it: the package, the lowest version and the first major one left out.
 PYTHON_RANGE = re.compile(r"([A-Za-z][\w-]*)>=([\d.]+),<(\d+)")
 NPM_MAJOR = re.compile(r"(npm install --global ([\w-]+)@)(\d+)\b")
-ACTION = re.compile(r"(uses: ([\w-]+/[\w-]+)@v)(\d+)\b")
-MAJOR_TAG = re.compile(r"refs/tags/v(\d+)(?:\.\d+)*$", re.MULTILINE)
+ACTION = re.compile(r"(uses: ([\w-]+/[\w-]+)@)(v\d+(?:\.\d+)*)")
+VERSION_TAG = re.compile(r"refs/tags/(v\d+(?:\.\d+)*)$", re.MULTILINE)
 
 Change = tuple[str, str, str]
 LEVELS = ("critical", "high", "moderate", "low")
@@ -183,20 +184,34 @@ def upgrade_hooks() -> list[Change]:
     return changes
 
 
+def numbers(tag: str) -> tuple[int, ...]:
+    """Give v10.4.2 as (10, 4, 2), which sorts by number."""
+    return tuple(int(number) for number in tag.lstrip("v").split("."))
+
+
+def newest_tag(tags: list[str]) -> str:
+    """Give the tag to name an action by: its newest major tag, or else its newest exact one."""
+    exact = max(tags, key=numbers)
+    # Not every action moves a tag such as v10 along with its releases:
+    # astral-sh/setup-uv publishes exact tags only from version 8 on.
+    moving = f"v{major(exact)}"
+    return moving if moving in tags else exact
+
+
 def newest_of(kind: str, name: str) -> str:
-    """Ask PyPI, npm or GitHub for the newest version of a package, or major tag of an action."""
+    """Ask PyPI, npm or GitHub for the newest version of a package, or tag of an action."""
     if kind == "pypi":
         return fetch(f"https://pypi.org/pypi/{name}/json")["info"]["version"]
     if kind == "npm":
         return newest(name)
     tags = run("git", "ls-remote", "--tags", f"https://github.com/{name}")
-    return str(max(int(number) for number in MAJOR_TAG.findall(tags)))
+    return newest_tag(VERSION_TAG.findall(tags))
 
 
 def raise_pins(
     text: str, latest: Callable[[str, str], str]
 ) -> tuple[str, list[Change]]:
-    """Set each major version that a text names to the newest one; give the text and the changes."""
+    """Set each version that a text names to the newest one; give the text and the changes."""
     changes = []
 
     def python_range(found: re.Match[str]) -> str:
@@ -209,20 +224,25 @@ def raise_pins(
         changes.append((name, f">={lowest},<{limit}", new))
         return f"{name}{new}"
 
-    def tag(kind: str, prefix: str) -> Callable[[re.Match[str]], str]:
-        def raised(found: re.Match[str]) -> str:
-            start, name, old = found.groups()
-            new = major(latest(kind, name))
-            if new <= int(old):
-                return found.group(0)
-            changes.append((name, f"{prefix}{old}", f"{prefix}{new}"))
-            return f"{start}{new}"
+    def npm_major(found: re.Match[str]) -> str:
+        start, name, old = found.groups()
+        new = major(latest("npm", name))
+        if new <= int(old):
+            return found.group(0)
+        changes.append((name, old, str(new)))
+        return f"{start}{new}"
 
-        return raised
+    def action(found: re.Match[str]) -> str:
+        start, name, old = found.groups()
+        new = latest("action", name)
+        if new == old:
+            return found.group(0)
+        changes.append((name, old, new))
+        return f"{start}{new}"
 
     text = PYTHON_RANGE.sub(python_range, text)
-    text = NPM_MAJOR.sub(tag("npm", ""), text)
-    text = ACTION.sub(tag("action", "v"), text)
+    text = NPM_MAJOR.sub(npm_major, text)
+    text = ACTION.sub(action, text)
     return text, changes
 
 
