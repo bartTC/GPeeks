@@ -284,15 +284,24 @@ test('the route changes when the agent starts explaining the edits', async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
+	// A page clock steps through the conversation: typing the question takes
+	// some 160 timers, which GitHub's Linux runners stretch to about 20 s.
+	await page.clock.install();
 	await page.goto('/features/#mcp');
 	const pair = page.locator('#mcp');
 	const images = pair.locator('img');
 	await expect(images).toHaveCount(2);
 	const [before, after] = await images.all();
 	const thinking = pair.getByText('Thinking…', { exact: true });
-	await expect(thinking).toBeVisible({ timeout: 20000 });
+	// Steps shorter than the 2.4 s of thinking cannot jump over it. The retries
+	// also cover the wait for the window to be seen, which no clock advances.
+	await expect(async () => {
+		await page.clock.runFor(1000);
+		await expect(thinking).toBeVisible({ timeout: 1 });
+	}).toPass({ intervals: [100], timeout: 20000 });
 	await expect(before).toBeVisible();
 	await expect(after).toBeHidden();
+	await page.clock.runFor(2400);
 	await expect(thinking).toBeHidden();
 	expect(await after.isVisible()).toBe(true);
 	expect(await before.isVisible()).toBe(false);
