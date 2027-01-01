@@ -360,6 +360,10 @@ enum SupplySettings {
     }
 
     static var reach: Double { selectedReach(UserDefaults.standard.double(forKey: reachKey)) }
+
+    static func reachLabel(_ metres: Double) -> String {
+        metres < 1000 ? Format.metres(metres) : Format.km(metres, digits: Units.current == .metric ? 0 : 1)
+    }
     static var shown: Bool { UserDefaults.standard.bool(forKey: showKey) }
 }
 
@@ -397,9 +401,7 @@ struct SupplyPanel: View {
 
     var body: some View {
         Group {
-            // Without the map data no place can be suggested and no setting has an effect:
-            // getting it is all there is to do, and takes the whole panel.
-            if model.supplyState != .idle {
+            if model.supplyState != .idle && model.availableSupplyReach == nil {
                 MapDataStatus()
             } else {
                 form
@@ -460,14 +462,15 @@ struct SupplyPanel: View {
                     )
                 ) {
                     ForEach(SupplyLoader.reachChoices, id: \.self) { metres in
-                        Text(
-                            metres < 1000
-                                ? Format.metres(metres) : Format.km(metres, digits: Units.current == .metric ? 0 : 1)
-                        ).tag(metres)
+                        Text(SupplySettings.reachLabel(metres)).tag(metres)
                     }
                 }
                 Divider()
-                found
+                if model.supplyState == .idle {
+                    found
+                } else {
+                    MapDataStatus()
+                }
             }
         }
     }

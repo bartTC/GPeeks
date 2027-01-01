@@ -211,6 +211,7 @@ extension AllTests {
             await model.supplyTask?.value
             #expect(await lookups.downloads == [false])
             #expect(model.supplyState == .needsData("Region", 500))
+            #expect(model.availableSupplyReach == nil)
             #expect(model.showsMapDataOnMap)
             // With the panel open the question stands there, and not on the map as well.
             model.showSupplyPanel = true
@@ -222,6 +223,42 @@ extension AllTests {
             #expect(!setting.shown)
             #expect(model.supplyState == .idle)
             #expect(!model.showsMapDataOnMap)
+        }
+
+        @Test func decliningExtraMapDataReturnsToTheCachedDistance() async throws {
+            let defaults = UserDefaults.standard
+            let original = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+            defer { defaults.setVolatileDomain(original, forName: UserDefaults.argumentDomain) }
+            func choose(_ metres: Double) {
+                var settings = original
+                settings[SupplySettings.kindsKey] = "water"
+                settings[SupplySettings.reachKey] = metres
+                defaults.setVolatileDomain(settings, forName: UserDefaults.argumentDomain)
+            }
+            choose(5000)
+            let lookups = Lookups()
+            let model = try opened(lookups: lookups)
+            defer { model.closeFile() }
+            model.cachedSupply = { _ in SupplyLoader.Cache(places: [Self.place], reach: 5000) }
+            model.setSupplyReach = choose
+            setting.shown = true
+            model.showSupplyPanel = true
+            try #require(model.shownSupply.count == 1)
+
+            choose(10_000)
+            model.updateSupply()
+            await model.supplyTask?.value
+            try #require(model.supplyState == .needsData("Region", 500))
+            #expect(model.shownSupply.isEmpty)
+            #expect(model.availableSupplyReach == 5000)
+
+            model.declineMapData()
+            #expect(setting.shown)
+            #expect(model.showSupplyPanel)
+            #expect(SupplySettings.reach == 5000)
+            #expect(model.supplyState == .idle)
+            #expect(model.shownSupply.count == 1)
+            #expect(await lookups.downloads == [false])
         }
 
         @Test func noToTheSurfacesQuestionSwitchesTheSurfaceOff() async throws {

@@ -410,15 +410,24 @@ struct MapDataStatus: View {
         switch model.mapDataState {
         case .needsData(let names, let bytes):
             let needed = MapDataStatus.needed(names: names, bytes: bytes)
+            let fallback = model.availableSupplyReach.map(SupplySettings.reachLabel)
             VStack(alignment: .leading, spacing: 8) {
-                Text(String(format: L("Map data needed: %@"), needed.summary))
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    fallback == nil
+                        ? String(format: L("Map data needed: %@"), needed.summary)
+                        : String(
+                            format: L("Map data needed for %@: %@"), SupplySettings.reachLabel(SupplySettings.reach),
+                            needed.summary)
+                )
+                .fixedSize(horizontal: false, vertical: true)
                 if let list = needed.list {
                     Text(list).font(.caption).fixedSize(horizontal: false, vertical: true)
                 }
                 HStack {
                     Button("Download") { model.fetchMapData(download: true) }
-                    Button("Not Now") { model.declineMapData() }
+                    Button(fallback.map { String(format: L("Use %@"), $0) } ?? L("Not Now")) {
+                        model.declineMapData()
+                    }
                 }
             }
         case .loading:

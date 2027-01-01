@@ -13,8 +13,8 @@ the [skill](#skill) for assistants.
   shelters saved from supply suggestions.
 - [2027-01-01] Matched the waypoint icons to Companion and framed them in
   coloured circles in the sidebar.
-- [2027-01-01] Changed the supply panel to ask only for the missing map data
-  until it is on the Mac.
+- [2027-01-01] Changed the supply panel to ask for missing map data and offer a
+  shorter search when a wider one needs another region.
 - [2027-01-01] Removed the kilometre and time range below the longest gap in the
   supply panel.
 - [2027-01-01] Extended supply searches to 25 km from the track and replaced the

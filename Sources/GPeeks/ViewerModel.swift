@@ -1440,6 +1440,7 @@ final class ViewerModel: ObservableObject {
     var storeSupply = SupplyLoader.store
     var supplyShown: () -> Bool = { SupplySettings.shown }
     var showSupply: (Bool) -> Void = { UserDefaults.standard.set($0, forKey: SupplySettings.showKey) }
+    var setSupplyReach: (Double) -> Void = { UserDefaults.standard.set($0, forKey: SupplySettings.reachKey) }
 
     private func resetSupply() {
         supplyTask?.cancel()
@@ -1675,11 +1676,21 @@ final class ViewerModel: ObservableObject {
         }
     }
 
-    /// The answer no to the question for a download: whatever waits for the map data is
-    /// switched off, the surface and the suggestions alike, and the supply's panel closes.
-    /// Both ask with the same words for the same files, so one no answers both.
+    /// A shorter search can avoid a download only when the surface doesn't need it too.
+    var availableSupplyReach: Double? {
+        guard case .needsData = supplyState, supplyShown(), !showsSurface || surfaceState == .idle,
+            let supplyCache, !supplyCache.covers(SupplySettings.reach)
+        else { return nil }
+        return SupplyLoader.reachChoices.last(where: supplyCache.covers)
+    }
+
     func declineMapData() {
         guard case .needsData = mapDataState else { return }
+        if let reach = availableSupplyReach {
+            setSupplyReach(reach)
+            updateSupply()
+            return
+        }
         if showsSurface, surfaceState != .idle { showSurface(false) }
         if case .needsData = supplyState {
             if supplyShown() { showSupply(false) }
