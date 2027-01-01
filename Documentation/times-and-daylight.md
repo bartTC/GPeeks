@@ -124,8 +124,8 @@ stage. The last stage ends at the finish.
 - **By its kind**, a stage ends at a checkpoint, at food, at lodging, at
   camping, at a ferry and at transport (a train, a bus, a cable car): where the
   athlete has to be by some time, eats, sleeps or waits for a departure. Water,
-  shop, toilet, summit, danger, parking, gas station and other waypoints are on
-  the way.
+  shop, toilet, shelter, turnaround, summit, danger, parking, gas station and
+  other waypoints are on the way.
 - **By hand**, any waypoint can be set to end a stage, or not to.
 - A hidden waypoint ends none, and neither does one off the track.
 - A stage is at least 50 m long: a checkpoint at the start, or two at the same

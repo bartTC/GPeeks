@@ -18,7 +18,12 @@ const symbols: [string, string[]][] = [
   ],
   ['danger', ['danger', 'caution', 'alert', 'warning', 'hazard', 'gefahr']],
   ['camping', ['camp', 'zelt']],
-  ['lodging', ['lodging', 'hotel', 'shelter', 'unterkunft']],
+  ['shelter', ['shelter', 'unterstand', 'schutzhütte']],
+  [
+    'turnaround',
+    ['turnaround', 'turn around', 'u turn', 'uturn', 'wendepunkt']
+  ],
+  ['lodging', ['lodging', 'hotel', 'unterkunft']],
   ['parking', ['parking', 'parkplatz']],
   ['ferry', ['ferry', 'fähre']],
   [

@@ -32,12 +32,13 @@ Keep both scripts together with `compatibility.py` and `manifest.json`. Check
 the file with `set_settings.py route.gpx` before using its plan. With no changes
 requested this reads the file without saving it.
 
-Both scripts support reader and writer levels 1 and 2. They accept ordinary GPX
-and older plans without a declaration. Each edit writes one
+Both scripts support reader levels 1 and 2 and writer levels 1 to 3. They accept
+ordinary GPX and older plans without a declaration. Each edit writes one
 `gpeeks:compatibility` element in `metadata/extensions` with its own local
 namespace `urn:gpeeks:compatibility:1` and the skill version in `createdWith`.
-Adding a waypoint by `km` requires `minReader="2"` and `minWriter="2"`. Other
-edits keep existing requirements or use level 1 for an undeclared file.
+Adding a waypoint by `km` requires at least level 2 for both reading and
+writing. Adding a `shelter` or `turnaround` requires writer level 3, even when
+hidden. Keep the highest requirement for each level.
 
 If the reader level is too high, stop and explain that the skill needs an
 update. If only the writer level is too high, the plan can still be inspected.
@@ -170,7 +171,9 @@ Working rules:
 | `water`      | tap, fountain, cemetery          | Water                  | Water                  |
 | `shop`       | supermarket, shop                | Food                   | Convenience Store      |
 | `toilet`     | toilet                           | Generic                | Restroom               |
-| `lodging`    | hotel, shelter, place to sleep   | Lodging                | Lodging                |
+| `lodging`    | hotel, hut, place to sleep       | Lodging                | Lodging                |
+| `shelter`    | covered place to rest            | Generic                | Shelter                |
+| `turnaround` | where the route doubles back     | Generic                | Turnaround             |
 | `camping`    | campsite                         | Camping                | Campground             |
 | `checkpoint` | control, checkpoint              | Generic                | Control                |
 | `summit`     | pass, summit                     | Summit                 | Summit                 |
@@ -218,7 +221,8 @@ stamp at the bar</desc>
   - `stop`: whole minutes.
   - `stage`: `"true"` or `"false"`: whether a stage ends at the waypoint in
     GPeeks' table of stages. Left out when the kind decides: `checkpoint`,
-    `food` and `lodging` end a stage, the other kinds do not. Devices ignore it.
+    `food`, `lodging`, `camping`, `ferry` and `transport` end a stage. Devices
+    ignore it.
   - `desc`: always write the original note, without device-specific text. Write
     `desc=""` for an empty note. Read `<desc>` only if the attribute is absent.
     An empty attribute keeps the note empty.

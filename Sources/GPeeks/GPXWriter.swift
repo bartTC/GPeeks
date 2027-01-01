@@ -531,8 +531,7 @@ enum GPXWriter {
         if let surface {
             text = Self.text(text, own: "surface", elements: surface.elements)
         }
-        let level = waypoints.contains { $0.selectedDistance != nil } ? 2 : 1
-        text = Self.text(text, own: "compatibility", elements: [GPXCompatibility.element(level: level)])
+        text = Self.text(text, own: "compatibility", elements: [GPXCompatibility.element(for: waypoints)])
         // Only actual top-level waypoints are replaced. Commented examples stay byte-for-byte.
         let existing = XMLText.elements(in: text, path: ["gpx", "wpt"])
         let originals = existing.map { String(text[$0.range]) }

@@ -28,6 +28,36 @@ async function apply() {
   await expect(editor).toBeHidden();
 }
 
+test('turnaround and shelter edits survive a reload', async () => {
+  const { page } = t;
+  await t.openRide(route);
+  for (const kind of ['turnaround', 'shelter']) {
+    await page.locator('#ride-points').tap();
+    await page
+      .locator('#map-list')
+      .getByRole('button', { name: 'CP1 easy' })
+      .tap();
+    await edit(kind === 'turnaround');
+    const type = page.getByRole('combobox', { name: 'Type', exact: true });
+    await type.selectOption(kind);
+    await apply();
+    await page.reload();
+    await t.expectRide(page, 'cutoffs-and-stops.gpx');
+    await page.locator('#ride-points').tap();
+    await page
+      .locator('#map-list')
+      .getByRole('button', { name: 'CP1 easy' })
+      .tap();
+    const label = page.locator('#point-kind');
+    await expect(label).toBeVisible();
+    await expect(label).toContainText(
+      kind === 'turnaround' ? 'Turnaround' : 'Shelter'
+    );
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('a waypoint edit updates the timeline, list and map but not the GPX', async () => {
   const { page } = t;
   await page.setViewportSize({ width: 320, height: 568 });

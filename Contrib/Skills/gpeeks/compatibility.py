@@ -21,7 +21,8 @@ PLAN = "urn:gpeeks:gpx:1"
 NAMES = (["gpx", "metadata", "name"], ["gpx", "trk", "name"], ["gpx", "rte", "name"])
 # The declaration of GPeeks goes into the extensions of the metadata.
 EXTENSIONS_PATH = ["gpx", "metadata", "extensions"]
-READER = WRITER = 2
+READER = 2
+WRITER = 3
 OPENING = re.compile(rb"""<(?:[^"'>]|"[^"]*"|'[^']*')*>""")
 
 
@@ -142,14 +143,15 @@ class Metadata:
         if self.writer > WRITER:
             sys.exit("This file requires a newer GPeeks skill to save changes.")
 
-    def for_edit(self, selected: bool = False) -> str:
+    def for_edit(self, selected: bool = False, min_writer: int = 1) -> str:
         """
         Return the text with the declaration of this edit, and with the title of the route in GPeeks' own element if it is not there yet.
 
         A device can cut the <name>, which is why the title is repeated there.
         """
         self.require_writer()
-        reader, writer = (2, 2) if selected else (self.reader, self.writer)
+        reader = 2 if selected else self.reader
+        writer = max(self.writer, min_writer, 2 if selected else 1)
         version = json.loads(Path(__file__).with_name("manifest.json").read_text())[
             "version"
         ]

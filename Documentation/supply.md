@@ -42,10 +42,10 @@ The longest gap is the longest part of the track without a place of the chosen
 kinds. The start and the finish are its ends. The suggestions on show count:
 those of the chosen kinds within reach and outside the area around a waypoint.
 The file's own waypoints count when their type matches a selected category.
-Campsites and caravan sites both use the Camping waypoint type. Lodging, huts
-and shelters all use Lodging. For example, a search for huts also counts
-existing Lodging waypoints, even if they are hotels. A waypoint off the track
-has no distance along it and does not count.
+Campsites and caravan sites both use the Camping waypoint type. Shelters use
+Shelter. Huts use Lodging, so a search for huts also counts existing Lodging
+waypoints, even if they are hotels. A waypoint off the track has no distance
+along it and does not count.
 
 The panel highlights the longest gap on the line of stops and shows its length.
 

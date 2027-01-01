@@ -12,7 +12,8 @@ enum SupplyKind: String, CaseIterable, Identifiable, Codable {
         case .water: .water
         case .shop: .shop
         case .food: .food
-        case .lodging, .hut, .shelter: .lodging
+        case .lodging, .hut: .lodging
+        case .shelter: .shelter
         case .camping, .caravan: .camping
         case .fuel: .fuel
         case .toilet: .toilet
@@ -24,7 +25,6 @@ enum SupplyKind: String, CaseIterable, Identifiable, Codable {
         case .camping: L("Campsite")
         case .caravan: L("Caravan Site")
         case .hut: L("Hut")
-        case .shelter: L("Shelter")
         default: waypoint.title
         }
     }
@@ -36,7 +36,6 @@ enum SupplyKind: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .caravan: symbol = "car.side.fill"
         case .hut: symbol = "house.fill"
-        case .shelter: symbol = "house.lodge.fill"
         default: return nil
         }
         return NSImage(systemSymbolName: symbol, accessibilityDescription: nil)

@@ -81,7 +81,7 @@ extension AllTests {
             let ends: [WaypointKind: Bool] = [
                 .checkpoint: true, .food: true, .lodging: true, .camping: true, .ferry: true, .transport: true,
                 .water: false, .shop: false, .toilet: false, .summit: false, .danger: false,
-                .parking: false, .fuel: false, .other: false,
+                .parking: false, .fuel: false, .other: false, .turnaround: false, .shelter: false,
             ]
             #expect(Set(ends.keys) == Set(WaypointKind.allCases))
             for kind in WaypointKind.allCases {

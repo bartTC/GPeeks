@@ -18,7 +18,9 @@ enum WaypointMapping {
         (.checkpoint, ["control", "checkpoint", "kontroll", "aid station", "first aid", "assistance"]),
         (.danger, ["danger", "caution", "alert", "warning", "hazard", "gefahr"]),
         (.camping, ["camp", "zelt"]),
-        (.lodging, ["lodging", "hotel", "shelter", "unterkunft"]),
+        (.shelter, ["shelter", "unterstand", "schutzhütte"]),
+        (.turnaround, ["turnaround", "turn around", "u turn", "uturn", "wendepunkt"]),
+        (.lodging, ["lodging", "hotel", "unterkunft"]),
         (.parking, ["parking", "parkplatz"]),
         (.ferry, ["ferry", "fähre"]),
         // Any other means of transport the route takes: train, bus, cable car.

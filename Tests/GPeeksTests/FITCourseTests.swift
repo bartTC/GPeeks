@@ -299,15 +299,13 @@ extension AllTests {
             #expect(file == nil)
         }
 
-        /// The types a course exported by Garmin Connect had for the waypoints of each kind
-        /// (Documentation/garmin-edge.md): Store 48, Toilet 39, Campsite 27, Checkpoint 35 and
-        /// Lodging 93 beside the five that a GPX import knows, Transport 51 for a ferry too, and
-        /// Generic 0 where the course has no type.
+        /// Use the FIT profile for U-Turn and Shelter and the Garmin Connect exports
+        /// in Documentation/garmin-edge.md for the other types.
         @Test func everyKindHasACoursePointTypeForTheEdge() throws {
             let types = try #require(DeviceProfile.garminEdge1050.fitTypes)
             let numbers: [WaypointKind: UInt8] = [
                 .food: 4, .water: 3, .shop: 48, .toilet: 39, .lodging: 93, .camping: 27, .checkpoint: 35, .summit: 1,
-                .danger: 5, .parking: 0, .ferry: 51, .transport: 51, .fuel: 0, .other: 0,
+                .danger: 5, .parking: 0, .ferry: 51, .transport: 51, .fuel: 0, .other: 0, .turnaround: 23, .shelter: 36,
             ]
             for kind in WaypointKind.allCases {
                 #expect(types[kind]?.rawValue == numbers[kind], "\(kind)")

@@ -512,20 +512,23 @@ KINDS = [
     ("ferry", "Generic"),
     ("transport", "Generic"),
     ("fuel", "Generic"),
+    ("shelter", "Generic"),
+    ("turnaround", "Generic"),
     ("other", "Generic"),
 ]
 simple(
     Entry(
         "waypoints",
         "all-kinds.gpx",
-        "One waypoint of every kind, as GPeeks writes them, 700 m apart.",
+        "One waypoint of every kind, as GPeeks writes them, 600 m apart.",
         "Every symbol and colour, on the map, in the profile and in the list.",
     ),
     LINE,
     "".join(
-        wpt(*along(500 + i * 700), kind.capitalize(), sym, own=f'kind="{kind}"')
+        wpt(*along(500 + i * 600), kind.capitalize(), sym, own=f'kind="{kind}"')
         for i, (kind, sym) in enumerate(KINDS)
     ),
+    '    <extensions>\n      <gpeeks:compatibility xmlns:gpeeks="urn:gpeeks:compatibility:1" minReader="1" minWriter="3"/>\n    </extensions>\n',
 )
 FOREIGN = [
     ("Aid station 1", "aid_station"),
@@ -1369,7 +1372,7 @@ for name, attrs, look in [
     ),
     (
         "read-only",
-        'minReader="1" minWriter="3"',
+        'minReader="1" minWriter="4"',
         "Open in Companion and read-only on the Mac. Both scripts refuse edits.",
     ),
     (

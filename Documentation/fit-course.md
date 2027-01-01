@@ -39,11 +39,12 @@ file.
   name is written in full. A waypoint without a place along the track is at the
   track point nearest to it. A hidden waypoint is in the course only with
   `includehidden`. The notes are not in the course.
-- **Types.** Each kind has the course point type that Garmin Connect exported
-  for it: its name is in the next-to-last column of
-  [Types and symbols](garmin-edge.md#types-and-symbols), and its number in the
-  last one. A ferry is written as Transport, and parking, a gas station and any
-  other waypoint as Generic.
+- **Types.** [Types and symbols](garmin-edge.md#types-and-symbols) lists the FIT
+  names and numbers for the waypoints in the device test. A ferry uses
+  Transport. Parking, Gas Station and Other use Generic. Two further types
+  follow the
+  [Garmin FIT profile](https://github.com/garmin/fit-python-sdk/blob/main/garmin_fit_sdk/profile.py).
+  Turnaround uses U-Turn (23) and Shelter uses Shelter (36).
 - **Track.** A track of several segments is one line in the course.
 
 ## Code reference

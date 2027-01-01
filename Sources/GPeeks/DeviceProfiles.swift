@@ -8,6 +8,7 @@ extension DeviceProfile {
         id: "generic", title: L("Generic"), shortName: L("Generic"), isDevice: false,
         gpxTypes: [
             .food: "Food", .water: "Water", .shop: "Convenience Store", .toilet: "Restroom", .lodging: "Lodging",
+            .shelter: "Shelter", .turnaround: "Turnaround",
             .camping: "Campground", .checkpoint: "Control", .summit: "Summit", .danger: "Danger", .parking: "Parking",
             .ferry: "Ferry", .transport: "Ground Transportation", .fuel: "Gas Station", .other: "Generic",
         ], timers: .ownFieldsOnly, notices: [])
@@ -21,7 +22,7 @@ extension DeviceProfile {
             // A petrol station is where a long route buys food and water at night.
             .food: "Food", .shop: "Food", .fuel: "Food",
             .water: "Water", .lodging: "Lodging", .camping: "Camping", .summit: "Summit", .danger: "Danger",
-            .parking: "Parking",
+            .parking: "Parking", .shelter: "Generic", .turnaround: "Generic",
             // The dashboard has types Ferry and Transit Center, but its import drops a waypoint of either name.
             .toilet: "Generic", .checkpoint: "Generic", .ferry: "Generic", .transport: "Generic", .other: "Generic",
         ], timers: .inDescription,
@@ -42,6 +43,7 @@ extension DeviceProfile {
         ],
         fitTypes: [
             .food: .food, .water: .water, .shop: .store, .toilet: .toilet, .lodging: .lodging, .camping: .campsite,
+            .shelter: .shelter, .turnaround: .uTurn,
             .checkpoint: .checkpoint, .summit: .summit, .danger: .danger, .ferry: .transport,
             .transport: .transport, .parking: .generic, .fuel: .generic, .other: .generic,
         ], fitStandIns: [.ferry, .parking, .fuel])
@@ -160,8 +162,10 @@ extension FITCourse {
         case water = 3
         case food = 4
         case danger = 5
+        case uTurn = 23
         case campsite = 27
         case checkpoint = 35
+        case shelter = 36
         case toilet = 39
         case store = 48
         case transport = 51
@@ -175,6 +179,8 @@ extension FITCourse {
             case .water: return "Water"
             case .food: return "Food"
             case .danger: return "Danger"
+            case .uTurn: return "U-Turn"
+            case .shelter: return "Shelter"
             case .campsite: return "Campsite"
             case .checkpoint: return "Checkpoint"
             case .toilet: return "Toilet"

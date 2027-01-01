@@ -266,6 +266,22 @@ def test_kilometre_skips_the_gap_between_segments(route: Path) -> None:
     assert root.find("wpt/extensions/g:waypoint", NS).get("distance") == "3335.85"
 
 
+@pytest.mark.parametrize("kind", ["shelter", "turnaround"])
+def test_waypoint_kind_survives_later_edits(route: Path, kind: str) -> None:
+    """Older writers would replace the kind with the Karoo's generic marker."""
+    add_waypoints(route, [{"name": "Stop", "kind": kind, "lat": 0, "lon": 0.01}])
+    root = read_route(route)
+    assert root.findtext("wpt/sym", namespaces=NS) == "Generic"
+    assert root.find("wpt/extensions/g:waypoint", NS).get("kind") == kind
+    path = META + "{urn:gpeeks:compatibility:1}compatibility"
+    assert root.find(path, NS).get("minWriter") == "3"
+    assert root.find(path, NS).get("minReader") == "1"
+    add_waypoints(route, [{"name": "Tap", "km": 1}])
+    set_settings(route, "--power", "180")
+    entry = read_route(route).find(path, NS)
+    assert (entry.get("minReader"), entry.get("minWriter")) == ("2", "3")
+
+
 def test_return_pass_survives_settings_edit(route: Path) -> None:
     """Distances of waypoints on a return pass are kept when the settings change."""
     route.write_text(

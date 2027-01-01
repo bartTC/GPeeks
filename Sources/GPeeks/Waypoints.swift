@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 /// What a waypoint is, for its icon and colour here. The file keeps the kind itself in an
 /// extension (see GPXWriter); <sym> and <type> carry what the chosen device makes of it.
 enum WaypointKind: String, CaseIterable, Identifiable {
-    case food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, transport, fuel,
-        other
+    case food, water, shop, toilet, lodging, shelter, camping
+    case checkpoint, turnaround, summit, danger, parking, ferry, transport, fuel, other
 
     var id: String { rawValue }
 
@@ -17,8 +17,10 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         case .shop: return L("Shop")
         case .toilet: return L("Toilet")
         case .lodging: return L("Lodging")
+        case .shelter: return L("Shelter")
         case .camping: return L("Camping")
         case .checkpoint: return L("Checkpoint")
+        case .turnaround: return L("Turnaround")
         case .summit: return L("Summit")
         case .danger: return L("Danger")
         case .parking: return L("Parking")
@@ -104,6 +106,8 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         case .shop: return .systemGreen
         case .toilet: return .systemBrown
         case .lodging: return .systemPurple
+        case .shelter: return NSColor(Color(hex: 0x39CE9C))
+        case .turnaround: return NSColor(Color(hex: 0x739DFF))
         case .camping: return .systemTeal
         case .checkpoint: return .systemRed
         case .summit: return .systemIndigo

@@ -54,6 +54,39 @@ extension AllTests {
             #expect(WaypointKind.camping.gpxName(for: .hammerheadKaroo) == "Camping")
         }
 
+        @Test(arguments: ["Shelter", "Turnaround"])
+        func newKindsSurviveDeviceNamesAndHiddenStops(_ name: String) throws {
+            let input = Fixture.waypoints.replacingOccurrences(of: "<sym>Water</sym>", with: "<type>\(name)</type>")
+            let source = try Fixture.file(Fixture.line(waypoints: input))
+            var points = try GPXLoader.load(url: source).waypoints
+            let kind = points[0].kind
+            #expect(kind.rawValue == name.lowercased())
+            #expect(!points[0].endsStage)
+            #expect(kind.gpxName(for: .generic) == name)
+            #expect(kind.gpxName(for: .hammerheadKaroo) == "Generic")
+            let settings = FileSettings(start: nil, dayNight: false, profile: .hammerheadKaroo, export: .shown)
+            for hidden in [false, true] {
+                points[0].hidden = hidden
+                let saved = try Fixture.saved(points, settings: settings, from: source)
+                let back = try GPXLoader.load(url: saved)
+                #expect(back.requirements == GPXRequirements(reader: 1, writer: 3))
+                let well = try #require(back.waypoints.first { $0.name == "Well" })
+                #expect(well.kind.rawValue == name.lowercased())
+                #expect(well.hidden == hidden)
+            }
+        }
+
+        @Test func explicitLodgingOutranksForeignShelterAndTurnNames() throws {
+            let input = Fixture.waypoints
+                .replacingOccurrences(of: "<sym>Water</sym>", with: "<sym>Shelter</sym>")
+                .replacingOccurrences(of: "<sym>Checkpoint</sym>", with: "<sym>U-Turn</sym>")
+                .replacingOccurrences(
+                    of: "<extensions>",
+                    with: #"<extensions><gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="lodging"/>"#)
+            let points = try GPXLoader.load(url: Fixture.file(Fixture.line(waypoints: input))).waypoints
+            #expect(points.map(\.kind) == [.lodging, .turnaround])
+        }
+
         @Test func theFileKeepsItsProfile() throws {
             let source = try Fixture.file(Fixture.line())
             let waypoints = try GPXLoader.load(url: source).waypoints

@@ -21,6 +21,10 @@ extension AllTests {
                     expected = (
                         CGRect(x: 0.5, y: 0.5, width: 13, height: 13), CGRect(x: 0.5, y: 0.5, width: 18, height: 18)
                     )
+                case .shelter:
+                    expected = (
+                        CGRect(x: -0.5, y: 0.5, width: 13, height: 13), CGRect(x: -0.5, y: 0.5, width: 18, height: 18)
+                    )
                 case .summit:
                     expected = (
                         CGRect(x: 0.5, y: 1.5, width: 13, height: 13), CGRect(x: 0.5, y: 1.5, width: 18, height: 18)
@@ -44,15 +48,17 @@ extension AllTests {
                 #expect(glyph.size == NSSize(width: 14, height: 14))
                 let data = try #require(glyph.tiffRepresentation)
                 let bitmap = try #require(NSBitmapImageRep(data: data))
-                var opaque = 0
+                // A thin stroke can straddle two pixels at 1×. Count the area it covers across both.
+                var coverage: CGFloat = 0
                 for y in 0..<bitmap.pixelsHigh {
                     for x in 0..<bitmap.pixelsWide {
-                        guard let pixel = bitmap.colorAt(x: x, y: y), pixel.alphaComponent > 0.9 else { continue }
+                        guard let pixel = bitmap.colorAt(x: x, y: y) else { continue }
+                        coverage += pixel.alphaComponent
+                        guard pixel.alphaComponent > 0.1 else { continue }
                         #expect((pixel.usingColorSpace(.deviceGray)?.whiteComponent ?? 0) > 0.95)
-                        opaque += 1
                     }
                 }
-                #expect(opaque > 0, "\(kind) is empty")
+                #expect(coverage > CGFloat(bitmap.pixelsWide * bitmap.pixelsHigh) * 0.1, "\(kind) is too faint")
                 #expect(drawings.insert(data).inserted, "\(kind) repeats another icon")
             }
         }

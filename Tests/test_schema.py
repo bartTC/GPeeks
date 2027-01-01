@@ -293,7 +293,7 @@ def test_what_the_skill_writes_passes(tmp_path: Path) -> None:
         {
             "name": f"{kind} {index}",
             "kind": kind,
-            "km": index * 0.15,
+            "km": index * 0.1,
             "hidden": hidden,
             "stop": 20,
             "note": 'Gate "A"\n<bridge> & café',

@@ -7,6 +7,8 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2027-01-01] Added Turnaround and Shelter as waypoint types, including
+  shelters saved from supply suggestions.
 - [2027-01-01] Changed the waypoint icons to match Companion.
 - [2027-01-01] Removed the kilometre and time range below the longest gap in the
   supply panel.
@@ -16,8 +18,10 @@ the [skill](#skill) for assistants.
   small map dot so opening a place keeps its position clear.
 - [2027-01-01] Removed opening hours and “open” or “closed” labels from supply
   point popups because OpenStreetMap hours are often missing or outdated.
+- [2027-01-01] Added Shelter as a separate supply category with its own map
+  icon.
 - [2027-01-01] Added pinned supply categories in Settings and separate searches
-  for campsites, caravan sites, huts and shelters.
+  for campsites, caravan sites and huts.
 - [2027-01-01] Removed the opening hours filter from supply suggestions and the
   `open_at_arrival` option from `find_supply`.
 - [2026-12-31] Renamed the MCP tool `get_profile` to `get_track`, which now
@@ -180,6 +184,8 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2027-01-01] Added Turnaround and Shelter to the waypoint map, timeline and
+  type picker.
 - [2027-01-01] Adjusted waypoint icon sizes and alignment on the map.
 - [2027-01-01] Fixed the missing arrow that opens a long waypoint note on the
   timeline in Safari 27.2 and later.
@@ -268,6 +274,8 @@ plan is saved in the GPX file itself.
 
 ## Skill
 
+- [2027-01-01] Added support for marking turnarounds and shelters as distinct
+  waypoints in GPX files.
 - [2027-01-01] Updated supply planning to use the waypoint type for each
   category and keep stops with uncertain opening hours.
 

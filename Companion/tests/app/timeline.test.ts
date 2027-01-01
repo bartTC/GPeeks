@@ -378,7 +378,7 @@ test.each([
     });
     await t.openRide('waypoints/all-kinds.gpx');
     await openTimelineWithoutTimes(page);
-    await page.evaluate('sendFix(54.2678,13.09)');
+    await page.evaluate('sendFix(54.2624,13.09)');
     const rider = page.locator('#rider');
     await expect(page.locator('.target .reached-name')).toHaveText(
       'Checkpoint'

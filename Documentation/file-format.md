@@ -265,14 +265,19 @@ without its extension.
 
 The Mac app and the skill record two minimum levels each time they save a GPX.
 The reader level covers understanding the plan. The writer level covers
-preserving it through an edit. The Mac app, the skill and Companion all support
-levels 1 and 2 for both. Companion reads a file at any writer level, since it
-never rewrites the GPX.
+preserving it through an edit. All three readers support levels 1 and 2. The Mac
+app and the skill support writer levels 1 to 3. Companion reads a file at any
+writer level because it never rewrites the GPX.
 
 A selected waypoint distance requires reader and writer level 2. A reader that
 ignores the distance could assign a stop to the wrong visit. A writer that
-discards it could change the plan on the next save. A plan with no selected
-positions needs only level 1.
+discards it could change the plan on the next save.
+
+A `shelter` or `turnaround` waypoint requires writer level 3, even when hidden.
+Older readers can show a fallback symbol, but saving with an older writer could
+replace the original kind. A plan with both a selected distance and one of these
+kinds requires reader level 2 and writer level 3. A plan with neither feature
+needs only level 1 for both.
 
 ```xml
 <gpeeks:compatibility xmlns:gpeeks="urn:gpeeks:compatibility:1"
@@ -292,8 +297,8 @@ The GPX version and the original `creator` stay unchanged.
 | minReader                        | minWriter      | Mac             | Companion       | Skill           |
 | -------------------------------- | -------------- | --------------- | --------------- | --------------- |
 | No declaration                   | No declaration | Read and edit   | Read            | Read and edit   |
-| 1 or 2                           | 1 or 2         | Read and edit   | Read            | Read and edit   |
-| 1 or 2                           | 3 or higher    | Read only       | Read            | Inspect only    |
+| 1 or 2                           | 1 to 3         | Read and edit   | Read            | Read and edit   |
+| 1 or 2                           | 4 or higher    | Read only       | Read            | Inspect only    |
 | 3 or higher                      | Any            | Update required | Update required | Update required |
 | Invalid or duplicate declaration | —              | Reject          | Reject          | Reject          |
 
@@ -648,6 +653,8 @@ distance can still pass the check.
 | `shop`       | Food                   | Convenience Store      |
 | `toilet`     | Generic                | Restroom               |
 | `lodging`    | Lodging                | Lodging                |
+| `shelter`    | Generic                | Shelter                |
+| `turnaround` | Generic                | Turnaround             |
 | `camping`    | Camping                | Campground             |
 | `checkpoint` | Generic                | Control                |
 | `summit`     | Summit                 | Summit                 |

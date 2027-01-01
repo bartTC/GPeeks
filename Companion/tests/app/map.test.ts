@@ -592,6 +592,8 @@ test('map glyphs are optically centred inside fixed 24 px markers', async () => 
     Ferry: standard,
     Transport: standard,
     Other: standard,
+    Turnaround: standard,
+    Shelter: [24, 24, 16, 16, -1, 0],
     Fuel: [24, 24, 17, 17, 1, 0],
     Checkpoint: [24, 24, 15, 15, 1, 0],
     Lodging: [24, 24, 15, 15, 0, 0],
@@ -617,7 +619,7 @@ test('timeline uses map motifs and keeps ride colours', async () => {
   const expected = await page
     .locator('.map-pin:not(.start-pin)')
     .evaluateAll(shapes);
-  expect(Object.keys(expected).length).toBe(14);
+  expect(Object.keys(expected).length).toBe(16);
   for (const [label, shape] of Object.entries(expected)) {
     const file = path.join(
       ROOT,
@@ -637,7 +639,7 @@ test('timeline uses map motifs and keeps ride colours', async () => {
     .locator('.waypoint-pin[aria-label="Water"] span')
     .evaluate(colour);
   await expect(warning.locator('span')).toHaveCSS('background-color', muted);
-  await page.evaluate('sendFix(54.277, 13.09)');
+  await page.evaluate('sendFix(54.27, 13.09)');
   await expect(page.locator('.target .waypoint-pin')).toHaveAccessibleName(
     'Danger'
   );
@@ -649,7 +651,7 @@ test('timeline uses map motifs and keeps ride colours', async () => {
     'd',
     expected['Danger']
   );
-  await page.evaluate('sendFix(54.2804, 13.09)');
+  await page.evaluate('sendFix(54.2732, 13.09)');
   await expect(warning).toHaveText('✓');
 });
 
@@ -676,12 +678,12 @@ test('map all kinds and live dot only on expanded map', async () => {
   await expect(page.locator('#map-slot .map-rider')).toHaveCount(0);
   await t.showMapDialog(page);
   const icons = page.locator('.map-pin:not(.start-pin) .map-symbol path');
-  await expect(icons).toHaveCount(14);
+  await expect(icons).toHaveCount(16);
   expect(
     await icons.evaluateAll(
       (els: Element[]) => new Set(els.map((el) => el.getAttribute('d'))).size
     )
-  ).toBe(14);
+  ).toBe(16);
   await expect(page.locator('.map-pin[aria-label="Water"] .pin-dot')).toHaveCSS(
     'background-color',
     'rgb(0, 136, 255)'

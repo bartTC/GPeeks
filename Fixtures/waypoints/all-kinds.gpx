@@ -2,7 +2,10 @@
 <gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>All kinds</name>
-    <desc>One waypoint of every kind, as GPeeks writes them, 700 m apart.</desc>
+    <desc>One waypoint of every kind, as GPeeks writes them, 600 m apart.</desc>
+    <extensions>
+      <gpeeks:compatibility xmlns:gpeeks="urn:gpeeks:compatibility:1" minReader="1" minWriter="3"/>
+    </extensions>
   </metadata>
   <wpt lat="54.230000" lon="13.090000">
     <name>Food</name>
@@ -12,7 +15,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="food"/>
     </extensions>
   </wpt>
-  <wpt lat="54.236300" lon="13.090000">
+  <wpt lat="54.235400" lon="13.090000">
     <name>Water</name>
     <sym>Water</sym>
     <type>Water</type>
@@ -20,7 +23,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
     </extensions>
   </wpt>
-  <wpt lat="54.242600" lon="13.090000">
+  <wpt lat="54.240800" lon="13.090000">
     <name>Shop</name>
     <sym>Food</sym>
     <type>Food</type>
@@ -28,7 +31,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="shop"/>
     </extensions>
   </wpt>
-  <wpt lat="54.248900" lon="13.090000">
+  <wpt lat="54.246200" lon="13.090000">
     <name>Toilet</name>
     <sym>Generic</sym>
     <type>Generic</type>
@@ -36,7 +39,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet"/>
     </extensions>
   </wpt>
-  <wpt lat="54.255200" lon="13.090000">
+  <wpt lat="54.251600" lon="13.090000">
     <name>Lodging</name>
     <sym>Lodging</sym>
     <type>Lodging</type>
@@ -44,7 +47,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="lodging"/>
     </extensions>
   </wpt>
-  <wpt lat="54.261500" lon="13.090000">
+  <wpt lat="54.257000" lon="13.090000">
     <name>Camping</name>
     <sym>Camping</sym>
     <type>Camping</type>
@@ -52,7 +55,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="camping"/>
     </extensions>
   </wpt>
-  <wpt lat="54.267800" lon="13.090000">
+  <wpt lat="54.262400" lon="13.090000">
     <name>Checkpoint</name>
     <sym>Generic</sym>
     <type>Generic</type>
@@ -60,7 +63,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"/>
     </extensions>
   </wpt>
-  <wpt lat="54.274100" lon="13.090000">
+  <wpt lat="54.267800" lon="13.090000">
     <name>Summit</name>
     <sym>Summit</sym>
     <type>Summit</type>
@@ -68,7 +71,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="summit"/>
     </extensions>
   </wpt>
-  <wpt lat="54.280400" lon="13.090000">
+  <wpt lat="54.273200" lon="13.090000">
     <name>Danger</name>
     <sym>Danger</sym>
     <type>Danger</type>
@@ -76,7 +79,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="danger"/>
     </extensions>
   </wpt>
-  <wpt lat="54.286700" lon="13.090000">
+  <wpt lat="54.278600" lon="13.090000">
     <name>Parking</name>
     <sym>Parking</sym>
     <type>Parking</type>
@@ -84,7 +87,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="parking"/>
     </extensions>
   </wpt>
-  <wpt lat="54.293000" lon="13.090000">
+  <wpt lat="54.284000" lon="13.090000">
     <name>Ferry</name>
     <sym>Generic</sym>
     <type>Generic</type>
@@ -92,7 +95,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="ferry"/>
     </extensions>
   </wpt>
-  <wpt lat="54.299300" lon="13.090000">
+  <wpt lat="54.289400" lon="13.090000">
     <name>Transport</name>
     <sym>Generic</sym>
     <type>Generic</type>
@@ -100,7 +103,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="transport"/>
     </extensions>
   </wpt>
-  <wpt lat="54.305600" lon="13.090000">
+  <wpt lat="54.294800" lon="13.090000">
     <name>Fuel</name>
     <sym>Generic</sym>
     <type>Generic</type>
@@ -108,7 +111,23 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="fuel"/>
     </extensions>
   </wpt>
-  <wpt lat="54.311900" lon="13.090000">
+  <wpt lat="54.300200" lon="13.090000">
+    <name>Shelter</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="shelter"/>
+    </extensions>
+  </wpt>
+  <wpt lat="54.305600" lon="13.090000">
+    <name>Turnaround</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="turnaround"/>
+    </extensions>
+  </wpt>
+  <wpt lat="54.311000" lon="13.090000">
     <name>Other</name>
     <sym>Generic</sym>
     <type>Generic</type>

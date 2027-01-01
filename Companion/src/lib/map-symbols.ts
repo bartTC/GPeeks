@@ -12,6 +12,8 @@ const colours: Record<string, [string, string]> = {
   shop: ['34c759', '30d158'],
   toilet: ['ac7f5e', 'b78a66'],
   lodging: ['cb30e0', 'db34f2'],
+  shelter: ['00825d', '39ce9c'],
+  turnaround: ['275ce1', '739dff'],
   camping: ['00c3d0', '00d2e0'],
   checkpoint: ['ff383c', 'ff4245'],
   summit: ['6155f5', '6d7cff'],

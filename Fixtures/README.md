@@ -53,7 +53,7 @@ The minimum reader and writer levels are independent of the app release.
 | File | What it is | What to look at |
 | --- | --- | --- |
 | `compatibility/compatible.gpx` | A later writer with minReader="1" minWriter="1". | Open and edit despite the newer writer. |
-| `compatibility/read-only.gpx` | A later writer with minReader="1" minWriter="3". | Open in Companion and read-only on the Mac. Both scripts refuse edits. |
+| `compatibility/read-only.gpx` | A later writer with minReader="1" minWriter="4". | Open in Companion and read-only on the Mac. Both scripts refuse edits. |
 | `compatibility/future.gpx` | A later writer with minReader="3" minWriter="3". | Ask for an update. Keep the current ride and original file. |
 | `compatibility/invalid.gpx` | A later writer with minReader="1.5" minWriter="2". | Report invalid requirements separately from a future format. |
 | `compatibility/foreign.gpx` | A later writer with minReader="9" minWriter="9". | Ignore the foreign namespace and keep the extension on save. |
@@ -108,7 +108,7 @@ What waypoints can be like, on the 10 km line unless it says otherwise.
 
 | File | What it is | What to look at |
 | --- | --- | --- |
-| `waypoints/all-kinds.gpx` | One waypoint of every kind, as GPeeks writes them, 700 m apart. | Every symbol and colour, on the map, in the profile and in the list. |
+| `waypoints/all-kinds.gpx` | One waypoint of every kind, as GPeeks writes them, 600 m apart. | Every symbol and colour, on the map, in the profile and in the list. |
 | `waypoints/from-other-programs.gpx` | Waypoints as other programs write them: their own words in &lt;sym&gt; and &lt;type&gt;, links, times, extensions. | The kind GPeeks guesses for each; after an edit and a save, links, times and extensions are still in the file. |
 | `waypoints/overlapping.gpx` | Waypoints on top of each other: five at one spot, three within 20 m, two pairs side by side. | Every marker can be seen and clicked; the mouse is on the one in front; markers step up, at most two steps. |
 | `waypoints/crowded.gpx` | 80 waypoints on 10 km: 60 of them within 3 km, as in a town. | Markers and their pills at every zoom; the symbols above the profile; the list scrolls. |

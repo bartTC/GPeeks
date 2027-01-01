@@ -46,6 +46,8 @@
       <xsd:enumeration value="shop"/>
       <xsd:enumeration value="toilet"/>
       <xsd:enumeration value="lodging"/>
+      <xsd:enumeration value="shelter"/>
+      <xsd:enumeration value="turnaround"/>
       <xsd:enumeration value="camping"/>
       <xsd:enumeration value="checkpoint"/>
       <xsd:enumeration value="summit"/>

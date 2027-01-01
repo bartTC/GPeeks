@@ -130,9 +130,9 @@ In the code: `Waypoint`.
 
 kind
 
-: What a waypoint is: food, water, shop, toilet, lodging, camping, checkpoint,
-summit, danger, parking, ferry, transport, gas station, other. In the code:
-`WaypointKind`.
+: What a waypoint is: food, water, shop, toilet, lodging, shelter, camping,
+checkpoint, turnaround, summit, danger, parking, ferry, transport, gas station,
+other. In the code: `WaypointKind`.
 
 checkpoint
 

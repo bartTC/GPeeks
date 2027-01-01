@@ -143,7 +143,7 @@ extension AllTests {
                 return false
             }
             model.open(url: FixtureFilesTests.url("compatibility/read-only.gpx"))
-            #expect(seen == GPXRequirements(reader: 1, writer: 3))
+            #expect(seen == GPXRequirements(reader: 1, writer: 4))
         }
     }
 }

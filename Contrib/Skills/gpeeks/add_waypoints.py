@@ -57,6 +57,8 @@ KINDS = [
     "shop",
     "toilet",
     "lodging",
+    "shelter",
+    "turnaround",
     "camping",
     "checkpoint",
     "summit",
@@ -73,6 +75,8 @@ KAROO = {
     "fuel": "Food",
     "water": "Water",
     "lodging": "Lodging",
+    "shelter": "Generic",
+    "turnaround": "Generic",
     "camping": "Camping",
     "summit": "Summit",
     "danger": "Danger",
@@ -89,6 +93,8 @@ PLAIN = {
     "shop": "Convenience Store",
     "toilet": "Restroom",
     "lodging": "Lodging",
+    "shelter": "Shelter",
+    "turnaround": "Turnaround",
     "camping": "Campground",
     "checkpoint": "Control",
     "summit": "Summit",
@@ -334,7 +340,12 @@ def main() -> None:
         name = wp["name"][:34]
         print(f"{name:<34} km {along[index] / METRES_PER_KM:7.1f}{note}")
 
-    text = metadata.for_edit(selected=any("km" in wp for wp in wanted))
+    text = metadata.for_edit(
+        selected=any("km" in wp for wp in wanted),
+        min_writer=3
+        if any(wp.get("kind") in ("shelter", "turnaround") for wp in wanted)
+        else 1,
+    )
     if hidden:
         text = Metadata(text).append(hidden)
     anchor = re.search(r"[ \t]*<(trk|rte)\b", text)

@@ -104,7 +104,7 @@ extension AllTests {
             model.saveNow()
             #expect(model.hasUnsavedChanges)
             #expect(model.errorMessage != nil)
-            #expect(model.updateRequirements == GPXRequirements(reader: 1, writer: 3))
+            #expect(model.updateRequirements == GPXRequirements(reader: 1, writer: 4))
             #expect(try Data(contentsOf: url) == replacement)
         }
 

@@ -219,8 +219,10 @@ const EVERY_KIND = [
   'shop',
   'toilet',
   'lodging',
+  'shelter',
   'camping',
   'checkpoint',
+  'turnaround',
   'summit',
   'danger',
   'parking',
@@ -229,7 +231,7 @@ const EVERY_KIND = [
   'fuel',
   'other'
 ].map((kind, i) => ({
-  km: 6 + i * 12,
+  km: 6 + i * 11,
   name: kind[0].toUpperCase() + kind.slice(1),
   kind
 }));

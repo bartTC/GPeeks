@@ -726,7 +726,7 @@ extension AllTests {
             #expect(all.map { $0["osm"] as? String } == ["node/1", "node/2", "node/3", "way/4"])
         }
 
-        @Test func supplyCategoriesUseExistingWaypointTypes() throws {
+        @Test func supplyCategoriesUseTheirSavedWaypointTypes() throws {
             let model = try opened()
             let stops = [
                 place(6, km: 1, east: 0.001, kind: .camping),
@@ -737,10 +737,11 @@ extension AllTests {
             let args = ["kinds": ["camping", "caravan", "hut", "shelter"]]
             let found = try rows(try supply(model, args, places: stops), "places")
             #expect(found.map { $0["kind"] as? String } == ["camping", "caravan", "hut", "shelter"])
-            #expect(found.map { $0["waypoint_kind"] as? String } == ["camping", "camping", "lodging", "lodging"])
+            #expect(found.map { $0["waypoint_kind"] as? String } == ["camping", "camping", "lodging", "shelter"])
             for stop in stops { model.adoptSupply(stop) }
             #expect(model.waypoints.filter { $0.kind == .camping }.count == 2)
-            #expect(model.waypoints.filter { $0.kind == .lodging }.count == 2)
+            #expect(model.waypoints.filter { $0.kind == .lodging }.count == 1)
+            #expect(model.waypoints.filter { $0.kind == .shelter }.count == 1)
             #expect(try rows(try supply(model, args, places: stops), "places").isEmpty)
         }
 
