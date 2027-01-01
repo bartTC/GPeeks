@@ -167,6 +167,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2027-01-01] Fixed the missing arrow that opens a long waypoint note on the
+  timeline in Safari 27.2 and later.
+
 - [2026-12-28] Kept the times added for Karoo map pins out of waypoint notes.
 - [2026-12-28] Added local editing of start times, cut-offs, waypoint names and
   types, and ride and waypoint notes.

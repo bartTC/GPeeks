@@ -20,7 +20,15 @@ and margin, with its planned break on the right.
   /** Wrapping depends on the available width, not the length of the note. */
   function watchNote(text: HTMLElement) {
     const resize = new ResizeObserver(() => {
-      clipped = text.scrollHeight > text.clientHeight;
+      // Safari 27.2 reports the clamped height as scrollHeight, so the full
+      // height is read with the clamp lifted. Both are set back before the
+      // observer checks sizes again, which keeps it from firing on itself.
+      const shown = text.clientHeight;
+      text.style.setProperty('-webkit-line-clamp', 'none');
+      text.style.setProperty('line-clamp', 'none');
+      clipped = text.scrollHeight > shown;
+      text.style.removeProperty('-webkit-line-clamp');
+      text.style.removeProperty('line-clamp');
     });
     resize.observe(text);
     return () => resize.disconnect();
