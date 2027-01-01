@@ -48,9 +48,9 @@ project.
   covered at dusk and at night.
 - **Stages**: the route cut at the waypoints where the athlete stops, as a
   table.
-- **The surface** and **places of supply** (water, shops, petrol stations, food,
-  lodging) along the route, from OpenStreetMap, with opening hours checked
-  against the time of arrival.
+- **The surface** and **places of supply** along the route, from OpenStreetMap.
+  Pin frequently used categories such as water, shops, campsites and huts. Open
+  a place in Google Maps to check its opening hours.
 - **Notes** on the route as a whole, in plain text, kept in the GPX file.
 - **A route plan**: the route as a text to take along on the phone.
 - **Pictures**: the map or the elevation profile as a picture file, always at

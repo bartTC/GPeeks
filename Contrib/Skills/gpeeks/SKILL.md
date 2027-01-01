@@ -389,10 +389,10 @@ Without them, work on the file, and do not guess what only GPeeks knows:
 
 ### Places of supply
 
-GPeeks finds water, shops, petrol stations, food, lodging and toilets along a
-track in OpenStreetMap. When the user asks for places of supply along the route
-("where do I get water", "a shop about every 80 km", "what is open in the
-night"):
+GPeeks finds water, shops, petrol stations, food, lodging, toilets, huts,
+campsites, caravan sites and shelters along a track in OpenStreetMap. When the
+user asks for places of supply along the route ("where do I get water", "a shop
+about every 80 km", "what is open in the night"):
 
 1. With the tools of GPeeks, ask `find_supply`. It has every place with its
    kilometre, its detour, the opening hours, and with a start whether it is open
@@ -408,12 +408,13 @@ for example when they bring their own list or a road book.
 
 - Do not add all of them. Pick by what the user asks for: the gaps between
   places, how much there is to get (a supermarket rather than a kiosk), a small
-  detour, open on arrival. Where the hours are not known, say so for a stop the
-  plan depends on, such as the last water before a long gap.
-- Add the picked ones as waypoints with `lat` and `lon` (not `km`), the `kind`,
-  the `name` (without one, a plain word for the kind, such as "Water"), and the
-  opening hours as `note`. That is what GPeeks does when a suggestion is taken
-  over there.
+  detour. Keep places even if OpenStreetMap says they are closed. Report
+  uncertain hours for a stop the plan depends on.
+- Add the picked ones as waypoints with `lat` and `lon` (not `km`), the
+  `waypoint_kind` as `kind` (fall back to `kind` on older versions), the `name`
+  (without one, a plain word for the kind, such as "Water"), and the opening
+  hours as `note`. That is what GPeeks does when a suggestion is taken over
+  there.
 - OpenStreetMap can be out of date. For a stop that must not fail, tell the user
   to check it.
 

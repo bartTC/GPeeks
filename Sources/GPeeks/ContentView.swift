@@ -23,7 +23,6 @@ struct ContentView: View {
     @AppStorage(SupplySettings.showKey) private var showSupply = false
     @AppStorage(SupplySettings.kindsKey) private var supplyKinds = SupplySettings.defaultKinds
     @AppStorage(SupplySettings.reachKey) private var supplyReach = SupplyLoader.defaultReach
-    @AppStorage(SupplySettings.openOnlyKey) private var supplyOpenOnly = false
     @AppStorage(ViewerModel.averageColorKey) private var averageColor = false
     @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
     @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
@@ -172,7 +171,7 @@ struct ContentView: View {
         }
         // Read here, so that the map is made again the moment the supply's panel changes one:
         // the model reads the same values from the defaults.
-        _ = (supplyKinds, supplyReach, supplyOpenOnly)
+        _ = (supplyKinds, supplyReach)
         let byGrade = gradeColoured(track)
         return TrackMapView(
             track: track, loadCount: model.mapRevision, fitCount: model.fitCount, kind: mapKind, units: model.units,

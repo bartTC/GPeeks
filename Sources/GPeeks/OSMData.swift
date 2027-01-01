@@ -643,7 +643,8 @@ enum OSMFile {
     struct Place {
         /// The node's id; for a way its id, negative.
         let id: Int64
-        let kind: WaypointKind
+        let kind: SupplyKind
+        var alternative: SupplyKind? = nil
         let name: String
         let hours: String?
         /// How much there is to get, see SupplyLoader.rank.
@@ -655,7 +656,7 @@ enum OSMFile {
     /// The keys read from a node or way to tell what it is.
     private static let placeKeys: Set<String> = [
         "amenity", "shop", "tourism", "man_made", "natural", "drinking_water",
-        "access", "name", "brand", "operator", "opening_hours",
+        "access", "name", "brand", "operator", "opening_hours", "tents", "caravans", "shelter_type",
     ]
     /// Without one of these it is no place to look at further.
     private static let placeMainKeys: Set<String> = ["amenity", "shop", "tourism", "man_made", "natural"]
@@ -747,10 +748,17 @@ enum OSMFile {
         }
     }
 
-    private static func place(id: Int64, tags: [String: String], latitude: Double, longitude: Double) -> Place? {
+    static func place(id: Int64, tags: [String: String], latitude: Double, longitude: Double) -> Place? {
         guard let kind = SupplyLoader.kind(tags: tags) else { return nil }
+        // Keep one OSM id even when either filter would find the same site.
+        let alternative: SupplyKind?
+        switch kind {
+        case .camping where tags["caravans"] != "no": alternative = .caravan
+        case .caravan where tags["tents"] != "no": alternative = .camping
+        default: alternative = nil
+        }
         return Place(
-            id: id, kind: kind, name: tags["name"] ?? tags["brand"] ?? tags["operator"] ?? "",
+            id: id, kind: kind, alternative: alternative, name: tags["name"] ?? tags["brand"] ?? tags["operator"] ?? "",
             hours: tags["opening_hours"], rank: SupplyLoader.rank(tags: tags), latitude: latitude, longitude: longitude)
     }
 

@@ -8,7 +8,7 @@ extension AllTests {
     /// What Documentation/supply.md says a place is, its rank, and where it lies along the track.
     @Suite struct SupplyTests {
         @Test func theFirstRowThatFitsDecides() {
-            let table: [(tags: [String: String], kind: WaypointKind?)] = [
+            let table: [(tags: [String: String], kind: SupplyKind?)] = [
                 (["amenity": "drinking_water"], .water),
                 (["amenity": "water_point"], .water),
                 (["amenity": "fountain", "drinking_water": "yes"], .water),
@@ -24,9 +24,10 @@ extension AllTests {
                 (["shop": "clothes"], nil),
                 (["tourism": "hotel"], .lodging), (["tourism": "motel"], .lodging),
                 (["tourism": "guest_house"], .lodging),
-                (["tourism": "hostel"], .lodging), (["tourism": "alpine_hut"], .lodging),
-                (["tourism": "wilderness_hut"], .lodging),
-                (["tourism": "camp_site"], nil),
+                (["tourism": "hostel"], .lodging), (["tourism": "alpine_hut"], .hut),
+                (["tourism": "wilderness_hut"], .hut),
+                (["amenity": "shelter", "shelter_type": "public_transport"], nil),
+                (["tourism": "camp_site", "tents": "no", "caravans": "no"], nil),
                 (["man_made": "water_tap"], .water),
                 (["man_made": "water_tap", "drinking_water": "no"], nil),
                 (["natural": "spring", "drinking_water": "yes"], .water),
@@ -43,6 +44,69 @@ extension AllTests {
             for (tags, kind) in table {
                 #expect(SupplyLoader.kind(tags: tags) == kind, "\(tags)")
             }
+        }
+
+        @Test func overnightPlacesAndSheltersHaveSeparateFilters() {
+            for (tags, kind) in [
+                (["tourism": "camp_site"], "camping"),
+                (["tourism": "caravan_site"], "caravan"),
+                (["tourism": "camp_site", "tents": "no"], "caravan"),
+                (["tourism": "caravan_site", "caravans": "no"], "camping"),
+                (["tourism": "alpine_hut"], "hut"),
+                (["tourism": "wilderness_hut"], "hut"),
+                (["amenity": "shelter"], "shelter"),
+            ] {
+                #expect(SupplyLoader.kind(tags: tags)?.rawValue == kind)
+            }
+        }
+
+        @Test func favoriteVisibilityDoesNotChangeSelection() {
+            let collapsed = SupplySettings.Categories(pins: "shop,water", selection: "hut,water", expanded: false)
+            #expect(collapsed.pinned == [.water, .shop])
+            #expect(collapsed.others == [.hut])
+            #expect(collapsed.hidden == 7)
+            let expanded = SupplySettings.Categories(pins: "shop,water", selection: "hut,water", expanded: true)
+            #expect(expanded.others == [.food, .lodging, .camping, .hut, .fuel, .toilet, .caravan, .shelter])
+            #expect(expanded.hidden == 0)
+            let none = SupplySettings.Categories(pins: "", selection: "", expanded: false)
+            #expect(none.pinned.isEmpty && none.others.isEmpty && none.hidden == 10)
+            let all = SupplySettings.Categories(
+                pins: SupplySettings.encode(Set(SupplyKind.allCases)), selection: "", expanded: false)
+            #expect(all.pinned.count == 10 && all.others.isEmpty && all.hidden == 0)
+        }
+
+        @Test func existingSelectionStillFindsHuts() {
+            #expect(SupplySettings.initialKinds(legacy: "water,lodging") == "water,lodging,hut")
+            #expect(SupplySettings.initialKinds(legacy: "shop,fuel") == "shop,fuel")
+            #expect(SupplySettings.initialKinds(legacy: "") == "")
+            #expect(SupplySettings.initialKinds(legacy: nil) == "water,shop,fuel")
+            #expect(SupplySettings.kinds("lodging") == [.lodging])
+        }
+
+        @Test func sitesForBothTentsAndCaravansAppearOnce() throws {
+            func site(_ id: Int64, _ tags: [String: String]) throws -> OSMFile.Place {
+                try #require(OSMFile.place(id: id, tags: tags, latitude: 0, longitude: Double(id) * 0.001))
+            }
+            let sites = try [
+                site(1, ["tourism": "camp_site"]),
+                site(2, ["tourism": "caravan_site"]),
+                site(3, ["tourism": "camp_site", "caravans": "no"]),
+                site(4, ["tourism": "caravan_site", "tents": "no"]),
+            ]
+            let places = SupplyLoader.placed(sites, along: Self.line)
+            let data = try JSONEncoder().encode(SupplyLoader.Cache(places: places))
+            let cached = try JSONDecoder().decode(SupplyLoader.Cache.self, from: data).places
+            #expect(cached == places)
+            #expect((try? JSONDecoder().decode(SupplyLoader.Cache.self, from: Data("[]".utf8))) == nil)
+            let tents = SupplyLoader.chosen(from: cached, kinds: [.camping], reach: 100)
+            #expect(tents.map(\.id) == [1, 2, 3])
+            #expect(tents.allSatisfy { $0.kind == .camping })
+            let caravans = SupplyLoader.chosen(from: cached, kinds: [.caravan], reach: 100)
+            #expect(caravans.map(\.id) == [1, 2, 4])
+            #expect(caravans.allSatisfy { $0.kind == .caravan })
+            let both = SupplyLoader.chosen(from: cached, kinds: [.camping, .caravan], reach: 100)
+            #expect(both.map(\.id) == [1, 2, 3, 4])
+            #expect(both.map(\.kind) == [.camping, .caravan, .camping, .caravan])
         }
 
         @Test func rankFrom1To4() {
@@ -65,7 +129,7 @@ extension AllTests {
             (latitude: 0, longitude: Double($0) * 0.001, distance: Double($0) * 0.001 * degree)
         }
 
-        static func place(_ id: Int64, _ latitude: Double, _ longitude: Double, kind: WaypointKind = .water)
+        static func place(_ id: Int64, _ latitude: Double, _ longitude: Double, kind: SupplyKind = .water)
             -> OSMFile.Place
         {
             OSMFile.Place(

@@ -57,7 +57,7 @@ set showProfilePanel false
 set showSupply true
 set showSurface false
 set showWaypoints false
-set supplyKinds fuel
+set supplyCategories fuel
 supply panel on
 wait 1
 map center 64.82306 -17.68735 7.113
@@ -313,7 +313,7 @@ waypoint hide 6
 waypoint hide 5
 waypoint hide 4
 waypoint hide 3
-set supplyKinds water
+set supplyCategories water
 set supplyReach 500
 set showSupply true
 supply panel on
@@ -338,7 +338,7 @@ waypoint hide 6
 waypoint hide 5
 waypoint hide 4
 waypoint hide 3
-set supplyKinds water
+set supplyCategories water
 set supplyReach 300
 set showSupply true
 supply panel on

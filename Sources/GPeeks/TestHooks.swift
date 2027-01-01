@@ -42,10 +42,14 @@
             "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>",
             "update <notes.html> [read-only]  (preview the update window with local release notes)",
             "about  (opens About GPeeks and answers the number of its window, for `shot`)",
-            "settings <general|display|storage|agents>  (opens the settings on that tab and answers the number of their window, for `shot`; 0 while it is still opening: ask again)",
+            "settings <general|display|supply|storage|agents>  (opens the settings on that tab and answers the number of their window, for `shot`; 0 while it is still opening: ask again)",
             "window size <width> <height>",
             "window front  (before the windows of other programs, which keep the keyboard)",
             "window loose  (unties a popover from the window, so that `shot` can take each alone; it no longer follows the window)",
+            "appearance light|dark|system",
+            "supply place <name>  (toggles the popover of a visible suggestion)",
+            "supply add  (presses Add Waypoint in the open popover)",
+            "supply more on|off",
             "supply panel on|off  (the panel behind the toolbar's button)",
             "toolbar  (the items of the toolbar in their order, those the user can put in, and what the system has saved of it)",
             "toolbar customize  (opens the sheet that arranges the toolbar)",
@@ -349,7 +353,38 @@
                 let room = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
                 window.setFrame(
                     NSRect(origin: NSPoint(x: room.minX, y: room.maxY - size.height), size: size), display: true)
+            case "appearance":
+                switch try word(1) {
+                case "light": NSApp.appearance = NSAppearance(named: .aqua)
+                case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+                case "system": NSApp.appearance = nil
+                default: throw Problem(text: "appearance light|dark|system")
+                }
             case "supply":
+                if try word(1) == "place" {
+                    let map = try map
+                    let name = words.dropFirst(2).joined(separator: " ")
+                    guard let coordinator = map.delegate as? TrackMapView.Coordinator,
+                        let view = map.annotations.compactMap({ $0 as? SupplyAnnotation })
+                            .filter({ $0.place.title == name }).compactMap({ map.view(for: $0) })
+                            .first(where: { map.visibleRect.intersects($0.convert($0.bounds, to: map)) })
+                    else { throw Problem(text: "no visible suggestion named \(name)") }
+                    coordinator.toggleSupply(view)
+                    break
+                }
+                if try word(1) == "add" {
+                    guard let coordinator = try map.delegate as? TrackMapView.Coordinator,
+                        let stack = coordinator.supplyPopover?.contentViewController?.view as? NSStackView,
+                        let buttons = stack.arrangedSubviews.last as? NSStackView,
+                        let add = buttons.arrangedSubviews.last as? NSButton, add.title == L("Add Waypoint")
+                    else { throw Problem(text: "no Add Waypoint button") }
+                    add.performClick(nil)
+                    break
+                }
+                if try word(1) == "more" {
+                    try model.showMoreSupply = try word(2) == "on"
+                    break
+                }
                 guard try word(1) == "panel" else { throw Problem(text: "unknown: \(line)") }
                 try model.showSupplyPanel = try word(2) == "on"
             case "device":
@@ -406,12 +441,8 @@
                 return ["number": panel.windowNumber]
             case "settings":
                 let tab = try word(1)
-                guard SettingsView.Tab(rawValue: tab) != nil else { throw Problem(text: "no such tab: \(tab)") }
-                UserDefaults.standard.set(tab, forKey: SettingsView.tabKey)
-                // The menu's own item, as the user would choose it.
-                let item = NSApp.mainMenu?.items.first?.submenu?.items.first { $0.keyEquivalent == "," }
-                guard let item, let action = item.action else { throw Problem(text: "no Settings in the menu") }
-                NSApp.sendAction(action, to: item.target, from: item)
+                guard let choice = SettingsView.Tab(rawValue: tab) else { throw Problem(text: "no such tab: \(tab)") }
+                guard SettingsView.open(choice) else { throw Problem(text: "no Settings in the menu") }
                 let window = NSApp.windows.first {
                     $0.isVisible && ($0.identifier?.rawValue.contains("Settings") ?? false)
                 }

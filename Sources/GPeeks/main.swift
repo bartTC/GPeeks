@@ -486,7 +486,7 @@ if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > fl
                         format: "read in %.1f s: %d places within %.0f m", Date().timeIntervalSince(started),
                         found.count, SupplyLoader.reach))
                 for kind in SupplyLoader.kinds {
-                    let all = found.filter { $0.kind == kind }
+                    let all = SupplyLoader.chosen(from: found, kinds: [kind], reach: SupplyLoader.reach)
                     print(
                         "  \(kind.rawValue): \(all.count), with opening hours \(all.filter { $0.hours != nil }.count), named \(all.filter { !$0.name.isEmpty }.count)"
                     )

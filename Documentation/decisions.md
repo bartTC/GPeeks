@@ -191,6 +191,10 @@ asks before downloading the files.
 
 **Mac**
 
+Outdated hours in OpenStreetMap can hide the only shop on a long stretch. GPeeks
+keeps every matching [supply suggestion](supply.md) in the search and the gap
+calculation. The athlete still needs to check whether a stop will be open.
+
 A rider relying on a shop for supplies may have no alternative if it is closed.
 Applying a weekday schedule while ignoring a seasonal restriction could send the
 rider to a closed shop. GPeeks treats the whole schedule as unknown when it

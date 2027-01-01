@@ -610,82 +610,96 @@ private final class WaypointAnnotation: MKPointAnnotation {
     }
 }
 
-/// A suggested place for supply: a flag like a climb's, but always to the left of its place,
-/// where a climb's goes to the right first. Its
-/// callout says what it is and has the button that makes a waypoint of it.
-private final class SupplyAnnotation: MKPointAnnotation {
+/// A suggestion stays a dashed flag until it is selected or becomes a waypoint.
+final class SupplyAnnotation: MKPointAnnotation {
     let place: SupplyPlace
+    private let zone: TimeZone
 
     init(_ place: SupplyPlace, zone: TimeZone) {
         self.place = place
+        self.zone = zone
         super.init()
         coordinate = place.coordinate
         title = place.title
-        var facts = place.name.isEmpty ? [] : [place.kind.title]
-        facts.append(Format.position(place.distance))
-        if place.offset >= 50 {
-            facts.append(String(format: L("%@ off the track"), Format.metres((place.offset / 10).rounded() * 10)))
-        }
-        placeText = facts.joined(separator: " · ")
-        if let arrival = place.arrival {
-            let time = Format.weekday(arrival, in: zone) + " " + Format.clock(arrival, in: zone)
-            switch place.open {
-            case true?: arrivalText = String(format: L("open on arrival %@"), time)
-            case false?: arrivalText = String(format: L("closed on arrival %@"), time)
-            case nil: arrivalText = String(format: L("arrival %@"), time)
-            }
-        }
     }
 
-    /// Kind, position along the track and distance from it.
-    private var placeText = ""
-    private var arrivalText: String?
-
-    /// What the callout shows below the name, a line each: where the place is, its opening
-    /// hours rule by rule, whether it is open on arrival, and the two buttons.
     func details(adopt: NSButton, maps: NSButton) -> NSStackView {
-        func label(_ text: String, weight: NSFont.Weight = .regular, color: NSColor = .labelColor) -> NSTextField {
+        func label(_ text: String, weight: NSFont.Weight = .regular, size: CGFloat = 13) -> NSTextField {
             let field = NSTextField(wrappingLabelWithString: text)
-            field.font = .systemFont(ofSize: 12, weight: weight)
-            field.textColor = color
+            field.font = .systemFont(ofSize: size, weight: weight)
+            field.textColor = .labelColor
             field.isSelectable = false
-            field.preferredMaxLayoutWidth = 260
+            field.preferredMaxLayoutWidth = 224
             return field
         }
         let symbol = NSImageView(
             image: NSImage(systemSymbolName: place.kind.systemImage, accessibilityDescription: nil) ?? NSImage())
-        symbol.contentTintColor = place.open == false ? NSColor(white: 0.45, alpha: 1) : place.kind.nsColor
-        symbol.symbolConfiguration = .init(pointSize: 12, weight: .semibold)
-        let header = NSStackView(views: [symbol, label(place.title, weight: .bold)])
-        header.orientation = .horizontal
-        header.spacing = 5
-        var rows: [NSView] = [header, label(placeText)]
-        if let hours = place.hours {
-            let rules = hours.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter {
-                !$0.isEmpty
-            }
-            rows.append(label(rules.joined(separator: "\n"), weight: .semibold))
-        } else {
-            rows.append(label(L("No opening hours")))
+        symbol.contentTintColor = place.kind.waypoint.nsColor
+        symbol.symbolConfiguration = .init(pointSize: 18, weight: .semibold)
+        let badge = NSView()
+        badge.wantsLayer = true
+        badge.addSubview(symbol)
+        symbol.translatesAutoresizingMaskIntoConstraints = false
+        symbol.centerXAnchor.constraint(equalTo: badge.centerXAnchor).isActive = true
+        symbol.centerYAnchor.constraint(equalTo: badge.centerYAnchor).isActive = true
+        badge.layer?.cornerRadius = 18
+        badge.layer?.backgroundColor = NSColor.gray.withAlphaComponent(0.13).cgColor
+        badge.widthAnchor.constraint(equalToConstant: 36).isActive = true
+        badge.heightAnchor.constraint(equalToConstant: 36).isActive = true
+        let heading = NSStackView(views: [label(place.title, weight: .semibold, size: 16)])
+        heading.orientation = .vertical
+        heading.alignment = .leading
+        heading.spacing = 2
+        if !place.name.isEmpty { heading.addArrangedSubview(label(place.kind.title)) }
+        let header = NSStackView(views: [badge, heading])
+        header.alignment = .centerY
+        header.spacing = 10
+
+        let divider = NSBox()
+        divider.boxType = .separator
+        func row(_ title: String, _ value: String) -> NSStackView {
+            let row = NSStackView(views: [label(title), NSView(), label(value, weight: .medium)])
+            row.alignment = .centerY
+            return row
         }
-        if let arrivalText {
-            let color: NSColor =
-                place.open == true
-                ? NSColor(red: 0.05, green: 0.5, blue: 0.15, alpha: 1)
-                : place.open == false ? NSColor(red: 0.7, green: 0.1, blue: 0.1, alpha: 1) : .labelColor
-            rows.append(label(arrivalText, weight: .semibold, color: color))
+        var position = Format.position(place.distance)
+        if place.offset >= 50 {
+            position += " · " + String(format: L("%@ off the track"), Format.metres((place.offset / 10).rounded() * 10))
         }
-        let buttons = NSStackView(views: [adopt, maps])
-        buttons.orientation = .horizontal
+        let route = row(L("Route"), position)
+        var rows: [NSView] = [header, divider, route]
+        if let arrival = place.arrival {
+            rows.append(row(L("Arrival"), Format.clock(arrival, in: zone)))
+        }
+
+        maps.title = "Google Maps"
+        maps.image = NSImage(systemSymbolName: "arrow.up.right", accessibilityDescription: nil)
+        maps.imagePosition = .imageTrailing
+        adopt.title = L("Add Waypoint")
+        adopt.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
+        adopt.imagePosition = .imageLeading
+        let buttons = NSStackView(views: [maps, adopt])
         buttons.spacing = 8
-        rows.append(buttons)
-        let stack = NSStackView(views: rows)
+        buttons.distribution = .fillProportionally
+        for button in [maps, adopt] {
+            button.bezelStyle = .rounded
+            button.controlSize = .large
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        adopt.bezelColor = .controlAccentColor
+        if #available(macOS 26, *) { adopt.tintProminence = .primary }
+        let stack = NSStackView(views: rows + [buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 5
-        stack.setCustomSpacing(9, after: rows[rows.count - 2])
-        // The card is white on every map and in dark mode too.
-        stack.appearance = NSAppearance(named: .aqua)
+        stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 14, right: 16)
+        stack.spacing = 6
+        stack.setCustomSpacing(11, after: header)
+        stack.setCustomSpacing(11, after: divider)
+        if let last = rows.last { stack.setCustomSpacing(14, after: last) }
+        for view in rows.dropFirst() {
+            view.widthAnchor.constraint(equalTo: buttons.widthAnchor).isActive = true
+        }
+        buttons.widthAnchor.constraint(greaterThanOrEqualToConstant: 272).isActive = true
         return stack
     }
 
@@ -693,10 +707,8 @@ private final class SupplyAnnotation: MKPointAnnotation {
     /// it has no name.
     var mapsURL: URL? { GoogleMaps.url(latitude: place.latitude, longitude: place.longitude, name: place.name) }
 
-    /// The flag's badge and text: the kind's symbol on its colour, then the name. A place
-    /// that is closed when the athlete gets there has a grey badge and its name in red.
+    /// The flag's badge and text: the kind's symbol on its colour, then the name.
     var flag: (number: NSAttributedString, text: NSAttributedString, color: NSColor) {
-        let closed = place.open == false
         let number: NSAttributedString
         let configuration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold).applying(
             .init(paletteColors: [.white]))
@@ -715,79 +727,65 @@ private final class SupplyAnnotation: MKPointAnnotation {
             string: name,
             attributes: [
                 .font: NSFont.systemFont(ofSize: 11, weight: .medium),
-                .foregroundColor: closed ? NSColor(red: 0.7, green: 0.1, blue: 0.1, alpha: 1) : NSColor.black,
+                .foregroundColor: NSColor.black,
             ])
-        return (number, text, closed ? NSColor(white: 0.45, alpha: 1) : place.kind.nsColor)
+        return (number, text, place.kind.waypoint.nsColor)
     }
 }
 
-/// The flag of a suggestion. Clicked, the flag itself grows into a card with all there is
-/// to say about the place and the two buttons; it is a flag again when it or something else
-/// is clicked. MapKit's own selection is not used for it: that comes after a pause and moves
-/// the view about.
+/// The name and the popover share one anchor. Resizing the annotation would move
+/// MapKit's positioning view while AppKit is opening the popover.
 private final class SupplyFlagView: MKAnnotationView {
-    /// Draws the flag, or with a size the empty card of that size.
-    var draw: ((NSAttributedString, NSAttributedString, NSColor, NSSize?) -> NSImage)?
-    var makeButtons: (() -> (NSButton, NSButton))?
-    private var card: NSView?
-    private static let inset: CGFloat = 9
+    private let name = NSImageView()
+    private var nameHidden = false
+    static let lead: CGFloat = 20
 
-    private(set) var expanded = false
-
-    func show(expanded: Bool) {
-        guard let supply = annotation as? SupplyAnnotation, let draw else { return }
-        self.expanded = expanded
-        // At once: the flag is not to slide to its new size and place.
-        NSAnimationContext.beginGrouping()
-        NSAnimationContext.current.duration = 0
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer {
-            CATransaction.commit()
-            NSAnimationContext.endGrouping()
-        }
-        // The open card lies on everything else.
-        zPriority = expanded ? .max : MKAnnotationViewZPriority(rawValue: Float(supply.place.rank))
-        card?.removeFromSuperview()
-        card = nil
-        let flag = supply.flag
-        if expanded, let (adopt, maps) = makeButtons?() {
-            let stack = supply.details(adopt: adopt, maps: maps)
-            let fitting = stack.fittingSize
-            image = draw(
-                flag.number, flag.text, flag.color,
-                NSSize(width: fitting.width + 2 * Self.inset, height: fitting.height + 2 * Self.inset))
-            // The card is the image's upper left part, above the leader line. Placed by its
-            // frame: constraints to this view, whose frame MapKit sets, do not come to rest.
-            let height = image?.size.height ?? fitting.height
-            stack.translatesAutoresizingMaskIntoConstraints = true
-            stack.autoresizingMask = []
-            stack.frame = NSRect(
-                x: Self.inset, y: isFlipped ? Self.inset : height - Self.inset - fitting.height,
-                width: fitting.width, height: fitting.height)
-            addSubview(stack)
-            card = stack
-        } else {
-            image = draw(flag.number, flag.text, flag.color, nil)
-        }
-        // The corner of the image where the leader line starts sits on the place.
-        if let size = image?.size { centerOffset = CGPoint(x: -(size.width / 2 - 3), y: -(size.height / 2 - 3)) }
+    private var nameRect: NSRect {
+        NSRect(x: 0, y: isFlipped ? 0 : Self.lead, width: bounds.width, height: bounds.height - Self.lead)
     }
-}
 
-/// A button in a suggestion's card: to make a waypoint of the place, or to open it in Google Maps.
-private final class AdoptButton: NSButton {
-    var place: SupplyPlace?
-    var url: URL?
+    var pointRect: NSRect {
+        NSRect(x: bounds.midX - 3, y: isFlipped ? bounds.maxY - 6 : bounds.minY, width: 6, height: 6)
+    }
 
-    /// The mouse is not followed here: on the map a view gets it only after MapKit has waited
-    /// for a second click, most of a second. The flag's own click, which does not wait,
-    /// presses the button instead (Coordinator.clickedSupply).
-    override func mouseDown(with event: NSEvent) {}
+    func configure(_ flag: NSImage, color: NSColor, rank: Int) {
+        image = NSImage(size: flag.size, flipped: false) { rect in
+            let dot = NSBezierPath(ovalIn: NSRect(x: rect.midX - 2.5, y: 0.5, width: 5, height: 5))
+            color.setFill()
+            dot.fill()
+            NSColor.white.setStroke()
+            dot.lineWidth = 1
+            dot.stroke()
+            return true
+        }
+        centerOffset = CGPoint(x: 0, y: 3 - flag.size.height / 2)
+        zPriority = MKAnnotationViewZPriority(rawValue: Float(rank))
+        name.image = flag
+        name.frame = bounds
+        addSubview(name)
+    }
 
-    /// The buttons below a view, at any depth.
-    static func all(in view: NSView) -> [AdoptButton] {
-        view.subviews.flatMap { ($0 as? AdoptButton).map { [$0] } ?? all(in: $0) }
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard super.hitTest(point) != nil else { return nil }
+        // The faded name must not intercept clicks on neighbouring places.
+        let local = convert(point, from: superview)
+        if nameHidden { return pointRect.insetBy(dx: -8, dy: -8).contains(local) ? self : nil }
+        return nameRect.contains(local) || abs(local.x - bounds.midX) <= 9 ? self : nil
+    }
+
+    func setNameHidden(_ hidden: Bool) {
+        guard nameHidden != hidden else { return }
+        nameHidden = hidden
+        let opacity: CGFloat = hidden ? 0 : 1
+        guard window != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            name.alphaValue = opacity
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.16
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            name.animator().alphaValue = opacity
+        }
     }
 }
 
@@ -1280,6 +1278,7 @@ struct TrackMapView: NSViewRepresentable {
                 added.append(annotation)
                 return annotation
             }
+            state.closeMissingSupply()
             if !newTrack { map.removeAnnotations(Array(kept.values)) }
             map.addAnnotations(added)
         }
@@ -1584,7 +1583,7 @@ struct TrackMapView: NSViewRepresentable {
         }
     }
 
-    final class Coordinator: NSObject, MKMapViewDelegate, NSGestureRecognizerDelegate {
+    final class Coordinator: NSObject, MKMapViewDelegate, NSGestureRecognizerDelegate, NSPopoverDelegate {
         var kind: MapKind?
         var relief: Bool?
         var loadCount = -1
@@ -2059,67 +2058,92 @@ struct TrackMapView: NSViewRepresentable {
         var supplyKey: [SupplyPlace]?
         var onAdoptSupply: ((SupplyPlace) -> Void)?
 
-        @objc fileprivate func adoptSupply(_ sender: AdoptButton) {
-            if let place = sender.place { onAdoptSupply?(place) }
-        }
-
         private weak var openSupply: SupplyFlagView?
+        private(set) var supplyPopover: NSPopover?
 
-        /// A click on a suggestion's flag opens its card, one on the open card closes it.
         @objc private func clickedSupply(_ click: NSClickGestureRecognizer) {
-            guard let view = click.view as? SupplyFlagView else { return }
-            // A click on one of the card's buttons presses it, at once.
-            let point = click.location(in: view)
-            if let button = AdoptButton.all(in: view).first(where: { $0.convert($0.bounds, to: view).contains(point) })
-            {
-                button.performClick(nil)
-                return
-            }
-            let open = !view.expanded
-            if openSupply !== view { openSupply?.show(expanded: false) }
-            view.show(expanded: open)
-            openSupply = open ? view : nil
-            watchClicks(open)
+            if let view = click.view as? MKAnnotationView { toggleSupply(view) }
         }
 
-        /// Watches the mouse while a card is open: pressing it anywhere outside the card closes
-        /// the card at once. A recognizer on the map would hear of the click only after the
-        /// map's own ones have made up their mind, which takes seconds.
-        private var supplyMonitor: Any?
+        func toggleSupply(_ view: MKAnnotationView) {
+            guard let flag = view as? SupplyFlagView, flag.window != nil,
+                let popover = prepareSupplyPopover(for: flag)
+            else { return }
+            popover.show(relativeTo: flag.pointRect, of: flag, preferredEdge: .minY)
+        }
 
-        private func watchClicks(_ on: Bool) {
-            if let supplyMonitor, !on {
-                NSEvent.removeMonitor(supplyMonitor)
-                self.supplyMonitor = nil
-            } else if on, supplyMonitor == nil {
-                supplyMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
-                    guard let self else { return event }
-                    guard let view = self.openSupply, view.window != nil else {
-                        self.watchClicks(false)
-                        return event
-                    }
-                    // Another flag closes this one itself, when it opens.
-                    let hit =
-                        event.window === view.window ? view.window?.contentView?.hitTest(event.locationInWindow) : nil
-                    var above = hit
-                    while let here = above, !(here is SupplyFlagView) { above = here.superview }
-                    if above == nil {
-                        view.show(expanded: false)
-                        self.openSupply = nil
-                        self.watchClicks(false)
-                    }
-                    return event
-                }
+        func prepareSupplyPopover(for view: MKAnnotationView) -> NSPopover? {
+            guard let flag = view as? SupplyFlagView, let supply = flag.annotation as? SupplyAnnotation else {
+                return nil
             }
+            let closing = flag === openSupply
+            closeSupply()
+            guard !closing else { return nil }
+
+            let maps = NSButton(title: "", target: self, action: #selector(openSupplyInMaps))
+            let adopt = NSButton(title: "", target: self, action: #selector(adoptSupply))
+            let details = supply.details(adopt: adopt, maps: maps)
+            details.setFrameSize(details.fittingSize)
+            let controller = NSViewController()
+            controller.view = details
+            let popover = NSPopover()
+            popover.behavior = .transient
+            popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            popover.delegate = self
+            popover.contentViewController = controller
+            supplyPopover = popover
+            openSupply = flag
+            flag.zPriority = .max
+            flag.setNameHidden(true)
+            return popover
+        }
+
+        func popoverWillClose(_ notification: Notification) {
+            guard notification.object as? NSPopover === supplyPopover else { return }
+            openSupply?.setNameHidden(false)
+        }
+
+        func popoverDidClose(_ notification: Notification) {
+            guard notification.object as? NSPopover === supplyPopover else { return }
+            clearSupplySelection()
+        }
+
+        private func clearSupplySelection() {
+            openSupply?.setNameHidden(false)
+            if let supply = openSupply?.annotation as? SupplyAnnotation {
+                openSupply?.zPriority = MKAnnotationViewZPriority(rawValue: Float(supply.place.rank))
+            }
+            openSupply = nil
+            supplyPopover = nil
+        }
+
+        private func closeSupply() {
+            // The close animation can finish after the next flag has been selected.
+            let previous = supplyPopover
+            clearSupplySelection()
+            previous?.close()
+        }
+
+        fileprivate func closeMissingSupply() {
+            if supplyPopover != nil, !supplyAnnotations.contains(where: { $0 === openSupply?.annotation }) {
+                closeSupply()
+            }
+        }
+
+        @objc private func adoptSupply() {
+            guard let supply = openSupply?.annotation as? SupplyAnnotation else { return }
+            closeSupply()
+            onAdoptSupply?(supply.place)
+        }
+
+        @objc private func openSupplyInMaps() {
+            guard let url = (openSupply?.annotation as? SupplyAnnotation)?.mapsURL else { return }
+            closeSupply()
+            NSWorkspace.shared.open(url)
         }
 
         deinit {
-            if let supplyMonitor { NSEvent.removeMonitor(supplyMonitor) }
             if let compassMonitor { NSEvent.removeMonitor(compassMonitor) }
-        }
-
-        @objc fileprivate func openSupplyInMaps(_ sender: AdoptButton) {
-            if let url = sender.url { NSWorkspace.shared.open(url) }
         }
 
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
@@ -2220,6 +2244,10 @@ struct TrackMapView: NSViewRepresentable {
         }
 
         func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            if supplyPopover != nil {
+                let point = openSupply?.annotation.map { mapView.convert($0.coordinate, toPointTo: mapView) }
+                if point.map({ mapView.bounds.contains($0) }) != true { closeSupply() }
+            }
             markerMoved()
             layoutClimbLabels(on: mapView)
             tileRenderer?.focusChanged(to: mapView.visibleMapRect)
@@ -2264,24 +2292,11 @@ struct TrackMapView: NSViewRepresentable {
                 let click = LabelClick(target: self, action: #selector(clickedSupply(_:)))
                 click.delaysPrimaryMouseButtonEvents = false
                 view.addGestureRecognizer(click)
-                view.draw = { number, text, color, card in
-                    Self.callout(
-                        number: number, text: text, color: color, right: false, up: true, dashed: true, card: card)
-                }
-                view.makeButtons = { [weak self] in
-                    let adopt = AdoptButton(
-                        title: L("Add as waypoint"), target: self, action: #selector(Coordinator.adoptSupply(_:)))
-                    adopt.place = supply.place
-                    let maps = AdoptButton(
-                        title: "Google Maps", target: self, action: #selector(Coordinator.openSupplyInMaps(_:)))
-                    maps.url = supply.mapsURL
-                    for button in [adopt, maps] {
-                        button.bezelStyle = .rounded
-                        button.controlSize = .small
-                    }
-                    return (adopt, maps)
-                }
-                view.show(expanded: false)
+                let flag = supply.flag
+                let label = Self.callout(
+                    number: flag.number, text: flag.text, color: flag.color,
+                    right: false, up: true, lead: SupplyFlagView.lead, supply: true)
+                view.configure(label, color: flag.color, rank: supply.place.rank)
                 return view
             }
             if let marker = annotation as? KmAnnotation {
@@ -2370,25 +2385,27 @@ struct TrackMapView: NSViewRepresentable {
         /// A label on a leader line: a badge on a colour, then a text.
         private static func callout(
             number: NSAttributedString, text: NSAttributedString, color: NSColor,
-            right: Bool, up: Bool, lead: CGFloat = calloutLead, dashed: Bool = false,
-            card: NSSize? = nil
+            right: Bool, up: Bool, lead: CGFloat = calloutLead, supply: Bool = false
         ) -> NSImage {
             let numberSize = number.size()
             let textSize = text.size()
             let badgeWidth = max(18, numberSize.width + 8)
-            // With a card the box is that big and empty: views are laid over it (SupplyFlagView).
-            let size =
-                card.map { NSSize(width: lead + $0.width + 1, height: lead + $0.height + 1) }
-                ?? calloutSize(number: number, text: text, lead: lead)
+            let horizontalLead = supply ? 0 : lead
+            let base = calloutSize(number: number, text: text, lead: 0)
+            let size = NSSize(width: base.width + horizontalLead, height: base.height + lead)
             let box = NSRect(
-                x: right ? lead : 0, y: up ? lead : 0,
-                width: size.width - lead - 1, height: size.height - lead - 1)
+                x: right ? horizontalLead : 0, y: up ? lead : 0,
+                width: base.width - 1, height: base.height - 1)
 
             return NSImage(size: size, flipped: false) { _ in
-                let anchor = NSPoint(x: right ? 3 : size.width - 3, y: up ? 3 : size.height - 3)
+                let anchor = NSPoint(
+                    x: supply ? size.width / 2 : (right ? 3 : size.width - 3), y: up ? 3 : size.height - 3)
                 let leader = NSBezierPath()
                 leader.move(to: anchor)
-                leader.line(to: NSPoint(x: right ? box.minX + 4 : box.maxX - 4, y: up ? box.minY + 2 : box.maxY - 2))
+                leader.line(
+                    to: NSPoint(
+                        x: supply ? anchor.x : (right ? box.minX + 4 : box.maxX - 4),
+                        y: up ? box.minY + 2 : box.maxY - 2))
                 NSColor.white.setStroke()
                 leader.lineWidth = 3.5
                 leader.stroke()
@@ -2403,14 +2420,13 @@ struct TrackMapView: NSViewRepresentable {
                 dot.stroke()
 
                 let frame = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
-                NSColor(white: 0.98, alpha: card == nil ? 0.96 : 1).setFill()
+                NSColor(white: 0.98, alpha: 0.96).setFill()
                 frame.fill()
                 // A dashed frame for what is only suggested.
-                NSColor.black.withAlphaComponent(dashed ? 0.8 : 0.55).setStroke()
+                NSColor.black.withAlphaComponent(supply ? 0.8 : 0.55).setStroke()
                 frame.lineWidth = 1
-                if dashed { frame.setLineDash([3, 2.5], count: 2, phase: 0) }
+                if supply { frame.setLineDash([3, 2.5], count: 2, phase: 0) }
                 frame.stroke()
-                if card != nil { return true }
 
                 let badge = NSRect(x: box.minX + 2, y: box.minY + 2, width: badgeWidth - 2, height: box.height - 4)
                 color.setFill()

@@ -96,7 +96,9 @@ and first and last points. Surface cache names also include the
 the same loop in reverse. Surface cache files written before version 1.1 have no
 checksum in their names. GPeeks does not read them; it works the surface out
 again from the map data. Map data missing on the Mac is downloaded only when the
-user agrees to it. Map data already downloaded stays usable.
+user agrees to it. Map data already downloaded stays usable. GPeeks rebuilds
+supply results from the local extracts if the cached search predates separate
+categories for huts, campsites, caravan sites and shelters.
 
 ### Settings: UserDefaults, `app.gpeeks.GPeeks`
 
@@ -107,6 +109,9 @@ installation has it.
 - The settings of the app: units, the selected map, what is shown and coloured,
   what counts as a climb, and the limits: how far off the track a waypoint may
   be and the largest size of the tile cache.
+- **Supply**. Pinned categories, selected categories and the distance from the
+  track apply to all routes. A saved selection that included Lodging continues
+  to include huts after the upgrade.
 - **Software updates**. The automatic check setting, the time of the last
   attempt and the version skipped, if any. The comparison uses the installed
   version, macOS version and any GPX requirements locally.

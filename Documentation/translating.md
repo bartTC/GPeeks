@@ -83,7 +83,7 @@ the right.
 
 ```text
 "Ends a stage" = "Ends a stage";
-"%d open on arrival, %d closed, %d unknown" = "%d open on arrival, %d closed, %d unknown";
+"More Categories (%d)" = "More Categories (%d)";
 ```
 
 - **The key is the English text exactly as it is in the Swift source**, with

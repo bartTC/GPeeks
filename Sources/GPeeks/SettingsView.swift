@@ -6,13 +6,24 @@ struct SettingsView: View {
     /// The tab that is shown, and shown again the next time.
     static let tabKey = "settingsTab"
     enum Tab: String, CaseIterable {
-        case general, display, storage, agents
+        case general, display, supply, storage, agents
 
         /// The tab a stored name opens. Released versions stored "waypoints", which is no tab of
         /// this window: such a name opens General.
         static func named(_ name: String) -> Tab { Tab(rawValue: name) ?? .general }
     }
 
+    /// The toolbar popover has a separate hosting controller outside the app's Settings scene.
+    @discardableResult
+    static func open(_ tab: Tab) -> Bool {
+        UserDefaults.standard.set(tab.rawValue, forKey: tabKey)
+        guard let item = NSApp.mainMenu?.items.first?.submenu?.items.first(where: { $0.keyEquivalent == "," }),
+            let action = item.action
+        else { return false }
+        return NSApp.sendAction(action, to: item.target, from: item)
+    }
+
+    @AppStorage(SupplySettings.pinsKey) private var pins = SupplySettings.defaultPins
     @AppStorage(SettingsView.tabKey) private var tab = Tab.general.rawValue
     @AppStorage(TileCache.limitKey) private var limitMB = TileCache.defaultLimitMB
     @AppStorage(ViewerModel.autosaveKey) private var autosave = false
@@ -123,6 +134,32 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .tabItem { Label("Display", systemImage: "paintbrush") }
             .tag(Tab.display.rawValue)
+            Form {
+                Text("Always show in the supply panel").fontWeight(.semibold)
+                Section {
+                    SupplyCategoryGrid(categories: [.water, .shop, .food], selection: $pins)
+                } header: {
+                    Text("Food and water")
+                }
+                Section {
+                    SupplyCategoryGrid(categories: [.lodging, .hut, .camping, .caravan], selection: $pins)
+                } header: {
+                    Text("Overnight stays")
+                }
+                Section {
+                    SupplyCategoryGrid(categories: [.fuel, .toilet, .shelter], selection: $pins)
+                } header: {
+                    Text("Facilities")
+                }
+                HStack {
+                    Button("Restore Defaults") { pins = SupplySettings.defaultPins }
+                    Spacer()
+                    Text(String(format: L("%d pinned"), SupplySettings.kinds(pins).count))
+                }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("Supply", systemImage: "cart") }
+            .tag(Tab.supply.rawValue)
             Form {
                 Section {
                     Picker("Maximum size", selection: $limitMB) {

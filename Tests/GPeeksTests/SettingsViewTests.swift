@@ -8,6 +8,7 @@ extension AllTests {
         /// "waypoints" a released version stored, opens General and not an empty window.
         @Test func aStoredTabThatIsNoTabOpensGeneral() {
             #expect(SettingsView.Tab.named("display") == .display)
+            #expect(SettingsView.Tab.named("supply") == .supply)
             #expect(SettingsView.Tab.named("storage") == .storage)
             #expect(SettingsView.Tab.named("agents") == .agents)
             #expect(SettingsView.Tab.named("waypoints") == .general)

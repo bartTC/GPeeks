@@ -15,6 +15,41 @@ extension AllTests {
             _ = NSApplication.shared
         }
 
+        @Test func supplyFavoritesAndFiltersChangeIndependently() {
+            var pins = SupplySettings.defaultPins
+            var kinds = "shop,water"
+            let keep = SupplySettings.includes(.hut, in: Binding(get: { pins }, set: { pins = $0 }))
+            let select = SupplySettings.includes(.hut, in: Binding(get: { kinds }, set: { kinds = $0 }))
+            #expect(keep.wrappedValue && !select.wrappedValue)
+            select.wrappedValue = true
+            keep.wrappedValue = false
+            #expect(kinds == "water,shop,hut")
+            #expect(pins == "water,shop,food,lodging,camping")
+            let model = ViewerModel()
+            model.showSupplyPanel = true
+            model.showMoreSupply = true
+            model.showSupplyPanel = false
+            #expect(!model.showMoreSupply)
+        }
+
+        @Test func adoptedCampsiteCountsInCaravanGaps() throws {
+            let model = try opened()
+            let defaults = UserDefaults.standard
+            let original = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+            defer { defaults.setVolatileDomain(original, forName: UserDefaults.argumentDomain) }
+            var settings = original
+            settings[SupplySettings.kindsKey] = "caravan"
+            defaults.setVolatileDomain(settings, forName: UserDefaults.argumentDomain)
+            #expect(model.supplyGap == nil)
+            let spot = try #require(model.track).coordinate(at: 6_000)
+            model.adoptSupply(
+                SupplyPlace(
+                    id: 1, kind: .camping, name: "Camp", hours: nil, rank: 1,
+                    latitude: spot.latitude, longitude: spot.longitude, distance: 6_000, offset: 0))
+            #expect(model.supplyGap?.range == 0...6_000)
+            #expect(model.supplyGap?.distances == [6_000])
+        }
+
         @Test func closingInvalidatesPendingResults() throws {
             let model = try opened()
             let generation = model.loadCount

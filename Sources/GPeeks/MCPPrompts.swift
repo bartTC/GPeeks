@@ -101,7 +101,7 @@ enum MCPPrompts {
             7. The night: from where to where it is dark, and from when to when.
             8. The surface: the share of each, and the long stretches that are not asphalt.
             9. Supply, which is no list of every place: where the athlete goes longest without water or a shop, \
-            the last place before such a stretch and before the night, and what is closed on arrival.
+            the last place before such a stretch and before the night. Do not exclude stops based on opening hours.
             10. What is missing, as said above.
 
             A part with nothing to say is left out, with its heading.

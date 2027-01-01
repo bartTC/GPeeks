@@ -265,13 +265,16 @@ extension ViewerModel {
         row.km("km", place.distance)
         row.whole("offset_m", place.offset)
         row.text("kind", place.kind.rawValue)
+        row.text("waypoint_kind", place.kind.waypoint.rawValue)
         row.text("name", place.name.isEmpty ? nil : place.name)
         row.number("lat", place.latitude, digits: 6)
         row.number("lon", place.longitude, digits: 6)
         row.int("rank", place.rank)
         row.text("hours", place.hours)
         row.date("arrival", place.arrival)
-        row.flag("open", place.open)
+        if let arrival = place.arrival, let hours = place.hours {
+            row.flag("open", OpeningHours(hours)?.isOpen(at: arrival, in: timeZone))
+        }
         row.text("osm", place.id < 0 ? "way/\(-place.id)" : "node/\(place.id)")
         return row
     }

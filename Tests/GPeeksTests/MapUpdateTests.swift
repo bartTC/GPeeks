@@ -110,10 +110,12 @@ extension AllTests {
             container.map.annotations.filter { String(describing: type(of: $0)) == name }.count
         }
 
-        private func place(_ id: Int64, at distance: Double, name: String = "Kiosk") -> SupplyPlace {
+        private func place(_ id: Int64, at distance: Double, name: String = "Kiosk", hours: String? = nil)
+            -> SupplyPlace
+        {
             let spot = scene.track.coordinate(at: distance)
             return SupplyPlace(
-                id: id, kind: .shop, name: name, hours: nil, rank: 1, latitude: spot.latitude,
+                id: id, kind: .shop, name: name, hours: hours, rank: 1, latitude: spot.latitude,
                 longitude: spot.longitude + 0.001, distance: distance, offset: 66)
         }
 
@@ -328,6 +330,127 @@ extension AllTests {
                         gone: ["DotAnnotation", "DotAnnotation", "EndAnnotation", "EndAnnotation"],
                         new: ["DotAnnotation", "DotAnnotation", "EndAnnotation", "EndAnnotation"]))
             #expect(update() == .none)
+        }
+
+        private func labels(in view: NSView) -> [String] {
+            if let label = view as? NSTextField { return [label.stringValue] }
+            return view.subviews.flatMap { labels(in: $0) }
+        }
+
+        @Test mutating func supplyCardsShowArrivalWithoutOpeningHours() throws {
+            let arrival = Date(timeIntervalSince1970: 0)
+            let zone = try #require(TimeZone(identifier: "Europe/Berlin"))
+            for hours in ["Mo-Fr 09:00-17:00", "24/7", nil] {
+                var shop = place(1, at: 1_000, hours: hours)
+                shop.arrival = arrival
+                scene.supply = [shop]
+                _ = update()
+                let flag = try #require(container.map.annotations.compactMap { $0 as? SupplyAnnotation }.first)
+                #expect(flag.flag.color == WaypointKind.shop.nsColor)
+                #expect(flag.flag.text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == .black)
+                let maps = NSButton()
+                let adopt = NSButton()
+                let card = flag.details(adopt: adopt, maps: maps)
+                let offset = String(format: L("%@ off the track"), Format.metres(70))
+                #expect(
+                    labels(in: card) == [
+                        "Kiosk", SupplyKind.shop.title, L("Route"), Format.position(1_000) + " · " + offset,
+                        L("Arrival"), Format.clock(arrival, in: zone),
+                    ])
+                #expect(card.appearance == nil)
+                #expect(maps.title == "Google Maps")
+                #expect(adopt.title == L("Add Waypoint"))
+                #expect(adopt.bezelColor == .controlAccentColor)
+                #expect(maps.bezelColor == nil)
+                let buttons = try #require(card.arrangedSubviews.last as? NSStackView)
+                #expect(buttons.arrangedSubviews.first === maps)
+                #expect(buttons.arrangedSubviews.last === adopt)
+                #expect(flag.mapsURL != nil)
+                #expect(update() == .none)
+            }
+        }
+
+        @Test func supplyCardWithoutStartHasOnlyLocationBelowName() {
+            let shop = place(1, at: 1_000, name: "")
+            let flag = SupplyAnnotation(shop, zone: .gmt)
+            let card = flag.details(adopt: NSButton(), maps: NSButton())
+            let offset = String(format: L("%@ off the track"), Format.metres(70))
+            #expect(labels(in: card) == [SupplyKind.shop.title, L("Route"), Format.position(1_000) + " · " + offset])
+        }
+
+        @Test func supplyFlagAndPinStayOnTheSameAxis() throws {
+            for name in ["Lidl", "A very long name for a lakeside campsite"] {
+                let flag = SupplyAnnotation(place(1, at: 1_000, name: name), zone: .gmt)
+                let view = try #require(state.mapView(container.map, viewFor: flag))
+                let size = view.bounds.size
+                let dot = try #require(view.image)
+                let offset = view.centerOffset
+                #expect(offset.x == 0)
+                #expect(size.width > 40)
+                _ = try #require(state.prepareSupplyPopover(for: view))
+                #expect(view.bounds.size == size)
+                #expect(view.centerOffset == offset)
+                #expect(view.image === dot)
+                #expect(state.prepareSupplyPopover(for: view) == nil)
+                #expect(view.bounds.size == size)
+                #expect(view.centerOffset == offset)
+            }
+        }
+
+        @Test func selectingSupplyLeavesOverlappingNamesAlone() throws {
+            let parent = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+            let first = SupplyAnnotation(place(1, at: 1_000), zone: .gmt)
+            let other = SupplyAnnotation(place(2, at: 3_000), zone: .gmt)
+            let selected = try #require(state.mapView(container.map, viewFor: first))
+            let neighbour = try #require(state.mapView(container.map, viewFor: other))
+            parent.addSubview(selected)
+            parent.addSubview(neighbour)
+            selected.setFrameOrigin(NSPoint(x: 100, y: 100))
+            neighbour.setFrameOrigin(NSPoint(x: 100, y: 73))
+            let name = try #require(neighbour.subviews.compactMap { $0 as? NSImageView }.last)
+            _ = try #require(state.prepareSupplyPopover(for: selected))
+            #expect(name.alphaValue == 1)
+        }
+
+        @Test mutating func switchingSupplyPointsRestoresThePreviousFlag() throws {
+            scene.supply = [place(1, at: 1_000), place(2, at: 3_000)]
+            _ = update()
+            let map = container.map
+            let places = map.annotations.compactMap { $0 as? SupplyAnnotation }
+            let first = try #require(state.mapView(map, viewFor: places[0]))
+            let second = try #require(state.mapView(map, viewFor: places[1]))
+            let firstName = try #require(first.subviews.compactMap { $0 as? NSImageView }.last)
+            let secondName = try #require(second.subviews.compactMap { $0 as? NSImageView }.last)
+            let previous = try #require(state.prepareSupplyPopover(for: first))
+            #expect(previous.behavior == .transient)
+            #expect(firstName.alphaValue == 0)
+            let current = try #require(state.prepareSupplyPopover(for: second))
+            state.popoverDidClose(Notification(name: NSPopover.didCloseNotification, object: previous))
+            #expect(firstName.alphaValue == 1)
+            #expect(secondName.alphaValue == 0)
+            #expect(state.supplyPopover === current)
+            scene.supply = []
+            _ = update()
+            #expect(state.supplyPopover == nil)
+            #expect(secondName.alphaValue == 1)
+        }
+
+        @Test func supplyPopoverClosesWhenItsPinLeavesTheMap() throws {
+            let map = container.map
+            let flag = SupplyAnnotation(place(1, at: 1_000), zone: .gmt)
+            let view = try #require(state.mapView(map, viewFor: flag))
+            map.setRegion(
+                MKCoordinateRegion(center: flag.coordinate, latitudinalMeters: 1000, longitudinalMeters: 1000),
+                animated: false)
+            let popover = try #require(state.prepareSupplyPopover(for: view))
+            state.mapViewDidChangeVisibleRegion(map)
+            #expect(state.supplyPopover === popover)
+            var elsewhere = flag.coordinate
+            elsewhere.longitude += 1
+            map.setCenter(elsewhere, animated: false)
+            state.mapViewDidChangeVisibleRegion(map)
+            #expect(state.supplyPopover == nil)
+            #expect(view.zPriority != .max)
         }
 
         @Test mutating func suggestedPlaces() {

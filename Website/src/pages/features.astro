@@ -101,15 +101,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		</Feature>
 		<Feature id="supply" title="Resupply Planning" picture={{ frames: supply }}>
 			<p>
-				GPeeks shows drinking water, shops, places to eat, petrol stations,
-				toilets and lodging along your route. You can filter by category and
-				distance from the track and save individual stops as GPX waypoints.
+				GPeeks finds water, shops, campsites, huts and other stops along a
+				route. Pin frequently used categories in Settings, filter by distance
+				from the track and save individual stops as GPX waypoints.
 			</p>
 			<p>
-				The panel shows the longest gap between stops that match your filters.
-				If you set a start time, GPeeks also shows when you’ll cross that gap.
-				It uses opening hours from OpenStreetMap to show whether each place is
-				likely to be open when you arrive. Missing hours appear as “Unknown”.
+				The panel shows the longest gap between matching stops and, with a start
+				time, when the gap begins and ends. Each suggested stop links to Google
+				Maps to check opening hours.
 			</p>
 			<TextLink href={`${base}/docs/supply/`}>How suggestions work</TextLink>
 		</Feature>

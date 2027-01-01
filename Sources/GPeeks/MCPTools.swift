@@ -220,7 +220,8 @@ enum MCPTools {
                 data on this Mac: each with its kilometre along the track, how far off the track it is, \
                 its kind, name and place, a rank from 1 to 4 (a supermarket ranks above a kiosk), its \
                 opening hours as OpenStreetMap has them, and with a start time the arrival and whether it \
-                is open then. Places that are waypoints of the route already are left out. GPeeks looks up \
+                is open then. Hours may be out of date. Use waypoint_kind for add_waypoints. \
+                Places that are waypoints of the route already are left out. GPeeks looks up \
                 to 1000 m from the track. At most \(rowLimit) places: `left_out` says how many more there \
                 are. Where the places have not been looked for yet, `supply_known` is false and a hint \
                 says what the user can do.
@@ -234,12 +235,6 @@ enum MCPTools {
                 Argument(
                     name: "reach_m", type: "number",
                     description: "How far from the track a place may be, in metres, up to 1000. Left out: 300."),
-                Argument(
-                    name: "open_at_arrival", type: "boolean",
-                    description: """
-                        True leaves out the places that are closed when the athlete gets there; those \
-                        whose hours are not known stay. Needs a start time.
-                        """),
                 Argument(
                     name: "min_rank", type: "integer",
                     description: "Only places of this rank or above, from 1 to 4. Left out: all."),
@@ -1463,7 +1458,7 @@ enum MCPTools {
     ) throws -> String {
         let range = try range(arguments, of: track)
         let chosen = try words(arguments, "kinds", among: SupplyLoader.kinds.map(\.rawValue))
-        let kinds = Set(chosen?.compactMap(WaypointKind.init(rawValue:)) ?? SupplyLoader.defaultKinds)
+        let kinds = Set(chosen?.compactMap(SupplyKind.init(rawValue:)) ?? SupplyLoader.defaultKinds)
         let reach = try number(arguments, "reach_m") ?? SupplyLoader.defaultReach
         guard reach > 0, reach <= SupplyLoader.reach else {
             throw Problem(
@@ -1472,11 +1467,6 @@ enum MCPTools {
                     SupplyLoader.reach))
         }
         let rank = try number(arguments, "min_rank").map { Int($0) } ?? 0
-        let openOnly = try flag(arguments, "open_at_arrival") ?? false
-        if openOnly, model.startDate == nil {
-            throw Problem(
-                text: "The route has no start time, so GPeeks cannot tell whether a place is open on arrival.")
-        }
         guard let places else {
             return object([
                 part("supply_known", "false"),
@@ -1488,12 +1478,10 @@ enum MCPTools {
                             + "where it is missing.")),
             ])
         }
-        var found = model.timed(
-            SupplyLoader.notTaken(
-                places.filter {
-                    kinds.contains($0.kind) && $0.offset <= reach && $0.rank >= rank && range.contains($0.distance)
-                }, waypoints: model.waypoints.map(\.coordinate)))
-        if openOnly { found.removeAll { $0.open == false } }
+        let matches = SupplyLoader.chosen(from: places, kinds: kinds, reach: reach).filter {
+            $0.rank >= rank && range.contains($0.distance)
+        }
+        let found = model.timed(SupplyLoader.notTaken(matches, waypoints: model.waypoints.map(\.coordinate)))
         var parts = [
             part("supply_known", "true"),
             part(

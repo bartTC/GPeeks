@@ -1,24 +1,24 @@
 ---
 summary: >-
   How GPeeks finds water, shops and other places of supply along a route, and
-  how it tells whether they are open on arrival.
+  how it estimates the longest gap between them.
 ---
 
 # Places of supply and opening hours
 
-GPeeks finds water, shops, gas stations, food, toilets and lodging along the
-route and says whether they are expected to be open on arrival. The kinds of
-places and the distance from the track can be chosen; water, shops and gas
-stations are selected initially.
+GPeeks suggests places within a chosen distance of the track. The initial
+selection is water, shops and gas stations within 300 m. Pinning a category
+keeps it visible without changing the selection. An unpinned category stays
+visible as long as it is selected.
 
 Places are **suggestions**. They become part of the GPX file only when they are
 taken over as waypoints. Their distance from the track is a straight line, not a
 detour route: a nearby shop may be across a river.
 
-Arrival times and opening status need a start time. **Unknown** does not mean
-open, and “Only open on arrival” keeps places whose status is unknown. Missing
-or outdated OpenStreetMap data can affect both places and hours; public holidays
-are not checked.
+OpenStreetMap hours can be missing or out of date. They never exclude a
+suggestion or change the longest gap. Each suggestion links to Google Maps to
+check the hours. An adopted waypoint keeps the OpenStreetMap hours in its note
+when available.
 
 ## Where a place is along the track
 
@@ -40,27 +40,26 @@ knew of it already.
 
 The longest gap is the longest part of the track without a place of the chosen
 kinds. The start and the finish are its ends. The suggestions on show count:
-those of the chosen kinds within the reach and not left out as above. With Only
-open on arrival switched on and a start time, those known to be closed do not
-count either. The file's own waypoints count when their kind is one of the
-chosen kinds, so a camping or checkpoint waypoint does not. A waypoint off the
-track has no distance along it and does not count.
+those of the chosen kinds within reach and outside the area around a waypoint.
+The file's own waypoints count when their type matches a selected category.
+Campsites and caravan sites both use the Camping waypoint type. Lodging, huts
+and shelters all use Lodging. For example, a search for huts also counts
+existing Lodging waypoints, even if they are hotels. A waypoint off the track
+has no distance along it and does not count.
 
 With a start time GPeeks also shows the clock times at which the athlete reaches
 the two ends of the gap.
 
 ## Open on arrival
 
-With a start time, each suggestion has the time the athlete gets there
-([Times of day, daylight and stages](times-and-daylight.md)) and one of three
-answers:
+With a start time, GPeeks estimates the [arrival time](times-and-daylight.md) at
+each suggested stop. For a connected assistant, `find_supply` also interprets
+the recorded hours at that time. Public holidays are not checked. The possible
+results are
 
 - **open**: the opening hours were read and say so;
 - **closed**: they were read and say so;
 - **unknown**: the place has no `opening_hours`, or GPeeks cannot read it.
-
-"Only open on arrival" takes away the places known to be closed. Those of which
-nothing is known stay.
 
 The time is that of arriving. A stop planned at the place is not looked at: a
 shop that closes ten minutes after the athlete arrives is open.
@@ -86,7 +85,7 @@ the map data for the track is not on the Mac, GPeeks asks before it downloads it
 
 A place is a node, or a way such as the outline of a building: then it lies at
 the average position of the way's nodes that were read; nodes outside the area
-read do not count.
+read do not count. A site mapped only as a relation is not found.
 
 ## Matching OpenStreetMap tags to kinds
 
@@ -110,6 +109,10 @@ Toilet
 
 : `amenity=toilets`
 
+Shelter
+
+: `amenity=shelter` unless `shelter_type=public_transport`
+
 Food
 
 : `amenity=` `restaurant`, `cafe`, `fast_food`, `pub`, `biergarten`,
@@ -122,8 +125,19 @@ Shop
 
 Lodging
 
-: `tourism=` `hotel`, `motel`, `guest_house`, `hostel`, `alpine_hut`,
-`wilderness_hut`
+: `tourism=` `hotel`, `motel`, `guest_house`, `hostel`
+
+Hut
+
+: `tourism=alpine_hut` or `wilderness_hut`
+
+Campsite
+
+: `tourism=camp_site` or `caravan_site` unless `tents=no`
+
+Caravan site
+
+: `tourism=caravan_site` or `camp_site` unless `caravans=no`
 
 Water
 
@@ -132,8 +146,9 @@ Water
 
 A water tap marked `drinking_water=no` matches no row, so it is not a place.
 
-These six kinds can be chosen; water, shops and gas stations are selected at
-first.
+A site can match both overnight camping categories. With both selected the site
+counts once, under its OpenStreetMap tourism type. A missing restriction does
+not guarantee that the site accepts tents or caravans.
 
 A spring, a well or a fountain counts only where OpenStreetMap says its water
 can be drunk (`drinking_water=yes`).
@@ -219,8 +234,8 @@ An assistant connected to GPeeks asks for the places with the tool
 station unless given), the reach (300 m unless given, 1000 m at most), a minimum
 rank and a range along the track. It answers from the places GPeeks has found
 for the track and leaves out the places near a waypoint, as above. With a start
-it says when the athlete is at each place and whether it is open then;
-`open_at_arrival` also drops those known to be closed then and needs a start.
+it gives the estimated arrival and the status according to the recorded hours.
+The category is `kind` and the type for a saved waypoint is `waypoint_kind`.
 Where the places have not been looked for, the answer says so. See
 [GPeeks and an AI assistant: the MCP server](mcp-server.md).
 

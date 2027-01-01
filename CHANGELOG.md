@@ -7,6 +7,14 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2027-01-01] Centred supply flags and their new Mac popovers over the same
+  small map dot so opening a place keeps its position clear.
+- [2027-01-01] Removed opening hours and “open” or “closed” labels from supply
+  point popups because OpenStreetMap hours are often missing or outdated.
+- [2027-01-01] Added pinned supply categories in Settings and separate searches
+  for campsites, caravan sites, huts and shelters.
+- [2027-01-01] Removed the opening hours filter from supply suggestions and the
+  `open_at_arrival` option from `find_supply`.
 - [2026-12-31] Renamed the MCP tool `get_profile` to `get_track`, which now
   gives the coordinates along the track too, so an assistant knows where a route
   runs.
@@ -253,6 +261,9 @@ plan is saved in the GPX file itself.
   offline.
 
 ## Skill
+
+- [2027-01-01] Updated supply planning to use the waypoint type for each
+  category and keep stops with uncertain opening hours.
 
 - [2026-12-28] Moved Karoo cut-offs and stops to the start of the waypoint
   description in `add_waypoints.py`.

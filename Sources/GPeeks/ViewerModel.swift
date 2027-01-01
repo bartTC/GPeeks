@@ -1398,7 +1398,10 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var supply: [SupplyPlace] = []
     @Published private(set) var supplyState = SupplyState.idle
     /// Whether the panel behind the toolbar's button is open.
-    @Published var showSupplyPanel = false
+    @Published var showSupplyPanel = false {
+        didSet { if !showSupplyPanel { showMoreSupply = false } }
+    }
+    @Published var showMoreSupply = false
     private(set) var supplyLoaded = false
     private var supplyTask: Task<Void, Never>?
     private var supplyMemo: (key: String, places: [SupplyPlace])?
@@ -1543,42 +1546,35 @@ final class ViewerModel: ObservableObject {
         guard SupplySettings.shown, !supply.isEmpty else { return [] }
         let kinds = SupplySettings.kinds
         let reach = SupplySettings.reach
-        let openOnly = SupplySettings.openOnly && startDate != nil
         // The arrivals follow the start, the tempo and the stops.
         let plan =
             "\(startDate?.timeIntervalSince1970 ?? 0)|\(elapsed(at: track?.totalDistance ?? 0) ?? 0)|\(timeZone.identifier)"
-        let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)|\(openOnly)|\(plan)"
+        let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)|\(plan)"
         if let supplyMemo, supplyMemo.key == key { return supplyMemo.places }
-        var free = timed(
-            SupplyLoader.notTaken(
-                supply.filter { kinds.contains($0.kind) && $0.offset <= reach }, waypoints: waypoints.map(\.coordinate))
-        )
-        if openOnly { free.removeAll { $0.open == false } }
-        let places = SupplyLoader.chosen(from: free, kinds: kinds, reach: reach)
+        let matches = SupplyLoader.chosen(from: supply, kinds: kinds, reach: reach)
+        let places = timed(SupplyLoader.notTaken(matches, waypoints: waypoints.map(\.coordinate)))
         supplyMemo = (key, places)
         return places
     }
 
-    /// The places with when the athlete is at each and whether it is open then, as far as its
-    /// opening hours can be read; as they are without a start time.
+    /// Add the planned arrival at each suggestion if the route has a start time.
     func timed(_ places: [SupplyPlace]) -> [SupplyPlace] {
         guard startDate != nil else { return places }
         var timed = places
         for index in timed.indices {
-            guard let arrival = clockTime(at: timed[index].distance) else { continue }
-            timed[index].arrival = arrival
-            timed[index].open = timed[index].hours.flatMap { OpeningHours($0) }?.isOpen(at: arrival, in: timeZone)
+            timed[index].arrival = clockTime(at: timed[index].distance)
         }
         return timed
     }
 
     /// The longest part of the track without a place of the chosen kinds, counting the
     /// suggestions on show and the file's own waypoints of those kinds. Nil without any.
-    var supplyGap: ClosedRange<Double>? {
+    var supplyGap: (range: ClosedRange<Double>, distances: [Double])? {
         guard let track else { return nil }
-        let kinds = SupplySettings.kinds
+        let kinds = Set(SupplySettings.kinds.map(\.waypoint))
         let places = shownSupply.map(\.distance) + waypoints.filter { kinds.contains($0.kind) }.compactMap(\.distance)
-        return SupplyLoader.longestGap(between: places, length: track.totalDistance)
+        guard let gap = SupplyLoader.longestGap(between: places, length: track.totalDistance) else { return nil }
+        return (gap, places)
     }
 
     /// Makes a waypoint of a suggestion: with its name, its kind and its opening hours as the note.
@@ -1587,7 +1583,7 @@ final class ViewerModel: ObservableObject {
         let id = max(lastWaypointID, waypoints.map(\.id).max() ?? 0) + 1
         lastWaypointID = id
         var waypoint = Waypoint(
-            id: id, name: place.title, kind: place.kind, symbol: nil, coordinate: place.coordinate,
+            id: id, name: place.title, kind: place.kind.waypoint, symbol: nil, coordinate: place.coordinate,
             distance: place.offset <= GPXLoader.offTrack ? place.distance : nil)
         if let distance = waypoint.distance {
             waypoint.elevation = track.points[track.pointIndex(at: distance)].elevation

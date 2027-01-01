@@ -646,7 +646,7 @@ extension AllTests {
         /// Places as the map data gives them, beside the line: a point of the line every 0.0009°
         /// of latitude, about 100 m; 0.001° of longitude at 53.6° N are about 66 m.
         private func place(
-            _ id: Int64, km: Double, east: Double, kind: WaypointKind, name: String = "", rank: Int = 1,
+            _ id: Int64, km: Double, east: Double, kind: SupplyKind, name: String = "", rank: Int = 1,
             hours: String? = nil
         ) -> SupplyPlace {
             SupplyPlace(
@@ -708,9 +708,9 @@ extension AllTests {
 
         /// Started on Friday 23 July 2027 at 13:00, the athlete is at the village shop after it has
         /// closed at noon; the petrol station is always open, the tap has no hours.
-        @Test func placesThatAreOpenOnArrival() throws {
+        @Test func hoursNeverExcludeSuggestions() throws {
             let model = try opened()
-            #expect(throws: MCPTools.Problem.self) { try supply(model, ["open_at_arrival": true], places: places) }
+
             let start = try berlin("2027-07-23T13:00:00+02:00")
             model.fileSettings.start = start
             let all = try rows(try supply(model, places: places), "places")
@@ -718,8 +718,29 @@ extension AllTests {
             let arrival = try berlin(try #require(all[1]["arrival"] as? String))
             #expect(arrival > start)
             #expect(arrival < start.addingTimeInterval(3600))
-            let open = try rows(try supply(model, ["open_at_arrival": true], places: places), "places")
-            #expect(open.map { $0["osm"] as? String } == ["node/1", "way/4"])
+            let tool = try #require(MCPTools.definitions.first { $0.name == "find_supply" })
+            #expect(!tool.arguments.contains { $0.name == "open_at_arrival" })
+            let legacy = try rows(try supply(model, ["open_at_arrival": true], places: places), "places")
+            #expect(legacy.map { $0["osm"] as? String } == ["node/1", "node/2", "way/4"])
+            #expect(all.map { $0["osm"] as? String } == ["node/1", "node/2", "way/4"])
+        }
+
+        @Test func supplyCategoriesUseExistingWaypointTypes() throws {
+            let model = try opened()
+            let stops = [
+                place(6, km: 1, east: 0.001, kind: .camping),
+                place(7, km: 3, east: 0.001, kind: .caravan),
+                place(8, km: 5, east: 0.001, kind: .hut),
+                place(9, km: 9, east: 0.001, kind: .shelter),
+            ]
+            let args = ["kinds": ["camping", "caravan", "hut", "shelter"]]
+            let found = try rows(try supply(model, args, places: stops), "places")
+            #expect(found.map { $0["kind"] as? String } == ["camping", "caravan", "hut", "shelter"])
+            #expect(found.map { $0["waypoint_kind"] as? String } == ["camping", "camping", "lodging", "lodging"])
+            for stop in stops { model.adoptSupply(stop) }
+            #expect(model.waypoints.filter { $0.kind == .camping }.count == 2)
+            #expect(model.waypoints.filter { $0.kind == .lodging }.count == 2)
+            #expect(try rows(try supply(model, args, places: stops), "places").isEmpty)
         }
 
         /// The tap at kilometre 2 of the fixture is a waypoint already: a place 20 m from it is no suggestion.
