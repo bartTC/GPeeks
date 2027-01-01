@@ -134,30 +134,30 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .tabItem { Label("Display", systemImage: "paintbrush") }
             .tag(Tab.display.rawValue)
-            Form {
-                Text("Always show in the supply panel").fontWeight(.semibold)
-                Section {
-                    SupplyCategoryGrid(categories: [.water, .shop, .food], selection: $pins)
-                } header: {
-                    Text("Food and water")
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Always show in the supply panel")
+                    .padding([.top, .horizontal], 20)
+                Form {
+                    Section {
+                        SupplyCategoryGrid(categories: [.water, .shop, .food], selection: $pins)
+                    } header: {
+                        Text("Food and water")
+                    }
+                    Section {
+                        SupplyCategoryGrid(categories: [.lodging, .hut, .camping, .caravan], selection: $pins)
+                    } header: {
+                        Text("Overnight stays")
+                    }
+                    Section {
+                        SupplyCategoryGrid(categories: [.fuel, .toilet, .shelter], selection: $pins)
+                    } header: {
+                        Text("Facilities")
+                    }
                 }
-                Section {
-                    SupplyCategoryGrid(categories: [.lodging, .hut, .camping, .caravan], selection: $pins)
-                } header: {
-                    Text("Overnight stays")
-                }
-                Section {
-                    SupplyCategoryGrid(categories: [.fuel, .toilet, .shelter], selection: $pins)
-                } header: {
-                    Text("Facilities")
-                }
-                HStack {
-                    Button("Restore Defaults") { pins = SupplySettings.defaultPins }
-                    Spacer()
-                    Text(String(format: L("%d pinned"), SupplySettings.kinds(pins).count))
-                }
+                .formStyle(.grouped)
+                Button("Restore Defaults") { pins = SupplySettings.defaultPins }
+                    .padding([.horizontal, .bottom], 20)
             }
-            .formStyle(.grouped)
             .tabItem { Label("Supply", systemImage: "cart") }
             .tag(Tab.supply.rawValue)
             Form {
