@@ -559,6 +559,31 @@ test('map loads apple on demand and falls back offline', async () => {
   );
 });
 
+test('map flags keep their category colours on opaque grey in both appearances', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await t.openRide('waypoints/all-kinds.gpx');
+  await t.showMapDialog(page);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    for (const [label, colour] of [
+      ['Water', 'rgb(0, 145, 255)'],
+      ['Shelter', 'rgb(57, 206, 156)'],
+      ['Turnaround', 'rgb(115, 157, 255)']
+    ]) {
+      const flag = page.locator(`.map-pin[aria-label="${label}"] .map-symbol`);
+      await expect(flag).toBeVisible();
+      await expect(flag).toHaveCSS('background-color', 'rgb(28, 28, 30)');
+      await expect(flag).toHaveCSS('border-top-color', colour);
+      await expect(flag.locator('.pin-dot')).toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)'
+      );
+      await expect(flag.locator('svg')).toHaveCSS('fill', colour);
+    }
+  }
+});
+
 test('map glyphs are optically centred inside fixed 24 px markers', async () => {
   await t.openRide('waypoints/all-kinds.gpx');
   await t.showMapDialog(t.page);
@@ -684,10 +709,6 @@ test('map all kinds and live dot only on expanded map', async () => {
       (els: Element[]) => new Set(els.map((el) => el.getAttribute('d'))).size
     )
   ).toBe(16);
-  await expect(page.locator('.map-pin[aria-label="Water"] .pin-dot')).toHaveCSS(
-    'background-color',
-    'rgb(0, 136, 255)'
-  );
   const dot = page.locator('#route-preview .map-rider');
   await expect(dot).toBeInViewport();
   const top = (await boxOf(dot)).y;

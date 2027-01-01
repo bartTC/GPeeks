@@ -41,7 +41,9 @@ The build watch paths are listed in the
 Edit the SVGs in [Icons/Waypoints](Icons/Waypoints/) to change the waypoint
 symbols in both apps. Name each file after its GPX kind, such as `water.svg`.
 Use a single path on a 24 × 24 grid with `currentColor` and the even-odd fill
-rule. Each app supplies the colour.
+rule. Both maps use the six-digit sRGB values in
+[colours.json](Icons/Waypoints/colours.json) for the symbol and waypoint outline
+on an opaque dark grey background.
 
 Use [adjustments.json](Icons/Waypoints/adjustments.json) to fine-tune a drawing
 in the Mac sidebar and both maps. `size` adds to the width and height before

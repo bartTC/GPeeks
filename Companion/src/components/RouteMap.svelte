@@ -276,8 +276,8 @@ card while this dialog is closed.
       padding: 2px;
       border: 2px solid var(--pin);
       border-radius: 999px;
-      background: white;
-      color: #141414;
+      background: #1c1c1e;
+      color: #eef1f4;
       font-size: var(--text-xs);
       font-weight: 650;
       white-space: nowrap;
@@ -295,16 +295,16 @@ card while this dialog is closed.
       top: calc(100% + 2px);
       width: 2px;
       height: 22px;
-      background: #222;
-      box-shadow: 0 0 0 1px white;
+      background: #111417;
+      box-shadow: 0 0 0 1px #b2b9bf;
     }
     .map-symbol::after {
       top: calc(100% + 21px);
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      border: 1px solid #222;
-      background: white;
+      border: 1px solid #111417;
+      background: #b2b9bf;
       box-sizing: border-box;
     }
     .pin-dot,
@@ -314,11 +314,13 @@ card while this dialog is closed.
       min-width: 24px;
       height: 24px;
       border-radius: 999px;
-      background: var(--pin);
-      color: white;
+    }
+    .pin-dot {
+      color: var(--pin);
     }
     .map-stage-number {
-      background: #262626;
+      background: #383b42;
+      color: #f1f3f6;
       padding: 0 4px;
       font-weight: 700;
     }
@@ -332,7 +334,7 @@ card while this dialog is closed.
     }
     .map-cutoff::before {
       content: '⚑';
-      color: #555;
+      color: #dce1e8;
       margin-right: 3px;
     }
     #map-slot #map-stage {

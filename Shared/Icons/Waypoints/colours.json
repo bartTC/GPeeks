@@ -1,0 +1,18 @@
+{
+  "food": "FF9230",
+  "water": "0091FF",
+  "shop": "30D158",
+  "toilet": "B78A66",
+  "lodging": "DB34F2",
+  "shelter": "39CE9C",
+  "camping": "00D2E0",
+  "checkpoint": "FF4245",
+  "turnaround": "739DFF",
+  "summit": "6D7CFF",
+  "danger": "D98C00",
+  "parking": "2666BF",
+  "ferry": "3CD3FE",
+  "transport": "FF375F",
+  "fuel": "00DAC3",
+  "other": "98989D"
+}

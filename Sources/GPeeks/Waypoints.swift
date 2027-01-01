@@ -80,10 +80,10 @@ enum WaypointKind: String, CaseIterable, Identifiable {
                         return true
                     }
                     guard let context = NSGraphicsContext.current?.cgContext else { return false }
-                    // Isolate the mask so the white fill cannot cover the coloured disc underneath.
+                    // Isolate the mask so the tint only covers the symbol.
                     context.beginTransparencyLayer(auxiliaryInfo: nil)
                     kind.icon.draw(in: frame)
-                    NSColor.white.setFill()
+                    kind.nsColor.setFill()
                     rect.fill(using: .sourceAtop)
                     context.endTransparencyLayer()
                     return true
@@ -99,27 +99,19 @@ enum WaypointKind: String, CaseIterable, Identifiable {
     var listImage: Image { Image(nsImage: Self.listIcons[self]!).renderingMode(.template) }
     var mapIcon: NSImage { Self.mapIcons[self]! }
 
-    var nsColor: NSColor {
-        switch self {
-        case .food: return .systemOrange
-        case .water: return .systemBlue
-        case .shop: return .systemGreen
-        case .toilet: return .systemBrown
-        case .lodging: return .systemPurple
-        case .shelter: return NSColor(Color(hex: 0x39CE9C))
-        case .turnaround: return NSColor(Color(hex: 0x739DFF))
-        case .camping: return .systemTeal
-        case .checkpoint: return .systemRed
-        case .summit: return .systemIndigo
-        case .danger: return NSColor(red: 0.85, green: 0.55, blue: 0, alpha: 1)
-        case .parking: return NSColor(red: 0.15, green: 0.4, blue: 0.75, alpha: 1)
-        case .ferry: return .systemCyan
-        case .transport: return .systemPink
-        case .fuel: return .systemMint
-        case .other: return .systemGray
-        }
-    }
+    static let markerBackground = NSColor(Color(hex: 0x1C1C1E))
 
+    private static let colors: [String: NSColor] = {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent("colours.json")),
+            let colors = try? JSONDecoder().decode([String: String].self, from: data)
+        else { return [:] }
+        return colors.compactMapValues { hex in
+            guard let value = UInt32(hex, radix: 16) else { return nil }
+            return NSColor(Color(hex: value))
+        }
+    }()
+
+    var nsColor: NSColor { Self.colors[rawValue] ?? .lightGray }
     var color: Color { Color(nsColor: nsColor) }
 
     /// The name written as <sym> and <type> for the device of a profile.

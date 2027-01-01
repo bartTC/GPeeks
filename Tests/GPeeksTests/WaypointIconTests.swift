@@ -38,26 +38,34 @@ extension AllTests {
             }
         }
 
-        @Test func everyKindHasADistinctTemplateAndWhiteMapGlyph() throws {
+        @Test func everyKindHasADistinctTemplateAndTintedMapGlyph() throws {
             var drawings = Set<Data>()
+            var colors = Set<NSColor>()
             for kind in WaypointKind.allCases {
                 let icon = kind.icon
                 #expect(icon.isTemplate)
                 #expect(icon.size == NSSize(width: 16, height: 16))
+                let color = try #require(kind.nsColor.usingColorSpace(.sRGB))
+                #expect(colors.insert(color).inserted)
+                #expect(color.alphaComponent == 1)
                 let glyph = kind.mapIcon
                 #expect(glyph.size == NSSize(width: 14, height: 14))
                 let data = try #require(glyph.tiffRepresentation)
                 let bitmap = try #require(NSBitmapImageRep(data: data))
                 // A thin stroke can straddle two pixels at 1×. Count the area it covers across both.
                 var coverage: CGFloat = 0
+                var strongest: NSColor?
                 for y in 0..<bitmap.pixelsHigh {
                     for x in 0..<bitmap.pixelsWide {
                         guard let pixel = bitmap.colorAt(x: x, y: y) else { continue }
                         coverage += pixel.alphaComponent
-                        guard pixel.alphaComponent > 0.1 else { continue }
-                        #expect((pixel.usingColorSpace(.deviceGray)?.whiteComponent ?? 0) > 0.95)
+                        if pixel.alphaComponent > (strongest?.alphaComponent ?? 0) { strongest = pixel }
                     }
                 }
+                let tint = try #require(strongest)
+                #expect(abs(tint.redComponent - color.redComponent) < 0.02)
+                #expect(abs(tint.greenComponent - color.greenComponent) < 0.02)
+                #expect(abs(tint.blueComponent - color.blueComponent) < 0.02)
                 #expect(coverage > CGFloat(bitmap.pixelsWide * bitmap.pixelsHigh) * 0.1, "\(kind) is too faint")
                 #expect(drawings.insert(data).inserted, "\(kind) repeats another icon")
             }

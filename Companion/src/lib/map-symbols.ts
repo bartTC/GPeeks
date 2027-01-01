@@ -1,29 +1,10 @@
-// Only the map uses the light and dark AppKit colours. The timeline inherits
-// the current ride state. Both use the same paths as WaypointKind on the Mac.
+// Map symbols use the shared waypoint palette. The timeline colours its
+// symbols by ride state.
+import colours from './waypoint-icons/colours.json';
 import adjustments from './waypoint-icons/adjustments.json';
 import type { Ride, Waypoint } from './types.ts';
 import { routeFinish, routeStart } from './route-rows.ts';
 import { offsetMinutes } from './time.ts';
-
-const colours: Record<string, [string, string]> = {
-  start: ['198c3b', '198c3b'],
-  food: ['ff8d28', 'ff9230'],
-  water: ['0088ff', '0091ff'],
-  shop: ['34c759', '30d158'],
-  toilet: ['ac7f5e', 'b78a66'],
-  lodging: ['cb30e0', 'db34f2'],
-  shelter: ['00825d', '39ce9c'],
-  turnaround: ['275ce1', '739dff'],
-  camping: ['00c3d0', '00d2e0'],
-  checkpoint: ['ff383c', 'ff4245'],
-  summit: ['6155f5', '6d7cff'],
-  danger: ['d98c00', 'd98c00'],
-  parking: ['2666bf', '2666bf'],
-  ferry: ['00c0e8', '3cd3fe'],
-  transport: ['ff2d55', 'ff375f'],
-  fuel: ['00c8b3', '00dac3'],
-  other: ['8e8e93', '98989d']
-};
 
 // Vite inlines the shared drawings so the timeline and both maps work offline.
 const drawings = import.meta.glob<string>('./waypoint-icons/*.svg', {
@@ -104,10 +85,15 @@ export type MapPin = ReturnType<typeof mapPins>[number];
 
 /** The Mac map's waypoint pill, with a flag for the cut-off and a dark stage badge. */
 export function mapSymbol({ point, stage, deadline }: MapPin) {
-  const [light, dark] = colours[point.kind] ?? colours.other;
+  const colour =
+    point.kind === 'start'
+      ? '198C3B'
+      : Object.hasOwn(colours, point.kind)
+        ? colours[point.kind as keyof typeof colours]
+        : colours.other;
   const pill = document.createElement('span');
   pill.className = 'map-symbol';
-  pill.style.setProperty('--pin', 'light-dark(#' + light + ', #' + dark + ')');
+  pill.style.setProperty('--pin', '#' + colour);
   const dot = document.createElement('span');
   dot.className = 'pin-dot';
   dot.append(waypointGlyph(point.kind));

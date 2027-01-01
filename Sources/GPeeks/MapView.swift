@@ -443,22 +443,50 @@ private final class ClimbAnnotation: LabelAnnotation {
     }
 }
 
-/// A waypoint on the map: its symbol on its colour in a rounded pill, followed by the cut-off
-/// time and the planned stop if it has them, and at its end the number of the stage it ends,
-/// white on dark as in no other place. A pointer and a line straight down end in a dot
-/// on the place. Unlike a climb's label the line is vertical and the box is round. The line
-/// is of the given length: longer for a marker that stands above another one.
+enum MapFlag {
+    static let pause = NSColor(Color(hex: 0x0091FF))
+    static let text = NSColor(Color(hex: 0xEEF1F4))
+    static let label = NSColor(Color(hex: 0xDCE1E8))
+    static let stage = NSColor(Color(hex: 0x383B42))
+    static let dashes = NSColor(Color(hex: 0x979FA9))
+    static let edge = NSColor(Color(hex: 0xB2B9BF))
+    static let line = NSColor(Color(hex: 0x111417))
+
+    static func drawStem(at x: CGFloat, height: CGFloat) {
+        let path = NSBezierPath()
+        path.move(to: NSPoint(x: x, y: height))
+        path.line(to: NSPoint(x: x, y: 5))
+        edge.setStroke()
+        path.lineWidth = 3.5
+        path.stroke()
+        line.setStroke()
+        path.lineWidth = 1.5
+        path.stroke()
+    }
+
+    static func drawDot(at x: CGFloat, color: NSColor) {
+        let dot = NSBezierPath(ovalIn: NSRect(x: x - 2.5, y: 0.5, width: 5, height: 5))
+        color.setFill()
+        dot.fill()
+        line.setStroke()
+        dot.lineWidth = 1
+        dot.stroke()
+    }
+}
+
+/// A longer stem lifts a waypoint above its neighbours without moving the dot on the route.
 private func waypointPill(
-    kind: WaypointKind, text: NSAttributedString?, color: NSColor, stage: Int? = nil,
+    kind: WaypointKind, text: NSAttributedString?, stage: Int? = nil,
     active: Bool = false, stem: CGFloat
 ) -> NSImage {
     let textSize = text?.size() ?? .zero
     let height = WaypointAnnotation.pillHeight
+    let color = kind.nsColor
     let number = stage.map {
         NSAttributedString(
             string: "\($0)",
             attributes: [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold), .foregroundColor: NSColor.white,
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold), .foregroundColor: MapFlag.text,
             ])
     }
     // As wide as the symbol's disc, wider for a number of two digits.
@@ -472,20 +500,8 @@ private func waypointPill(
         let edge: CGFloat = active ? 2 : 0.75
         let body = NSRect(x: edge, y: stem, width: size.width - 2 * edge, height: height - 2 * edge)
 
-        let line = NSBezierPath()
-        line.move(to: NSPoint(x: middle, y: stem))
-        line.line(to: NSPoint(x: middle, y: 3))
-        NSColor.white.setStroke()
-        line.lineWidth = 3.5
-        line.stroke()
-        NSColor.black.setStroke()
-        line.lineWidth = 1.5
-        line.stroke()
-        let dot = NSBezierPath(ovalIn: NSRect(x: middle - 2.5, y: 0.5, width: 5, height: 5))
-        NSColor.white.setFill()
-        dot.fill()
-        dot.lineWidth = 1
-        dot.stroke()
+        MapFlag.drawStem(at: middle, height: stem)
+        MapFlag.drawDot(at: middle, color: MapFlag.edge)
 
         let pointer = NSBezierPath()
         pointer.move(to: NSPoint(x: middle - 5, y: stem + 1))
@@ -496,21 +512,19 @@ private func waypointPill(
         pointer.fill()
 
         let frame = NSBezierPath(roundedRect: body, xRadius: body.height / 2, yRadius: body.height / 2)
-        NSColor(white: 1, alpha: 0.97).setFill()
+        WaypointKind.markerBackground.setFill()
         frame.fill()
         color.setStroke()
         frame.lineWidth = active ? 4 : 1.5
         frame.stroke()
 
         let disc = NSRect(x: body.minX + (body.height - 20) / 2, y: body.midY - 10, width: 20, height: 20)
-        kind.nsColor.setFill()
-        NSBezierPath(ovalIn: disc).fill()
         kind.mapIcon.draw(in: disc.insetBy(dx: 3, dy: 3))
         text?.draw(at: NSPoint(x: disc.maxX + 5, y: body.midY - textSize.height / 2))
         if let number {
             let badge = NSRect(
                 x: body.maxX - (body.height - 20) / 2 - badgeWidth, y: body.midY - 10, width: badgeWidth, height: 20)
-            NSColor(white: 0.15, alpha: 1).setFill()
+            MapFlag.stage.setFill()
             NSBezierPath(roundedRect: badge, xRadius: 10, yRadius: 10).fill()
             let numberSize = number.size()
             number.draw(at: NSPoint(x: badge.midX - numberSize.width / 2, y: badge.midY - numberSize.height / 2))
@@ -538,7 +552,6 @@ private final class WaypointAnnotation: MKPointAnnotation {
     let kind: WaypointKind
     /// The cut-off time and the planned stop, if the waypoint has them; they follow its symbol.
     let note: NSAttributedString?
-    let noteColor: NSColor
     /// The number of the stage it ends, as in the table of stages; nil if it ends none.
     let stage: Int?
     /// All that the marker shows and where: a marker whose signature stays the same is left on the map.
@@ -562,7 +575,7 @@ private final class WaypointAnnotation: MKPointAnnotation {
         let key = level * 2 + (active ? 1 : 0)
         if let image = pills[key] { return image }
         let image = waypointPill(
-            kind: kind, text: note, color: noteColor, stage: stage,
+            kind: kind, text: note, stage: stage,
             active: active, stem: stem)
         pills[key] = image
         return image
@@ -574,8 +587,6 @@ private final class WaypointAnnotation: MKPointAnnotation {
         self.stage = stage
         let stop = waypoint.stop.flatMap { $0 > 0 ? "⏸ " + Format.stop($0) : nil }
         let cutoff = waypoint.cutoff.map { "⚑ " + Format.clock($0, in: zone) }
-        let color: NSColor = stop != nil ? .systemBlue : waypoint.kind.nsColor
-        noteColor = color
         let parts = [cutoff, stop].compactMap { $0 }
         if parts.isEmpty {
             note = nil
@@ -584,13 +595,14 @@ private final class WaypointAnnotation: MKPointAnnotation {
                 string: parts.joined(separator: "  "),
                 attributes: [
                     .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold),
-                    .foregroundColor: NSColor.black,
+                    .foregroundColor: MapFlag.text,
                 ])
             for glyph in ["⏸", "⚑"] {
                 let range = (text.string as NSString).range(of: glyph)
                 if range.location != NSNotFound {
                     text.addAttribute(
-                        .foregroundColor, value: glyph == "⚑" ? NSColor.darkGray : NSColor.systemBlue, range: range)
+                        .foregroundColor, value: glyph == "⚑" ? MapFlag.label : MapFlag.pause,
+                        range: range)
                 }
             }
             note = text
@@ -702,22 +714,38 @@ final class SupplyAnnotation: MKPointAnnotation {
     /// it has no name.
     var mapsURL: URL? { GoogleMaps.url(latitude: place.latitude, longitude: place.longitude, name: place.name) }
 
-    /// The flag's badge and text: the kind's symbol on its colour, then the name.
-    var flag: (number: NSAttributedString, text: NSAttributedString, color: NSColor) {
+    var flag: (image: NSImage, color: NSColor) {
+        let color = place.kind.waypoint.nsColor
         let configuration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold).applying(
-            .init(paletteColors: [.white]))
-        let attachment = NSTextAttachment()
-        attachment.image = place.kind.systemIcon?.withSymbolConfiguration(configuration) ?? place.kind.waypoint.mapIcon
-        let number = NSAttributedString(attachment: attachment)
+            .init(paletteColors: [color]))
+        let icon = place.kind.systemIcon?.withSymbolConfiguration(configuration) ?? place.kind.waypoint.mapIcon
         var name = place.title
         if name.count > 24 { name = name.prefix(23).trimmingCharacters(in: .whitespaces) + "…" }
         let text = NSAttributedString(
             string: name,
             attributes: [
                 .font: NSFont.systemFont(ofSize: 11, weight: .medium),
-                .foregroundColor: NSColor.black,
+                .foregroundColor: MapFlag.label,
             ])
-        return (number, text, place.kind.waypoint.nsColor)
+        let textSize = text.size()
+        let stem = SupplyFlagView.lead
+        let box = NSRect(x: 0, y: stem, width: 27 + textSize.width + 7, height: 20)
+        let image = NSImage(size: NSSize(width: box.width, height: box.maxY), flipped: false) { _ in
+            MapFlag.drawStem(at: box.midX, height: stem)
+            let frame = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
+            WaypointKind.markerBackground.setFill()
+            frame.fill()
+            MapFlag.dashes.setStroke()
+            frame.lineWidth = 1
+            frame.setLineDash([3, 2.5], count: 2, phase: 0)
+            frame.stroke()
+            icon.draw(
+                at: NSPoint(x: 12 - icon.size.width / 2, y: box.midY - icon.size.height / 2),
+                from: .zero, operation: .sourceOver, fraction: 1)
+            text.draw(at: NSPoint(x: 27, y: box.midY - textSize.height / 2))
+            return true
+        }
+        return (image, color)
     }
 }
 
@@ -738,12 +766,7 @@ private final class SupplyFlagView: MKAnnotationView {
 
     func configure(_ flag: NSImage, color: NSColor, rank: Int) {
         image = NSImage(size: flag.size, flipped: false) { rect in
-            let dot = NSBezierPath(ovalIn: NSRect(x: rect.midX - 2.5, y: 0.5, width: 5, height: 5))
-            color.setFill()
-            dot.fill()
-            NSColor.white.setStroke()
-            dot.lineWidth = 1
-            dot.stroke()
+            MapFlag.drawDot(at: rect.midX, color: color)
             return true
         }
         centerOffset = CGPoint(x: 0, y: 3 - flag.size.height / 2)
@@ -2281,10 +2304,7 @@ struct TrackMapView: NSViewRepresentable {
                 click.delaysPrimaryMouseButtonEvents = false
                 view.addGestureRecognizer(click)
                 let flag = supply.flag
-                let label = Self.callout(
-                    number: flag.number, text: flag.text, color: flag.color,
-                    right: false, up: true, lead: SupplyFlagView.lead, supply: true)
-                view.configure(label, color: flag.color, rank: supply.place.rank)
+                view.configure(flag.image, color: flag.color, rank: supply.place.rank)
                 return view
             }
             if let marker = annotation as? KmAnnotation {
@@ -2373,26 +2393,26 @@ struct TrackMapView: NSViewRepresentable {
         /// A label on a leader line: a badge on a colour, then a text.
         private static func callout(
             number: NSAttributedString, text: NSAttributedString, color: NSColor,
-            right: Bool, up: Bool, lead: CGFloat = calloutLead, supply: Bool = false
+            right: Bool, up: Bool
         ) -> NSImage {
             let numberSize = number.size()
             let textSize = text.size()
             let badgeWidth = max(18, numberSize.width + 8)
-            let horizontalLead = supply ? 0 : lead
+            let lead = calloutLead
             let base = calloutSize(number: number, text: text, lead: 0)
-            let size = NSSize(width: base.width + horizontalLead, height: base.height + lead)
+            let size = NSSize(width: base.width + lead, height: base.height + lead)
             let box = NSRect(
-                x: right ? horizontalLead : 0, y: up ? lead : 0,
+                x: right ? lead : 0, y: up ? lead : 0,
                 width: base.width - 1, height: base.height - 1)
 
             return NSImage(size: size, flipped: false) { _ in
                 let anchor = NSPoint(
-                    x: supply ? size.width / 2 : (right ? 3 : size.width - 3), y: up ? 3 : size.height - 3)
+                    x: right ? 3 : size.width - 3, y: up ? 3 : size.height - 3)
                 let leader = NSBezierPath()
                 leader.move(to: anchor)
                 leader.line(
                     to: NSPoint(
-                        x: supply ? anchor.x : (right ? box.minX + 4 : box.maxX - 4),
+                        x: right ? box.minX + 4 : box.maxX - 4,
                         y: up ? box.minY + 2 : box.maxY - 2))
                 NSColor.white.setStroke()
                 leader.lineWidth = 3.5
@@ -2410,10 +2430,8 @@ struct TrackMapView: NSViewRepresentable {
                 let frame = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
                 NSColor(white: 0.98, alpha: 0.96).setFill()
                 frame.fill()
-                // A dashed frame for what is only suggested.
-                NSColor.black.withAlphaComponent(supply ? 0.8 : 0.55).setStroke()
+                NSColor.black.withAlphaComponent(0.55).setStroke()
                 frame.lineWidth = 1
-                if supply { frame.setLineDash([3, 2.5], count: 2, phase: 0) }
                 frame.stroke()
 
                 let badge = NSRect(x: box.minX + 2, y: box.minY + 2, width: badgeWidth - 2, height: box.height - 4)

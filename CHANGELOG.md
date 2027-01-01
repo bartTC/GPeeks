@@ -7,6 +7,8 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2027-01-01] Changed map flags to coloured symbols on dark grey with solid
+  borders for waypoints and dashed grey borders for supply suggestions.
 - [2027-01-01] Added Turnaround and Shelter as waypoint types, including
   shelters saved from supply suggestions.
 - [2027-01-01] Changed the waypoint icons to match Companion.
@@ -184,6 +186,8 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2027-01-01] Changed map pins to match the Mac's waypoint symbols on dark
+  grey.
 - [2027-01-01] Added Turnaround and Shelter to the waypoint map, timeline and
   type picker.
 - [2027-01-01] Adjusted waypoint icon sizes and alignment on the map.

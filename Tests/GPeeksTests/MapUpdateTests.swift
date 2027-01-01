@@ -337,6 +337,42 @@ extension AllTests {
             return view.subviews.flatMap { labels(in: $0) }
         }
 
+        @Test mutating func waypointAndSupplyFlagsHaveOpaqueGreyBackgroundsAndDistinctBorders() throws {
+            scene.waypoints[0].kind = .shop
+            scene.waypoints[0].stop = 600
+            scene.waypointVersion += 1
+            _ = update()
+            let well = try #require(container.map.annotations.first { $0.title == "Well" })
+            let waypoint = try #require(state.mapView(container.map, viewFor: well)?.image)
+            let shop = SupplyAnnotation(place(1, at: 1_000), zone: .gmt)
+            let view = try #require(state.mapView(container.map, viewFor: shop))
+            let labels = view.subviews.compactMap { ($0 as? NSImageView)?.image }
+            let supply = try #require(labels.first)
+            for image in [waypoint, supply] {
+                let data = try #require(image.tiffRepresentation)
+                let bitmap = try #require(NSBitmapImageRep(data: data))
+                // Sample the gap between the symbol and the label, in points from the top left.
+                let scale = CGFloat(bitmap.pixelsHigh) / image.size.height
+                let pixel = try #require(bitmap.colorAt(x: Int(23 * scale), y: Int(10 * scale)))
+                #expect(pixel.alphaComponent == 1)
+                #expect(abs(pixel.redComponent * 255 - 28) < 2)
+                #expect(abs(pixel.greenComponent * 255 - 28) < 2)
+                #expect(abs(pixel.blueComponent * 255 - 30) < 2)
+
+                // Skip the rounded corners. A planned stop keeps its shop outline.
+                let inset = Int(15 * scale)
+                let rim = (inset..<(bitmap.pixelsWide - inset)).compactMap { bitmap.colorAt(x: $0, y: 0) }
+                if image === waypoint {
+                    #expect(!rim.isEmpty)
+                    #expect(
+                        rim.allSatisfy { $0.redComponent < 0.25 && $0.greenComponent > 0.75 && $0.blueComponent < 0.4 })
+                } else {
+                    #expect(rim.contains { $0.alphaComponent < 0.6 })
+                    #expect(rim.contains { $0.alphaComponent > 0.95 && abs($0.redComponent * 255 - 151) < 3 })
+                }
+            }
+        }
+
         @Test mutating func supplyCardsShowArrivalWithoutOpeningHours() throws {
             let arrival = Date(timeIntervalSince1970: 0)
             let zone = try #require(TimeZone(identifier: "Europe/Berlin"))
@@ -346,8 +382,7 @@ extension AllTests {
                 scene.supply = [shop]
                 _ = update()
                 let flag = try #require(container.map.annotations.compactMap { $0 as? SupplyAnnotation }.first)
-                #expect(flag.flag.color == WaypointKind.shop.nsColor)
-                #expect(flag.flag.text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == .black)
+                #expect(flag.flag.color == NSColor(Color(hex: 0x30D158)))
                 let maps = NSButton()
                 let adopt = NSButton()
                 let card = flag.details(adopt: adopt, maps: maps)

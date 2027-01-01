@@ -698,9 +698,10 @@ camera position and map type for the next visit.
 Show the whole route on first open. On return, keep the zoom and centre on the
 rider once. Let riders pan and zoom freely after that. A coloured symbol opens
 waypoint details. Match the Mac waypoint motifs on both the online and offline
-maps. Mark the start with a green play symbol. Keep the waypoint symbol at the
-left of the white pill, the cut-off flag and time in the middle and the stage
-number in a dark circle at the right. Omit missing fields. A fine line joins the
+maps. Mark the start with a green play symbol. Give the symbol and outline the
+same category colour on opaque dark grey in both appearances. Keep the symbol on
+the left, the cut-off flag and time in the middle and the stage number in a
+lighter grey circle on the right. Omit missing fields. A fine line joins the
 label to its position on the route. The live position dot is passive. The
 dashboard list gives access to points that overlap on the map.
 
