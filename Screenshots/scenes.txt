@@ -339,7 +339,7 @@ waypoint hide 5
 waypoint hide 4
 waypoint hide 3
 set supplyCategories water
-set supplyReach 300
+set supplyReach 100
 set showSupply true
 supply panel on
 wait 1

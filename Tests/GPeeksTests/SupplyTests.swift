@@ -7,6 +7,50 @@ import Testing
 extension AllTests {
     /// What Documentation/supply.md says a place is, its rank, and where it lies along the track.
     @Suite struct SupplyTests {
+        @Test func supplySearchDistances() {
+            #expect(SupplyLoader.reachChoices == [100, 500, 1000, 5000, 10_000, 25_000])
+            #expect(SupplyLoader.defaultReach == 500)
+            #expect(SupplySettings.selectedReach(300) == 500)
+            for distance in SupplyLoader.reachChoices {
+                #expect(SupplySettings.selectedReach(distance) == distance)
+            }
+        }
+
+        @Test func widerSupplyCacheAlsoCoversShorterSearches() throws {
+            let old = try JSONDecoder().decode(SupplyLoader.Cache.self, from: Data(#"{"places":[]}"#.utf8))
+            #expect(old.covers(1000))
+            #expect(!old.covers(5000))
+            let data = try JSONEncoder().encode(SupplyLoader.Cache(places: [], reach: 10_000))
+            let cached = try JSONDecoder().decode(SupplyLoader.Cache.self, from: data)
+            #expect(cached.covers(500))
+            #expect(cached.covers(10_000))
+            #expect(!cached.covers(25_000))
+        }
+
+        @Test func wideSearchChecksNeighbouringRegions() {
+            let track: [SupplyLoader.TrackPlace] = [(60, 10, 0), (60, 10.01, 556)]
+            let narrow = SupplyLoader.regionSamples(along: track, reach: 1000)
+            #expect(narrow.allSatisfy { $0.latitude == 60 })
+            let wide = SupplyLoader.regionSamples(along: track, reach: 25_000)
+            #expect(wide.contains { $0.latitude > 60.22 })
+            #expect(wide.contains { $0.latitude < 59.78 })
+            #expect(wide.contains { $0.longitude < 9.56 })
+            #expect(wide.contains { $0.longitude > 10.45 })
+        }
+
+        @Test func distantCampsitesOnBothSidesOfTheTrack() {
+            let sites = [
+                Self.place(1, 0.045, 0.001, kind: .camping),
+                Self.place(2, -0.224, 0.004, kind: .camping),
+                Self.place(3, 0.225, 0.005, kind: .camping),
+                Self.place(4, 0, 0.22, kind: .camping),
+            ]
+            let found = SupplyLoader.placed(sites, along: Self.line, reach: 25_000)
+            #expect(found.map(\.id) == [1, 2, 4])
+            #expect(SupplyLoader.chosen(from: found, kinds: [.camping], reach: 10_000).map(\.id) == [1])
+            #expect(SupplyLoader.placed(sites, along: Self.line, reach: 5000).isEmpty)
+        }
+
         @Test func theFirstRowThatFitsDecides() {
             let table: [(tags: [String: String], kind: SupplyKind?)] = [
                 (["amenity": "drinking_water"], .water),

@@ -140,8 +140,8 @@ export const supply: Frame[] = [
 	{
 		image: filter,
 		label: 'Filter',
-		alt: 'The 300 m search finds 10 water points, with the longest gap from km 417 to km 990.',
-		text: 'At 300 m, the longest gap runs from km 417 to km 990.',
+		alt: 'The panel highlights the longest stretch without a water stop in blue.',
+		text: 'Narrow the search to see how far you’ll ride between water stops close to the track.',
 	},
 	{
 		image: water,

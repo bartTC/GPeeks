@@ -7,6 +7,8 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2027-01-01] Extended supply searches to 25 km from the track and replaced the
+  300 m default with 500 m.
 - [2027-01-01] Centred supply flags and their new Mac popovers over the same
   small map dot so opening a place keeps its position clear.
 - [2027-01-01] Removed opening hours and “open” or “closed” labels from supply

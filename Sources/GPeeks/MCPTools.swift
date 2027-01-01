@@ -222,7 +222,7 @@ enum MCPTools {
                 opening hours as OpenStreetMap has them, and with a start time the arrival and whether it \
                 is open then. Hours may be out of date. Use waypoint_kind for add_waypoints. \
                 Places that are waypoints of the route already are left out. GPeeks looks up \
-                to 1000 m from the track. At most \(rowLimit) places: `left_out` says how many more there \
+                to 25 km from the track. At most \(rowLimit) places: `left_out` says how many more there \
                 are. Where the places have not been looked for yet, `supply_known` is false and a hint \
                 says what the user can do.
                 """,
@@ -234,7 +234,7 @@ enum MCPTools {
                     values: SupplyLoader.kinds.map(\.rawValue), list: true),
                 Argument(
                     name: "reach_m", type: "number",
-                    description: "How far from the track a place may be, in metres, up to 1000. Left out: 300."),
+                    description: "How far from the track a place may be, in metres, up to 25000. Left out: 500."),
                 Argument(
                     name: "min_rank", type: "integer",
                     description: "Only places of this rank or above, from 1 to 4. Left out: all."),
@@ -678,8 +678,8 @@ enum MCPTools {
         case "get_surface": return surface(of: model, in: try range(arguments, of: track))
         case "find_supply":
             // What the window has; else what an earlier look has left on this Mac.
-            let places = model.supplyLoaded ? model.supply : SupplyLoader.cached(for: track)
-            return try supply(of: model, track, places: places, arguments)
+            let cache = model.supplyCache ?? SupplyLoader.cached(for: track)
+            return try supply(of: model, track, cache: cache, arguments)
         case "get_route_plan": return model.routePlan?.markdown ?? ""
         case "add_waypoints": return try addWaypoints(to: model, track, arguments)
         case "update_waypoints": return try updateWaypoints(of: model, track, arguments)
@@ -1451,34 +1451,33 @@ enum MCPTools {
         return Picture(text: object(parts), data: data, type: subject.mimeType)
     }
 
-    /// The places of supply the arguments choose from those found along the track; `places` is
-    /// nil where none have been looked for.
+    /// The places of supply the arguments choose from those found along the track.
     @MainActor static func supply(
-        of model: ViewerModel, _ track: GPXTrack, places: [SupplyPlace]?, _ arguments: [String: Any]
+        of model: ViewerModel, _ track: GPXTrack, cache: SupplyLoader.Cache?, _ arguments: [String: Any]
     ) throws -> String {
         let range = try range(arguments, of: track)
         let chosen = try words(arguments, "kinds", among: SupplyLoader.kinds.map(\.rawValue))
         let kinds = Set(chosen?.compactMap(SupplyKind.init(rawValue:)) ?? SupplyLoader.defaultKinds)
         let reach = try number(arguments, "reach_m") ?? SupplyLoader.defaultReach
-        guard reach > 0, reach <= SupplyLoader.reach else {
+        guard reach > 0, reach <= SupplyLoader.maximumReach else {
             throw Problem(
                 text: String(
                     format: "GPeeks looks for places up to %.0f m from the track: `reach_m` has to be within that.",
-                    SupplyLoader.reach))
+                    SupplyLoader.maximumReach))
         }
         let rank = try number(arguments, "min_rank").map { Int($0) } ?? 0
-        guard let places else {
+        guard let cache, cache.covers(reach) else {
             return object([
                 part("supply_known", "false"),
                 part(
                     "supply_hint",
                     RouteInfo.quoted(
-                        "GPeeks has not looked for places along this route yet. To have them, the user chooses "
-                            + "Suggest Supply Points in GPeeks' View menu and agrees to download the map data "
-                            + "where it is missing.")),
+                        "GPeeks has not searched this far from the track. Choose Suggest Supply Points "
+                            + "in the View menu, select a distance at least as large as requested "
+                            + "and agree to download any missing map data.")),
             ])
         }
-        let matches = SupplyLoader.chosen(from: places, kinds: kinds, reach: reach).filter {
+        let matches = SupplyLoader.chosen(from: cache.places, kinds: kinds, reach: reach).filter {
             $0.rank >= rank && range.contains($0.distance)
         }
         let found = model.timed(SupplyLoader.notTaken(matches, waypoints: model.waypoints.map(\.coordinate)))

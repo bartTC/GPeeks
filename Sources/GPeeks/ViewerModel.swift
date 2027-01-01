@@ -1395,22 +1395,22 @@ final class ViewerModel: ObservableObject {
     }
 
     /// All places for supply found along the track, whatever the panel chooses of them.
-    @Published private(set) var supply: [SupplyPlace] = []
+    @Published private(set) var supplyCache: SupplyLoader.Cache?
     @Published private(set) var supplyState = SupplyState.idle
     /// Whether the panel behind the toolbar's button is open.
     @Published var showSupplyPanel = false {
         didSet { if !showSupplyPanel { showMoreSupply = false } }
     }
     @Published var showMoreSupply = false
-    private(set) var supplyLoaded = false
+    private var supplyReach: Double?
     private var supplyTask: Task<Void, Never>?
     private var supplyMemo: (key: String, places: [SupplyPlace])?
 
     private func resetSupply() {
         supplyTask?.cancel()
         supplyTask = nil
-        supply = []
-        supplyLoaded = false
+        supplyCache = nil
+        supplyReach = nil
         supplyState = .idle
         supplyMemo = nil
     }
@@ -1418,18 +1418,23 @@ final class ViewerModel: ObservableObject {
     /// Finds the places along the track if the user wants them suggested and they are not
     /// there yet. Map data that is missing is only downloaded once the user has agreed.
     func updateSupply(retry: Bool = false, download: Bool = false) {
-        guard SupplySettings.shown, let track, track.totalDistance > 0, !supplyLoaded else { return }
+        guard SupplySettings.shown, let track, track.totalDistance > 0 else { return }
+        let reach = max(SupplyLoader.baseReach, SupplySettings.reach)
+        if supplyReach != reach {
+            supplyTask?.cancel()
+            supplyReach = reach
+            supplyState = .idle
+        }
+        if supplyCache?.covers(reach) == true { return }
         switch supplyState {
         case .loading: return
         case .failed where !retry: return
         case .needsData where !retry && !download: return
         default: break
         }
-        if let cached = SupplyLoader.cached(for: track) {
-            supply = cached
-            supplyLoaded = true
-            supplyState = .idle
-            return
+        if supplyCache == nil, let cached = SupplyLoader.cached(for: track) {
+            supplyCache = cached
+            if cached.covers(reach) { return }
         }
         let points: [SupplyLoader.TrackPlace] = track.points.map {
             ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance)
@@ -1439,17 +1444,11 @@ final class ViewerModel: ObservableObject {
         startSupplyPhase(L("Looking up the region …"), at: 0)
         supplyTask = Task { [weak self] in
             do {
-                // One place per kilometre or so is enough to tell the regions.
-                var places: [(latitude: Double, longitude: Double)] = []
-                var last = -Double.infinity
-                for point in points where point.distance - last >= 1000 {
-                    places.append((point.latitude, point.longitude))
-                    last = point.distance
-                }
+                let places = SupplyLoader.regionSamples(along: points, reach: reach)
                 let prepared = try await MapDataLoader.prepare(places: places, download: download) {
                     [weak self] phase, text, value in
                     Task { @MainActor [weak self] in
-                        guard let self, self.loadCount == load, self.supplyState == .loading,
+                        guard let self, self.loadCount == load, self.supplyReach == reach, self.supplyState == .loading,
                             self.supplyPhase != L("Reading the map data …"), value >= self.supplyProgress.value
                         else { return }
                         if self.supplyPhase != phase { self.startSupplyPhase(phase, at: value) }
@@ -1466,14 +1465,18 @@ final class ViewerModel: ObservableObject {
                 }
                 let label = L("Reading the map data …")
                 self?.startSupplyPhase(label, at: 0)
-                let found = try await SupplyLoader.load(points: points, files: extracts.map(\.file)) {
+                let found = try await SupplyLoader.load(points: points, files: extracts.map(\.file), reach: reach) {
                     [weak self] value in
-                    Task { @MainActor [weak self] in self?.setSupplyProgress(label, label, value, load) }
+                    Task { @MainActor [weak self] in
+                        guard self?.supplyReach == reach else { return }
+                        self?.setSupplyProgress(label, label, value, load)
+                    }
                 }
                 guard let self, self.loadCount == load, !Task.isCancelled, let track = self.track else { return }
-                SupplyLoader.store(found, for: track)
-                self.supply = found
-                self.supplyLoaded = true
+                let cache = SupplyLoader.Cache(places: found, reach: reach)
+                SupplyLoader.store(cache, for: track)
+                self.supplyMemo = nil
+                self.supplyCache = cache
                 self.supplyState = .idle
                 // The surface was waiting for the same map data; not shown, it can be worked out now.
                 if case .needsData = self.surfaceState { self.updateSurface(retry: true) }
@@ -1543,9 +1546,12 @@ final class ViewerModel: ObservableObject {
     /// The suggestions on show: all of the kinds and within the distance the panel chooses,
     /// without what is a waypoint already.
     var shownSupply: [SupplyPlace] {
-        guard SupplySettings.shown, !supply.isEmpty else { return [] }
-        let kinds = SupplySettings.kinds
         let reach = SupplySettings.reach
+        guard SupplySettings.shown, let supplyCache, supplyCache.covers(reach), !supplyCache.places.isEmpty else {
+            return []
+        }
+        let supply = supplyCache.places
+        let kinds = SupplySettings.kinds
         // The arrivals follow the start, the tempo and the stops.
         let plan =
             "\(startDate?.timeIntervalSince1970 ?? 0)|\(elapsed(at: track?.totalDistance ?? 0) ?? 0)|\(timeZone.identifier)"

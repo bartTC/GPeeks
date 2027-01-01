@@ -328,7 +328,7 @@ reach
 
 : How far from the track a place may be, in metres; see
 [Where a place is along the track](supply.md#where-a-place-is-along-the-track).
-In the code: `SupplyLoader.reach`.
+In the code: `SupplyLoader.reachChoices`.
 
 rank
 

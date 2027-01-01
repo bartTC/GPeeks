@@ -683,7 +683,7 @@ enum OSMFile {
             let x = Int32((point.longitude / cellSize).rounded(.down))
             let y = Int32((point.latitude / cellSize).rounded(.down))
             let ny = Int32((reach / (cellSize * 111_195)).rounded(.up))
-            let nx = Int32((reach / (cellSize * 111_195 * max(0.2, cos(point.latitude * .pi / 180)))).rounded(.up))
+            let nx = Int32((reach / (cellSize * 111_195 * max(0.01, cos(point.latitude * .pi / 180)))).rounded(.up))
             for dx in -nx...nx { for dy in -ny...ny { corridor.insert(Cell(x: x + dx, y: y + dy)) } }
         }
         let data = try Data(contentsOf: file, options: .mappedIfSafe)
@@ -698,11 +698,10 @@ enum OSMFile {
                 lock.unlock()
                 progress(value)
             }
-            // First the nodes inside the corridor: those that are places themselves, and all
-            // of them for the ways that are places (a shop drawn as its building).
-            var nodes: [Int64: (Double, Double)] = [:]
-            var places: [Place] = []
-            var wayBlobs: [Int] = []
+            // A wide corridor can contain millions of nodes. Read the ways first so only
+            // nodes belonging to a place need to be kept for its centre.
+            var ways: [PlaceWay] = []
+            var nodeBlobs: [Int] = []
             var unreadable = 0
             DispatchQueue.concurrentPerform(iterations: blobs.count) { index in
                 guard let block = inflate(bytes, blobs[index]) else {
@@ -711,35 +710,46 @@ enum OSMFile {
                     lock.unlock()
                     return
                 }
-                var found: [(Int64, Double, Double)] = []
-                var foundPlaces: [Place] = []
-                let hasWays = block.withUnsafeBytes {
-                    readPlaceNodes($0, corridor: corridor, into: &found, places: &foundPlaces)
-                }
+                var found: [PlaceWay] = []
+                let hasNodes = block.withUnsafeBytes { readPlaceWays($0, into: &found) }
                 lock.lock()
-                for (id, latitude, longitude) in found { nodes[id] = (latitude, longitude) }
-                places += foundPlaces
-                if hasWays { wayBlobs.append(index) }
+                ways += found
+                if hasNodes { nodeBlobs.append(index) }
                 lock.unlock()
                 step(of: blobs.count, offset: 0)
             }
+            try Task.checkCancellation()
             finished = 0
-            let wayCount = max(1, wayBlobs.count)
-            let frozenNodes = nodes
-            let frozenWays = wayBlobs
-            DispatchQueue.concurrentPerform(iterations: frozenWays.count) { index in
-                guard let block = inflate(bytes, blobs[frozenWays[index]]) else {
+            let referenced = Set(ways.lazy.flatMap { $0.refs })
+            var nodes: [Int64: (Double, Double)] = [:]
+            var places: [Place] = []
+            let frozenBlobs = nodeBlobs
+            DispatchQueue.concurrentPerform(iterations: frozenBlobs.count) { index in
+                guard let block = inflate(bytes, blobs[frozenBlobs[index]]) else {
                     lock.lock()
                     unreadable += 1
                     lock.unlock()
                     return
                 }
-                var found: [Place] = []
-                block.withUnsafeBytes { readPlaceWays($0, nodes: frozenNodes, into: &found) }
+                var found: [(Int64, Double, Double)] = []
+                var foundPlaces: [Place] = []
+                block.withUnsafeBytes {
+                    readPlaceNodes($0, corridor: corridor, referenced: referenced, into: &found, places: &foundPlaces)
+                }
                 lock.lock()
-                places += found
+                for (id, latitude, longitude) in found { nodes[id] = (latitude, longitude) }
+                places += foundPlaces
                 lock.unlock()
-                step(of: wayCount, offset: 0.5)
+                step(of: frozenBlobs.count, offset: 0.5)
+            }
+            for way in ways {
+                let points = way.refs.compactMap { nodes[$0] }
+                guard !points.isEmpty else { continue }
+                let latitude = points.reduce(0) { $0 + $1.0 } / Double(points.count)
+                let longitude = points.reduce(0) { $0 + $1.1 } / Double(points.count)
+                if let place = place(id: -way.id, tags: way.tags, latitude: latitude, longitude: longitude) {
+                    places.append(place)
+                }
             }
             guard unreadable == 0 else {
                 throw SurfaceError(errorDescription: L("The map data file could not be read."))
@@ -762,12 +772,10 @@ enum OSMFile {
             hours: tags["opening_hours"], rank: SupplyLoader.rank(tags: tags), latitude: latitude, longitude: longitude)
     }
 
-    /// Collects the block's nodes in the corridor, and those of them that are places. True if
-    /// the block holds ways.
     private static func readPlaceNodes(
-        _ bytes: UnsafeRawBufferPointer, corridor: Set<Cell>,
+        _ bytes: UnsafeRawBufferPointer, corridor: Set<Cell>, referenced: Set<Int64>,
         into found: inout [(Int64, Double, Double)], places: inout [Place]
-    ) -> Bool {
+    ) {
         let block = Block(bytes, withStrings: true)
         let wanted = placeKeyIndexes(block, bytes)
         func text(_ index: Int) -> String {
@@ -775,12 +783,10 @@ enum OSMFile {
             let range = block.strings[index]
             return String(decoding: UnsafeRawBufferPointer(rebasing: bytes[range.from..<range.to]), as: UTF8.self)
         }
-        var hasWays = false
         for group in block.groups {
             var reader = Reader(bytes, from: group.from, to: group.to)
             while !reader.atEnd {
                 let (number, wire) = reader.field()
-                if number == 3 { hasWays = true }
                 guard number == 2, wire == 2 else {
                     reader.skip(wire: wire)
                     continue
@@ -823,7 +829,7 @@ enum OSMFile {
                     let cell = Cell(
                         x: Int32((longitude / cellSize).rounded(.down)), y: Int32((latitude / cellSize).rounded(.down)))
                     let inside = corridor.contains(cell)
-                    if inside { found.append((id, latitude, longitude)) }
+                    if inside, referenced.contains(id) { found.append((id, latitude, longitude)) }
                     guard tagReader != nil else { continue }
                     tags.removeAll(keepingCapacity: true)
                     while !tagReader!.atEnd {
@@ -840,16 +846,20 @@ enum OSMFile {
                 }
             }
         }
-        return hasWays
     }
 
-    /// Collects the block's ways that are places, each at the middle of its nodes that are known.
-    private static func readPlaceWays(
-        _ bytes: UnsafeRawBufferPointer, nodes: [Int64: (Double, Double)], into found: inout [Place]
-    ) {
+    private struct PlaceWay {
+        let id: Int64
+        let tags: [String: String]
+        let refs: [Int64]
+    }
+
+    /// Collects ways that are places. True if the block also needs to be read for dense nodes.
+    private static func readPlaceWays(_ bytes: UnsafeRawBufferPointer, into found: inout [PlaceWay]) -> Bool {
+        var hasNodes = false
         let block = Block(bytes, withStrings: true)
         let wanted = placeKeyIndexes(block, bytes)
-        guard !placeMainKeys.isDisjoint(with: wanted.values) else { return }
+        let mayHavePlaces = !placeMainKeys.isDisjoint(with: wanted.values)
         func text(_ index: Int) -> String {
             guard block.strings.indices.contains(index) else { return "" }
             let range = block.strings[index]
@@ -859,7 +869,8 @@ enum OSMFile {
             var reader = Reader(bytes, from: group.from, to: group.to)
             while !reader.atEnd {
                 let (number, wire) = reader.field()
-                guard number == 3, wire == 2 else {
+                if number == 2 { hasNodes = true }
+                guard number == 3, wire == 2, mayHavePlaces else {
                     reader.skip(wire: wire)
                     continue
                 }
@@ -892,23 +903,15 @@ enum OSMFile {
                 else { continue }
                 var refReader = Reader(bytes, from: refs.from, to: refs.to)
                 var id: Int64 = 0
-                var latitude = 0.0
-                var longitude = 0.0
-                var count = 0.0
+                var ids: [Int64] = []
                 while !refReader.atEnd {
                     guard refReader.addSigned(to: &id) else { break }
-                    if let here = nodes[id] {
-                        latitude += here.0
-                        longitude += here.1
-                        count += 1
-                    }
+                    ids.append(id)
                 }
-                guard count > 0, wayID > 0,
-                    let place = place(id: -wayID, tags: tags, latitude: latitude / count, longitude: longitude / count)
-                else { continue }
-                found.append(place)
+                if wayID > 0, !ids.isEmpty { found.append(PlaceWay(id: wayID, tags: tags, refs: ids)) }
             }
         }
+        return hasNodes
     }
 
     /// The uncompressed content of a blob.

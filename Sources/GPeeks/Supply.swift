@@ -77,11 +77,11 @@ enum SupplyLoader {
     /// The kinds that are looked for, in the order of the panel.
     static let kinds = SupplyKind.allCases
     static let defaultKinds: [SupplyKind] = [.water, .shop, .fuel]
-    /// How far from the track a place may be, in metres: what the panel offers, and the most
-    /// that is read at all.
-    static let reachChoices = [100.0, 300, 500, 1000]
-    static let defaultReach = 300.0
-    static let reach = 1000.0
+    static let maximumReach = 25_000.0
+    static let reachChoices = [100.0, 500, 1000, 5000, 10_000, maximumReach]
+    static let defaultReach = 500.0
+    // The three shortest distances share one search.
+    static let baseReach = 1000.0
 
     /// What a node's or way's OpenStreetMap tags say it is, if it is something to look for.
     static func kind(tags: [String: String]) -> SupplyKind? {
@@ -137,8 +137,33 @@ enum SupplyLoader {
     /// A point of the track: where it is and how far along.
     typealias TrackPlace = (latitude: Double, longitude: Double, distance: Double)
 
+    /// A wide search can cross a regional border even when the track stays on one side.
+    static func regionSamples(along points: [TrackPlace], reach: Double) -> [(latitude: Double, longitude: Double)] {
+        var samples: [(Double, Double)] = []
+        var last = -Double.infinity
+        var lastRing = -Double.infinity
+        for (index, point) in points.enumerated() {
+            let end = index == points.count - 1
+            if point.distance - last >= 1000 || end {
+                samples.append((point.latitude, point.longitude))
+                last = point.distance
+            }
+            guard reach > baseReach, point.distance - lastRing >= reach / 2 || end else { continue }
+            lastRing = point.distance
+            let radius = reach / 111_195
+            let scale = max(0.01, cos(point.latitude * .pi / 180))
+            for direction in 0..<8 {
+                let angle = Double(direction) * .pi / 4
+                samples.append((point.latitude + radius * cos(angle), point.longitude + radius * sin(angle) / scale))
+            }
+        }
+        return samples
+    }
+
     /// All places within reach of the track, in route order. Reports progress from 0 to 1.
-    static func load(points: [TrackPlace], files: [URL], progress: @escaping @Sendable (Double) -> Void) async throws
+    static func load(
+        points: [TrackPlace], files: [URL], reach: Double = baseReach, progress: @escaping @Sendable (Double) -> Void
+    ) async throws
         -> [SupplyPlace]
     {
         let activity = ProcessInfo.processInfo.beginActivity(
@@ -146,29 +171,31 @@ enum SupplyLoader {
         defer { ProcessInfo.processInfo.endActivity(activity) }
         guard !points.isEmpty else { return [] }
 
-        // For the corridor a point every 200 m or so is enough.
+        // Pad the search by the sampling interval so it also covers skipped track points.
+        let interval = reach / 5
         var sparse: [(latitude: Double, longitude: Double)] = []
         var last = -Double.infinity
-        for point in points where point.distance - last >= 200 {
+        for point in points where point.distance - last >= interval {
             sparse.append((point.latitude, point.longitude))
             last = point.distance
         }
         var raw: [OSMFile.Place] = []
         for (number, file) in files.enumerated() {
             try Task.checkCancellation()
-            raw += try OSMFile.places(in: file, near: sparse, reach: reach + 250) { value in
+            raw += try OSMFile.places(in: file, near: sparse, reach: reach + interval) { value in
                 progress((Double(number) + value) / Double(files.count))
             }
         }
-        return placed(raw, along: points)
+        try Task.checkCancellation()
+        return placed(raw, along: points, reach: reach)
     }
 
     /// The places read within reach of the track, each at the point of the track nearest to it,
     /// in route order; each id once.
-    static func placed(_ raw: [OSMFile.Place], along points: [TrackPlace]) -> [SupplyPlace] {
+    static func placed(_ raw: [OSMFile.Place], along points: [TrackPlace], reach: Double = baseReach) -> [SupplyPlace] {
         // The track's points in a grid, to find the nearest one to each place.
         struct Cell: Hashable { let x: Int32, y: Int32 }
-        let size = 0.01
+        let size = max(0.01, reach / 111_195)
         var grid: [Cell: [Int32]] = [:]
         for (index, point) in points.enumerated() {
             grid[
@@ -183,7 +210,7 @@ enum SupplyLoader {
             let scale = cos(place.latitude * .pi / 180)
             let cx = Int32((place.longitude / size).rounded(.down))
             let cy = Int32((place.latitude / size).rounded(.down))
-            let nx = Int32((reach / (size * 111_195 * max(0.2, scale))).rounded(.up))
+            let nx = Int32((reach / (size * 111_195 * max(0.01, scale))).rounded(.up))
             var best = Double.infinity
             var nearest = -1
             for x in (cx - nx)...(cx + nx) {
@@ -252,17 +279,23 @@ enum SupplyLoader {
     // A cached array from a six-category search lacks campsites and cannot distinguish huts.
     struct Cache: Codable {
         let places: [SupplyPlace]
+        var reach: Double?
+
+        func covers(_ distance: Double) -> Bool {
+            // Caches without a recorded distance cover the first kilometre.
+            distance <= (reach ?? baseReach)
+        }
     }
 
-    static func cached(for track: GPXTrack) -> [SupplyPlace]? {
+    static func cached(for track: GPXTrack) -> Cache? {
         guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"), let data = try? Data(contentsOf: url)
         else { return nil }
-        return try? JSONDecoder().decode(Cache.self, from: data).places
+        return try? JSONDecoder().decode(Cache.self, from: data)
     }
 
-    static func store(_ places: [SupplyPlace], for track: GPXTrack) {
+    static func store(_ cache: Cache, for track: GPXTrack) {
         guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"),
-            let data = try? JSONEncoder().encode(Cache(places: places))
+            let data = try? JSONEncoder().encode(cache)
         else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
@@ -322,10 +355,11 @@ enum SupplySettings {
         }
     }
 
-    static var reach: Double {
-        let stored = UserDefaults.standard.double(forKey: reachKey)
-        return stored > 0 ? stored : SupplyLoader.defaultReach
+    static func selectedReach(_ stored: Double) -> Double {
+        SupplyLoader.reachChoices.contains(stored) ? stored : SupplyLoader.defaultReach
     }
+
+    static var reach: Double { selectedReach(UserDefaults.standard.double(forKey: reachKey)) }
     static var shown: Bool { UserDefaults.standard.bool(forKey: showKey) }
 }
 
@@ -400,9 +434,17 @@ struct SupplyPanel: View {
                     .buttonStyle(.link)
                 }
                 Divider()
-                Picker("Distance from the track", selection: $reach) {
+                Picker(
+                    "Distance from the track",
+                    selection: Binding(
+                        get: { SupplySettings.selectedReach(reach) }, set: { reach = $0 }
+                    )
+                ) {
                     ForEach(SupplyLoader.reachChoices, id: \.self) { metres in
-                        Text(metres < 1000 ? Format.metres(metres) : Format.km(metres, digits: 0)).tag(metres)
+                        Text(
+                            metres < 1000
+                                ? Format.metres(metres) : Format.km(metres, digits: Units.current == .metric ? 0 : 1)
+                        ).tag(metres)
                     }
                 }
                 Divider()

@@ -667,28 +667,29 @@ extension AllTests {
         private func supply(_ model: ViewerModel, _ more: [String: Any] = [:], places: [SupplyPlace]?) throws
             -> [String: Any]
         {
-            try object(try MCPTools.supply(of: model, try #require(model.track), places: places, more))
+            let cache = places.map { SupplyLoader.Cache(places: $0, reach: 25_000) }
+            return try object(try MCPTools.supply(of: model, try #require(model.track), cache: cache, more))
         }
 
         @Test func placesOfSupplyByKindDistanceAndRank() throws {
             let model = try opened()
-            // As GPeeks suggests them when nothing else is said: water, shops and fuel within 300 m.
+            // As GPeeks suggests them when nothing else is said: water, shops and fuel within 500 m.
             let usual = try supply(model, places: places)
             #expect(usual["supply_known"] as? Bool == true)
             #expect(usual["kinds"] as? [String] == ["water", "shop", "fuel"])
-            #expect(try number(usual, "reach_m") == 300)
+            #expect(try number(usual, "reach_m") == 500)
             let found = try rows(usual, "places")
             // The supermarket is 396 m off, the pension is lodging.
-            #expect(found.map { $0["osm"] as? String } == ["node/1", "node/2", "way/4"])
-            #expect(found.map { $0["name"] as? String } == [nil, "Village shop", "Petrol station"])
-            #expect(try found.map { try number($0, "km") } == [1, 3, 6])
+            #expect(found.map { $0["osm"] as? String } == ["node/1", "node/2", "node/3", "way/4"])
+            #expect(found.map { $0["name"] as? String } == [nil, "Village shop", "Supermarket", "Petrol station"])
+            #expect(try found.map { try number($0, "km") } == [1, 3, 4, 6])
             #expect(try number(found[1], "offset_m") == 132)
             #expect(found[1]["hours"] as? String == "Mo-Sa 08:00-12:00")
             // No start: no arrival, and nothing said about being open.
             #expect(found[1]["arrival"] == nil)
             #expect(found[1]["open"] == nil)
 
-            #expect(try rows(try supply(model, ["reach_m": 500], places: places), "places").count == 4)
+            #expect(try rows(try supply(model, ["reach_m": 300], places: places), "places").count == 3)
             #expect(
                 try rows(try supply(model, ["kinds": ["lodging"]], places: places), "places").map {
                     $0["name"] as? String
@@ -696,13 +697,13 @@ extension AllTests {
                     == ["Pension"])
             #expect(
                 try rows(try supply(model, ["min_rank": 2], places: places), "places").map { $0["osm"] as? String }
-                    == ["node/2", "way/4"])
+                    == ["node/2", "node/3", "way/4"])
             #expect(
                 try rows(try supply(model, ["from_km": 2, "to_km": 5], places: places), "places").map {
                     $0["osm"] as? String
-                } == ["node/2"])
+                } == ["node/2", "node/3"])
             // Further than GPeeks has looked cannot be asked for.
-            #expect(throws: MCPTools.Problem.self) { try supply(model, ["reach_m": 5000], places: places) }
+            #expect(throws: MCPTools.Problem.self) { try supply(model, ["reach_m": 25_001], places: places) }
             #expect(throws: MCPTools.Problem.self) { try supply(model, ["kinds": ["summit"]], places: places) }
         }
 
@@ -714,15 +715,15 @@ extension AllTests {
             let start = try berlin("2027-07-23T13:00:00+02:00")
             model.fileSettings.start = start
             let all = try rows(try supply(model, places: places), "places")
-            #expect(all.map { $0["open"] as? Bool } == [nil, false, true])
+            #expect(all.map { $0["open"] as? Bool } == [nil, false, true, true])
             let arrival = try berlin(try #require(all[1]["arrival"] as? String))
             #expect(arrival > start)
             #expect(arrival < start.addingTimeInterval(3600))
             let tool = try #require(MCPTools.definitions.first { $0.name == "find_supply" })
             #expect(!tool.arguments.contains { $0.name == "open_at_arrival" })
             let legacy = try rows(try supply(model, ["open_at_arrival": true], places: places), "places")
-            #expect(legacy.map { $0["osm"] as? String } == ["node/1", "node/2", "way/4"])
-            #expect(all.map { $0["osm"] as? String } == ["node/1", "node/2", "way/4"])
+            #expect(legacy.map { $0["osm"] as? String } == ["node/1", "node/2", "node/3", "way/4"])
+            #expect(all.map { $0["osm"] as? String } == ["node/1", "node/2", "node/3", "way/4"])
         }
 
         @Test func supplyCategoriesUseExistingWaypointTypes() throws {
@@ -752,7 +753,19 @@ extension AllTests {
                 latitude: well.coordinate.latitude + 0.0001,
                 longitude: well.coordinate.longitude, distance: 2011, offset: 0)
             let found = try rows(try supply(model, places: places + [same]), "places")
-            #expect(found.map { $0["osm"] as? String } == ["node/1", "node/2", "way/4"])
+            #expect(found.map { $0["osm"] as? String } == ["node/1", "node/2", "node/3", "way/4"])
+        }
+
+        @Test func supplySearchNeedsCoverageForTheRequestedDistance() throws {
+            let model = try opened()
+            let args = ["reach_m": 25_000]
+            let cache = SupplyLoader.Cache(places: places, reach: 10_000)
+            let short = try object(try MCPTools.supply(of: model, try #require(model.track), cache: cache, args))
+            #expect(short["supply_known"] as? Bool == false)
+            #expect(short["places"] == nil)
+            let far = place(11, km: 3, east: 0.3, kind: .shop)
+            let full = try supply(model, args, places: [far])
+            #expect(try rows(full, "places").first?["osm"] as? String == "node/11")
         }
 
         @Test func placesThatWereNeverLookedFor() throws {

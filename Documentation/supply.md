@@ -7,7 +7,7 @@ summary: >-
 # Places of supply and opening hours
 
 GPeeks suggests places within a chosen distance of the track. The initial
-selection is water, shops and gas stations within 300 m. Pinning a category
+selection is water, shops and gas stations within 500 m. Pinning a category
 keeps it visible without changing the selection. An unpinned category stays
 visible as long as it is selected.
 
@@ -26,8 +26,8 @@ when available.
   nearest to the place, in kilometres.
 - **Distance from the track**: the straight line from that point to the place.
   It is not the way there: a shop 200 m off can be across a river.
-- The reach, how far from the track a place may be, is 100 m, 300 m, 500 m or 1
-  km; 300 m unless changed. A place at exactly the reach is kept.
+- Choose a reach of 100 m, 500 m, 1 km, 5 km, 10 km or 25 km. GPeeks includes
+  places at exactly that distance. A saved choice of 300 m now uses 500 m.
 
 A place has one distance along the track. On a track that passes it twice, it is
 listed at the nearer pass only.
@@ -77,11 +77,14 @@ From the same OpenStreetMap extracts on the Mac that the surface is read from
 (see [Surface](surface.md) for how they are chosen and downloaded). The track is
 never sent anywhere.
 
-When suggestions are first shown for a route, all places within 1 km of the
-track are read and kept in `~/Library/Caches/GPeeks/supply`. The chosen kinds
-and distance only pick from them, so changing the choice reads nothing anew. If
-the map data for the track is not on the Mac, GPeeks asks before it downloads it
-(see [Surface](surface.md)). Until the places are read, none are listed.
+GPeeks searches at least 1 km on either side of the track. For 5 km, 10 km and
+25 km it also checks for neighbouring map regions near the edge of the search
+area. It asks before downloading missing map data. A small region between the
+sample points can be missed.
+
+GPeeks keeps the search distance and results for all categories in
+`~/Library/Caches/GPeeks/supply`. Choosing a shorter distance or changing
+categories reuses these results. A wider search reads the map data again.
 
 A place is a node, or a way such as the outline of a building: then it lies at
 the average position of the way's nodes that were read; nodes outside the area
@@ -231,13 +234,13 @@ a file, and the opening hours it could not read.
 
 An assistant connected to GPeeks asks for the places with the tool
 `find_supply`. The tool takes its own choice: the kinds (water, shop and gas
-station unless given), the reach (300 m unless given, 1000 m at most), a minimum
+station unless given), the reach (500 m unless given, 25 km at most), a minimum
 rank and a range along the track. It answers from the places GPeeks has found
 for the track and leaves out the places near a waypoint, as above. With a start
 it gives the estimated arrival and the status according to the recorded hours.
-The category is `kind` and the type for a saved waypoint is `waypoint_kind`.
-Where the places have not been looked for, the answer says so. See
-[GPeeks and an AI assistant: the MCP server](mcp-server.md).
+The category is `kind` and the type for a saved waypoint is `waypoint_kind`. If
+the request goes beyond the last search, the answer asks for a wider search in
+the app. See [GPeeks and an AI assistant: the MCP server](mcp-server.md).
 
 ## Code reference
 

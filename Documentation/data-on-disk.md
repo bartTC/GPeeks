@@ -38,7 +38,7 @@ GPeeks is running.
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
 | The maps "OpenStreetMap" and "CyclOSM"                                    | IP address and the numbers of the map tiles in view                                              | the tile servers of OpenStreetMap and of OpenStreetMap France |
 | The maps "Apple Maps", "Satellite" and "Hybrid", and a Quick Look preview | IP address and MapKit requests for the visible area                                              | Apple                                                         |
-| Surface and supply                                                        | which regions the track runs through, by downloading their extracts                              | Geofabrik                                                     |
+| Surface and supply                                                        | which regions cover the track and its supply search, by downloading their extracts               | Geofabrik                                                     |
 | Heights                                                                   | the numbers of the terrain tiles the track runs through, each about 6 km wide                    | Amazon S3                                                     |
 | The time zone, in the app and in a Quick Look preview                     | the first point of the track, once for each area of half a degree                                | Apple's geocoder                                              |
 | "Get the skill"                                                           | a request for the skill page, without route data                                                 | gpeeks.app, in the browser                                    |
@@ -98,7 +98,8 @@ checksum in their names. GPeeks does not read them; it works the surface out
 again from the map data. Map data missing on the Mac is downloaded only when the
 user agrees to it. Map data already downloaded stays usable. GPeeks rebuilds
 supply results from the local extracts if the cached search predates separate
-categories for huts, campsites, caravan sites and shelters.
+categories for huts, campsites, caravan sites and shelters. Supply results
+include the distance searched. A cache without this distance covers 1 km.
 
 ### Settings: UserDefaults, `app.gpeeks.GPeeks`
 
