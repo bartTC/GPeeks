@@ -1401,7 +1401,12 @@ final class ViewerModel: ObservableObject {
     @Published var showSupplyPanel = false {
         didSet { if !showSupplyPanel { showMoreSupply = false } }
     }
-    @Published var showMoreSupply = false
+    // Keep checkboxes in place while the user changes the expanded selection.
+    @Published private(set) var supplySelectionAtExpansion: Set<SupplyKind>?
+    var showMoreSupply: Bool {
+        get { supplySelectionAtExpansion != nil }
+        set { supplySelectionAtExpansion = newValue ? SupplySettings.kinds : nil }
+    }
     private var supplyReach: Double?
     private var supplyTask: Task<Void, Never>?
     private var supplyMemo: (key: String, places: [SupplyPlace])?

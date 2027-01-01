@@ -104,19 +104,20 @@ extension AllTests {
             }
         }
 
+        @Test func selectedShelterStaysWithTheAlwaysVisibleCategories() {
+            let categories = SupplySettings.Categories(pins: "shop,food", selection: [.shelter])
+            #expect(categories.visible == [.shop, .food, .shelter])
+            #expect(categories.additional == [.water, .lodging, .camping, .hut, .fuel, .toilet, .caravan])
+        }
+
         @Test func favoriteVisibilityDoesNotChangeSelection() {
-            let collapsed = SupplySettings.Categories(pins: "shop,water", selection: "hut,water", expanded: false)
-            #expect(collapsed.pinned == [.water, .shop])
-            #expect(collapsed.others == [.hut])
-            #expect(collapsed.hidden == 7)
-            let expanded = SupplySettings.Categories(pins: "shop,water", selection: "hut,water", expanded: true)
-            #expect(expanded.others == [.food, .lodging, .camping, .hut, .fuel, .toilet, .caravan, .shelter])
-            #expect(expanded.hidden == 0)
-            let none = SupplySettings.Categories(pins: "", selection: "", expanded: false)
-            #expect(none.pinned.isEmpty && none.others.isEmpty && none.hidden == 10)
-            let all = SupplySettings.Categories(
-                pins: SupplySettings.encode(Set(SupplyKind.allCases)), selection: "", expanded: false)
-            #expect(all.pinned.count == 10 && all.others.isEmpty && all.hidden == 0)
+            let categories = SupplySettings.Categories(pins: "shop,water", selection: [.hut, .water])
+            #expect(categories.visible == [.water, .shop, .hut])
+            #expect(categories.additional.count == 7)
+            let none = SupplySettings.Categories(pins: "", selection: [])
+            #expect(none.visible.isEmpty && none.additional.count == 10)
+            let all = SupplySettings.Categories(pins: SupplySettings.encode(Set(SupplyKind.allCases)), selection: [])
+            #expect(all.visible.count == 10 && all.additional.isEmpty)
         }
 
         @Test func existingSelectionStillFindsHuts() {

@@ -341,17 +341,14 @@ enum SupplySettings {
     }
 
     struct Categories {
-        let pinned: [SupplyKind]
-        let others: [SupplyKind]
-        let hidden: Int
+        let visible: [SupplyKind]
+        let additional: [SupplyKind]
 
-        init(pins: String, selection: String, expanded: Bool) {
+        init(pins: String, selection: Set<SupplyKind>) {
             let favorites = kinds(pins)
-            let selected = kinds(selection)
-            pinned = SupplyLoader.kinds.filter(favorites.contains)
             let rest = SupplyLoader.kinds.filter { !favorites.contains($0) }
-            others = expanded ? rest : rest.filter(selected.contains)
-            hidden = rest.count - others.count
+            visible = SupplyLoader.kinds.filter(favorites.contains) + rest.filter(selection.contains)
+            additional = rest.filter { !selection.contains($0) }
         }
     }
 
@@ -396,7 +393,8 @@ struct SupplyPanel: View {
     @AppStorage(SupplySettings.pinsKey) private var pins = SupplySettings.defaultPins
 
     var body: some View {
-        let categories = SupplySettings.Categories(pins: pins, selection: kinds, expanded: model.showMoreSupply)
+        let categories = SupplySettings.Categories(
+            pins: pins, selection: model.supplySelectionAtExpansion ?? SupplySettings.kinds(kinds))
         VStack(alignment: .leading, spacing: 10) {
             Toggle(isOn: $show) {
                 Text("Suggest supply points").fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
@@ -404,13 +402,15 @@ struct SupplyPanel: View {
             .toggleStyle(.switch)
             if show {
                 Divider()
-                if !categories.pinned.isEmpty { SupplyCategoryGrid(categories: categories.pinned, selection: $kinds) }
-                if !categories.others.isEmpty {
-                    if !categories.pinned.isEmpty { Divider() }
-                    SupplyCategoryGrid(categories: categories.others, selection: $kinds)
+                if !categories.visible.isEmpty {
+                    SupplyCategoryGrid(categories: categories.visible, selection: $kinds)
+                }
+                if model.showMoreSupply, !categories.additional.isEmpty {
+                    if !categories.visible.isEmpty { Divider() }
+                    SupplyCategoryGrid(categories: categories.additional, selection: $kinds)
                 }
                 HStack {
-                    if categories.hidden > 0 || model.showMoreSupply {
+                    if !categories.additional.isEmpty || model.showMoreSupply {
                         Button {
                             model.showMoreSupply.toggle()
                         } label: {
@@ -419,7 +419,8 @@ struct SupplyPanel: View {
                                     .imageScale(.small)
                                 Text(
                                     model.showMoreSupply
-                                        ? L("Show Less") : String(format: L("More Categories (%d)"), categories.hidden))
+                                        ? L("Show Less")
+                                        : String(format: L("More Categories (%d)"), categories.additional.count))
                             }
                         }
                         .buttonStyle(.plain)

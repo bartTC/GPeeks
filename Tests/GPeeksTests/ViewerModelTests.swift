@@ -32,6 +32,24 @@ extension AllTests {
             #expect(!model.showMoreSupply)
         }
 
+        @Test func expandedSupplyKeepsCheckboxesInPlaceUntilCollapsed() {
+            let defaults = UserDefaults.standard
+            let original = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+            defer { defaults.setVolatileDomain(original, forName: UserDefaults.argumentDomain) }
+            var settings = original
+            settings[SupplySettings.kindsKey] = "shelter"
+            defaults.setVolatileDomain(settings, forName: UserDefaults.argumentDomain)
+            let model = ViewerModel()
+            model.showMoreSupply = true
+            settings[SupplySettings.kindsKey] = "water,shelter"
+            defaults.setVolatileDomain(settings, forName: UserDefaults.argumentDomain)
+            #expect(model.supplySelectionAtExpansion == [.shelter])
+            model.showMoreSupply = false
+            #expect(model.supplySelectionAtExpansion == nil)
+            model.showMoreSupply = true
+            #expect(model.supplySelectionAtExpansion == [.water, .shelter])
+        }
+
         @Test func adoptedCampsiteCountsInCaravanGaps() throws {
             let model = try opened()
             let defaults = UserDefaults.standard
